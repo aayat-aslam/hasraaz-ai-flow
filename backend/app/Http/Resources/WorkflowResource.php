@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Gate;
 
 class WorkflowResource extends JsonResource
 {
@@ -35,6 +36,25 @@ class WorkflowResource extends JsonResource
                 'id' => $this->creator->id,
                 'name' => $this->creator->name,
             ]),
+
+            'revision' => $this->revision,
+
+            'can' => [
+                'update' => Gate::allows(
+                    'update',
+                    $this->resource
+                ),
+
+                'publish' => Gate::allows(
+                    'publish',
+                    $this->resource
+                ),
+
+                'delete' => Gate::allows(
+                    'delete',
+                    $this->resource
+                ),
+            ],
 
             'published_at' => $this->published_at,
             'created_at' => $this->created_at,

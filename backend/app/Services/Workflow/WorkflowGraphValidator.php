@@ -18,115 +18,148 @@ class WorkflowGraphValidator
 
     public function validateStructure(array $definition): void
     {
-        $validator = Validator::make($definition, [
-            'nodes' => ['present', 'array', 'max:200'],
-            'nodes.*.id' => ['required', 'string', 'max:100'],
-            'nodes.*.type' => [
-                'required',
-                'string',
-                'in:' . implode(',', self::NODE_TYPES),
-            ],
-            'nodes.*.position' => ['required', 'array'],
+        Validator::make($definition, [
+            'nodes' => ['present', 'array', 'list', 'max:200'],
+            'nodes.*.id' => ['required', 'string', 'max:100', 'distinct:strict'],
+            'nodes.*.type' => ['required', 'in:' . implode(',', self::NODE_TYPES)],
             'nodes.*.position.x' => ['required', 'numeric'],
             'nodes.*.position.y' => ['required', 'numeric'],
             'nodes.*.data' => ['present', 'array'],
-
-            'edges' => ['present', 'array', 'max:500'],
-            'edges.*.id' => ['required', 'string', 'max:100'],
+            'edges' => ['present', 'array', 'list', 'max:500'],
+            'edges.*.id' => ['required', 'string', 'max:100', 'distinct:strict'],
             'edges.*.source' => ['required', 'string'],
             'edges.*.target' => ['required', 'string'],
+            'edges.*.sourceHandle' => ['nullable', 'string', 'max:100'],
+            'edges.*.targetHandle' => ['nullable', 'string', 'max:100'],
+            'settings' => ['present', 'array'],
+        ])->validate();
 
-            'settings' => ['sometimes', 'array'],
-        ]);
-
-        if ($validator->fails()) {
-            throw ValidationException::withMessages(
-                $validator->errors()->toArray()
-            );
+        if (strlen(json_encode($definition)) > 524288) {
+            $this->fail('definition', 'Workflow is too large.');
         }
 
-        $nodeIds = collect($definition['nodes'])->pluck('id');
+        $nodes = collect($definition['nodes'])
+            ->keyBy('id');
 
-        if ($nodeIds->unique()->count() !== $nodeIds->count()) {
-            throw ValidationException::withMessages([
-                'nodes' => ['Duplicate node IDs are not allowed.'],
-            ]);
-        }
-
-        $edgeIds = collect($definition['edges'])->pluck('id');
-
-        if ($edgeIds->unique()->count() !== $edgeIds->count()) {
-            throw ValidationException::withMessages([
-                'edges' => ['Duplicate edge IDs are not allowed.'],
-            ]);
-        }
-
-        $this->validateConnections($definition);
-    }
-
-    private function validateConnections(array $definition): void
-    {
-        $nodeIds = collect($definition['nodes'])
-            ->pluck('id')
-            ->flip();
+        $connections = [];
 
         foreach ($definition['edges'] as $edge) {
-            if (!$nodeIds->has($edge['source'])) {
-                throw ValidationException::withMessages([
-                    'edges' => [
-                        "Unknown source node: {$edge['source']}",
-                    ],
-                ]);
-            }
+            $source = $nodes->get($edge['source']);
+            $target = $nodes->get($edge['target']);
 
-            if (!$nodeIds->has($edge['target'])) {
-                throw ValidationException::withMessages([
-                    'edges' => [
-                        "Unknown target node: {$edge['target']}",
-                    ],
-                ]);
+            if (!$source || !$target) {
+                $this->fail('edges', 'Connection contains an unknown node.');
             }
 
             if ($edge['source'] === $edge['target']) {
-                throw ValidationException::withMessages([
-                    'edges' => [
-                        'A node cannot connect to itself.',
-                    ],
-                ]);
+                $this->fail('edges', 'A node cannot connect to itself.');
             }
+
+            if ($source['type'] === 'output' || $target['type'] === 'trigger') {
+                $this->fail('edges', 'Invalid trigger or output connection.');
+            }
+
+            if (
+                $source['type'] === 'condition' &&
+                !in_array(
+                    $edge['sourceHandle'] ?? null,
+                    ['true', 'false'],
+                    true
+                )
+            ) {
+                $this->fail('edges', 'Condition requires true or false branch.');
+            }
+
+            if (
+                $source['type'] !== 'condition' &&
+                !in_array(
+                    $edge['sourceHandle'] ?? null,
+                    [null, 'out'],
+                    true
+                )
+            ) {
+                $this->fail('edges', 'Invalid output port.');
+            }
+
+            if (!in_array($edge['targetHandle'] ?? null, [null, 'in'], true)) {
+                $this->fail('edges', 'Invalid input port.');
+            }
+
+            $connection = json_encode([
+                $edge['source'],
+                $edge['target'],
+                $edge['sourceHandle'] ?? 'out',
+                $edge['targetHandle'] ?? 'in',
+            ]);
+
+            if (isset($connections[$connection])) {
+                $this->fail('edges', 'Duplicate connections are not allowed.');
+            }
+
+            $connections[$connection] = true;
+        }
+
+        $this->validateNoCycles($definition);
+    }
+
+    private function validateNoCycles(array $definition): void
+    {
+        $degrees = [];
+        $adjacency = [];
+
+        foreach ($definition['nodes'] as $node) {
+            $degrees[$node['id']] = 0;
+            $adjacency[$node['id']] = [];
+        }
+
+        foreach ($definition['edges'] as $edge) {
+            $degrees[$edge['target']]++;
+
+            $adjacency[$edge['source']][] = $edge['target'];
+        }
+
+        $queue = array_keys(array_filter($degrees, fn ($degree) => $degree === 0));
+
+        $visited = 0;
+
+        while (!empty($queue)) {
+            $current = array_shift($queue);
+
+            $visited++;
+
+            foreach ($adjacency[$current] as $target) {
+                $degrees[$target]--;
+
+                if ($degrees[$target] === 0) {
+                    $queue[] = $target;
+                }
+            }
+        }
+
+        if ($visited !== count($degrees)) {
+            $this->fail('edges', 'Circular connections are not allowed.');
         }
     }
 
-    public function validateForPublishing(array $definition): void
-    {
+    public function validateForPublishing(array $definition): void {
         $this->validateStructure($definition);
 
         $nodes = collect($definition['nodes']);
 
-        if ($nodes->isEmpty()) {
-            throw ValidationException::withMessages([
-                'nodes' => ['A workflow must contain at least one node.'],
-            ]);
-        }
-
-        $triggers = $nodes->where('type', 'trigger');
+        $triggers = $nodes->where('type', 'trigger')->values();
 
         if ($triggers->count() !== 1) {
-            throw ValidationException::withMessages([
-                'nodes' => [
-                    'A published workflow must have exactly one trigger.',
-                ],
-            ]);
+            $this->fail('nodes', 'Exactly one trigger is required.');
         }
 
-        $nodeIds = $nodes->pluck('id')->flip();
+        if (!$nodes->contains('type', 'output')) {
+            $this->fail('nodes', 'At least one output is required.');
+        }
 
         $edges = collect($definition['edges']);
 
-        $triggerId = $triggers->first()['id'];
-
         $visited = [];
-        $queue = [$triggerId];
+        $queue = [$triggers[0]['id']];
 
         while (!empty($queue)) {
             $current = array_shift($queue);
@@ -137,47 +170,80 @@ class WorkflowGraphValidator
 
             $visited[$current] = true;
 
-            $targets = $edges
-                ->where('source', $current)
-                ->pluck('target');
-
-            foreach ($targets as $target) {
-                if (!isset($visited[$target])) {
-                    $queue[] = $target;
-                }
+            foreach ($edges->where('source', $current) as $edge) {
+                $queue[] = $edge['target'];
             }
         }
 
-        if (count($visited) !== $nodeIds->count()) {
-            throw ValidationException::withMessages([
-                'nodes' => [
-                    'Every node must be reachable from the trigger.',
-                ],
-            ]);
-        }
-
-        $outputs = $nodes->where('type', 'output');
-
-        if ($outputs->isEmpty()) {
-            throw ValidationException::withMessages([
-                'nodes' => [
-                    'A published workflow needs at least one output node.',
-                ],
-            ]);
+        if (count($visited) !== $nodes->count()) {
+            $this->fail('nodes', 'Every node must be reachable from the trigger.');
         }
 
         foreach ($nodes as $node) {
-            if (
-                in_array($node['type'], ['ai', 'http'], true)
-                && empty($node['data']['provider'])
-                && $node['type'] === 'ai'
-            ) {
-                throw ValidationException::withMessages([
-                    'nodes' => [
-                        "AI node {$node['id']} needs a provider.",
-                    ],
-                ]);
+            $outgoing = $edges->where('source', $node['id']);
+
+            if ($node['type'] !== 'output' && $outgoing->isEmpty()) {
+                $this->fail('nodes', 'Every non-output node needs a connection.');
+            }
+
+            $rules = match ($node['type']) {
+                'ai' => [
+                    'provider' => 'required|in:openai,anthropic,gemini',
+                    'model' => 'required|string|max:150',
+                    'prompt' => 'required|string|max:16000',
+                ],
+
+                'trigger' => [
+                    'mode' => 'sometimes|in:manual,webhook,schedule',
+                    'cron' => 'required_if:mode,schedule|string|max:120',
+                ],
+
+                'condition' => [
+                    'field' => 'required|string|max:200',
+                    'operator' => 'required|in:equals,not_equals,contains,exists',
+                    'value' => 'nullable|string|max:2000',
+                ],
+
+                'http' => [
+                    'method' => 'required|in:GET,POST,PUT,PATCH,DELETE',
+                    'url' => 'required|url:https|max:2048',
+                ],
+
+                'transform' => [
+                    'expression' => 'required|string|max:8000',
+                ],
+
+                default => [],
+            };
+
+            Validator::make(
+                $node['data'],
+                $rules
+            )->validate();
+
+            if ($node['type'] === 'condition') {
+                $handles = $outgoing
+                    ->pluck('sourceHandle');
+
+                if (
+                    !$handles->contains('true') ||
+                    !$handles->contains('false')
+                ) {
+                    $this->fail(
+                        'edges',
+                        'Both condition branches must be connected.'
+                    );
+                }
             }
         }
+    }
+
+    private function fail(
+        string $field,
+        string $message
+    ): never {
+        throw ValidationException::withMessages([
+            $field => [$message],
+        ]);
     }
 }
