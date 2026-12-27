@@ -11,7 +11,8 @@ class OutputRunner implements NodeRunnerInterface
 {
     public function execute(
         array $node,
-        mixed $input
+        mixed $input,
+        string $idempotencyKey
     ): NodeResult {
         $field = $node['data']['field'] ?? null;
 
@@ -31,5 +32,10 @@ class OutputRunner implements NodeRunnerInterface
         }
 
         return new NodeResult($value);
+    }
+
+    public function safeToRepeat(): bool
+    {
+        return true;
     }
 }

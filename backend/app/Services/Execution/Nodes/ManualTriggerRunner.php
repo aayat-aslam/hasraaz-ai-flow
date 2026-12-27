@@ -9,10 +9,16 @@ class ManualTriggerRunner implements NodeRunnerInterface
 {
     public function execute(
         array $node,
-        mixed $input
+        mixed $input,
+        string $idempotencyKey
     ): NodeResult {
         return new NodeResult(
             value: $input
         );
+    }
+
+    public function safeToRepeat(): bool
+    {
+        return true;
     }
 }

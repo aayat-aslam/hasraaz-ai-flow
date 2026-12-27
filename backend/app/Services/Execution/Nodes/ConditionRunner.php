@@ -11,7 +11,8 @@ class ConditionRunner implements NodeRunnerInterface
 {
     public function execute(
         array $node,
-        mixed $input
+        mixed $input,
+        string $idempotencyKey
     ): NodeResult {
         $configuration = $node['data'];
 
@@ -69,5 +70,10 @@ class ConditionRunner implements NodeRunnerInterface
                 ? 'true'
                 : 'false'
         );
+    }
+
+    public function safeToRepeat(): bool
+    {
+        return true;
     }
 }

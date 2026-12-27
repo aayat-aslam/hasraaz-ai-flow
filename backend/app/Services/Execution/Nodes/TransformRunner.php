@@ -11,7 +11,8 @@ class TransformRunner implements NodeRunnerInterface
 {
     public function execute(
         array $node,
-        mixed $input
+        mixed $input,
+        string $idempotencyKey
     ): NodeResult {
         $expression = $node['data']['expression'];
 
@@ -27,5 +28,10 @@ class TransformRunner implements NodeRunnerInterface
         }
 
         return new NodeResult($value);
+    }
+
+    public function safeToRepeat(): bool
+    {
+        return true;
     }
 }

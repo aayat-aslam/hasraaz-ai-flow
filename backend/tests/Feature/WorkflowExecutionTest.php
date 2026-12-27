@@ -296,6 +296,175 @@ class WorkflowExecutionTest extends TestCase
         $this->assertSame(2, $trigger->fresh()->attempts);
     }
 
+    public function test_unsafe_node_is_not_repeated_after_its_worker_dies(): void
+    {
+        $calls = 0;
+        $this->transformRuns(function () use (&$calls) {
+            $calls++;
+        }, safeToRepeat: false);
+
+        $node = $this->abandonedTransform();
+
+        $this->travel(ExecutionEngine::LEASE_SECONDS + 1)->seconds();
+
+        $engine = app(ExecutionEngine::class);
+        $engine->executeNode($node->id);
+        $engine->executeNode($node->id);
+
+        $this->assertSame(0, $calls);
+        $this->assertSame('failed', $node->fresh()->status);
+        $this->assertStringContainsString(
+            'may already have happened, so it was not repeated',
+            $node->fresh()->error_message
+        );
+        $this->assertSame('failed', $node->execution->fresh()->status);
+    }
+
+    #[DataProvider('repeatSafety')]
+    public function test_cancelling_says_when_an_action_may_have_happened(
+        bool $safe,
+        ?string $message
+    ): void {
+        $this->transformRuns(fn () => 1, $safe);
+
+        $node = $this->abandonedTransform();
+
+        $this->postJson(
+            "/api/v1/executions/{$node->execution_id}/cancel",
+            [],
+            $this->headers()
+        )->assertOk();
+
+        $this->assertSame('cancelled', $node->fresh()->status);
+        $this->assertSame($message, $node->fresh()->error_message);
+        $this->assertNull($this->node($node->execution_id, 'o')->error_message);
+    }
+
+    public static function repeatSafety(): array
+    {
+        return [
+            'safe' => [true, null],
+            'unsafe' => [false, 'Stopped while running. Its action may already have happened.'],
+        ];
+    }
+
+    public function test_result_after_cancellation_is_ignored(): void
+    {
+        $this->transformRuns(function (string $nodeId) {
+            app(ExecutionEngine::class)->cancel(
+                NodeExecution::find($nodeId)->execution
+            );
+
+            return 'late';
+        });
+
+        $id = $this->start($this->transformWorkflow())->json('data.id');
+
+        $this->assertSame('cancelled', WorkflowExecution::find($id)->status);
+        $this->assertSame('cancelled', $this->node($id, 'n')->status);
+        $this->assertNull($this->node($id, 'n')->output_data);
+        $this->assertSame('cancelled', $this->node($id, 'o')->status);
+    }
+
+    public function test_late_result_is_kept_if_nobody_recovered_the_node(): void
+    {
+        $this->transformRuns(function () {
+            $this->travel(ExecutionEngine::LEASE_SECONDS + 1)->seconds();
+
+            return 'late';
+        });
+
+        $id = $this->start($this->transformWorkflow())->json('data.id');
+
+        $this->assertSame('late', $this->node($id, 'n')->output_data['value']);
+        $this->assertSame('succeeded', WorkflowExecution::find($id)->status);
+    }
+
+    public function test_late_result_is_ignored_once_the_node_was_recovered(): void
+    {
+        $this->transformRuns(function (string $nodeId) {
+            $this->travel(ExecutionEngine::LEASE_SECONDS + 1)->seconds();
+            app(ExecutionEngine::class)->executeNode($nodeId);
+
+            return 'late';
+        });
+
+        $id = $this->start($this->transformWorkflow())->json('data.id');
+
+        $this->assertSame('retry_wait', $this->node($id, 'n')->status);
+        $this->assertNull($this->node($id, 'n')->output_data);
+    }
+
+    public function test_idempotency_key_is_the_same_on_every_attempt(): void
+    {
+        $keys = [];
+        $this->transformRuns(function (string $key) use (&$keys) {
+            $keys[] = $key;
+
+            if (count($keys) === 1) {
+                throw new RetryableNodeException('busy');
+            }
+        });
+
+        $workflow = $this->transformWorkflow();
+        $this->start($workflow);
+        $this->travel(6)->seconds();
+        $this->artisan('workflow:dispatch');
+        $this->start($workflow);
+
+        $this->assertCount(3, $keys);
+        $this->assertSame($keys[0], $keys[1]);
+        $this->assertNotSame($keys[0], $keys[2]);
+    }
+
+    public function test_output_that_cannot_be_stored_fails_without_a_retry(): void
+    {
+        $this->transformRuns(fn () => "x\0y");
+
+        $id = $this->start($this->transformWorkflow())->json('data.id');
+
+        $this->assertSame('failed', $this->node($id, 'n')->status);
+        $this->assertSame(1, $this->node($id, 'n')->attempts);
+        $this->assertSame(
+            'Node output contains a null character, which is not allowed.',
+            $this->node($id, 'n')->error_message
+        );
+    }
+
+    public function test_waiting_nodes_do_not_hold_back_recovery(): void
+    {
+        $node = $this->abandonedTransform();
+
+        for ($i = 0; $i < 200; $i++) {
+            $node->execution->nodes()->create([
+                'node_key' => "waiting-{$i}",
+                'node_type' => 'transform',
+                'status' => 'ready',
+                'available_at' => now()->subHour(),
+            ]);
+        }
+
+        $this->travel(ExecutionEngine::LEASE_SECONDS + 1)->seconds();
+        $this->artisan('workflow:dispatch');
+
+        Queue::assertPushed(
+            RunWorkflowNode::class,
+            fn ($job) => $job->nodeId === $node->id
+        );
+    }
+
+    public function test_worker_stops_before_its_node_can_be_recovered(): void
+    {
+        $job = new RunWorkflowNode('id');
+
+        $this->assertTrue($job->failOnTimeout);
+        $this->assertLessThan(ExecutionEngine::LEASE_SECONDS, $job->timeout);
+        $this->assertLessThan(
+            config('queue.connections.redis.retry_after'),
+            $job->timeout
+        );
+    }
+
     public function test_ready_nodes_are_queued_without_the_scheduler(): void
     {
         Queue::fake();
@@ -466,18 +635,67 @@ class WorkflowExecutionTest extends TestCase
 
     private function transformThrows(\Throwable $exception): void
     {
+        $this->transformRuns(fn () => throw $exception);
+    }
+
+    /**
+     * Replace the transform runner with a callback that is given the
+     * idempotency key.
+     */
+    private function transformRuns(
+        \Closure $callback,
+        bool $safeToRepeat = true
+    ): void {
         app(NodeRegistry::class)->register(
             'transform',
-            new class($exception) implements NodeRunnerInterface
+            new class($callback, $safeToRepeat) implements NodeRunnerInterface
             {
-                public function __construct(private \Throwable $exception) {}
+                public function __construct(
+                    private \Closure $callback,
+                    private bool $safe
+                ) {}
 
-                public function execute(array $node, mixed $input): NodeResult
+                public function execute(
+                    array $node,
+                    mixed $input,
+                    string $idempotencyKey
+                ): NodeResult {
+                    return new NodeResult(
+                        ($this->callback)($idempotencyKey)
+                    );
+                }
+
+                public function safeToRepeat(): bool
                 {
-                    throw $this->exception;
+                    return $this->safe;
                 }
             }
         );
+    }
+
+    /**
+     * Start a run and leave its transform node as if a worker had
+     * claimed it and then died.
+     */
+    private function abandonedTransform(): NodeExecution
+    {
+        Queue::fake();
+
+        $id = $this->start($this->transformWorkflow())->json('data.id');
+
+        app(ExecutionEngine::class)->executeNode($this->node($id, 't')->id);
+
+        $node = $this->node($id, 'n');
+        $node->update([
+            'status' => 'running',
+            'attempts' => 1,
+            'lease_token' => (string) Str::uuid(),
+            'lease_expires_at' => now()->addSeconds(
+                ExecutionEngine::LEASE_SECONDS
+            ),
+        ]);
+
+        return $node;
     }
 
     private function simpleWorkflow(): Workflow

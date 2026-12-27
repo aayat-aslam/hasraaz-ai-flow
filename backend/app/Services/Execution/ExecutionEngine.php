@@ -24,6 +24,12 @@ class ExecutionEngine
 
     private const MAX_INPUT_DEPTH = 100;
 
+    /**
+     * Must be longer than the RunWorkflowNode timeout, so a worker has
+     * always stopped before its node can be recovered.
+     */
+    public const LEASE_SECONDS = 70;
+
     public function __construct(
         private readonly NodeRegistry $registry,
         private readonly DependencyResolver $resolver,
@@ -387,11 +393,19 @@ class ExecutionEngine
                     $node->lease_expires_at &&
                     $node->lease_expires_at->isPast()
                 ) {
+                    // Nobody knows if the node finished, so only
+                    // repeat it when that cannot do any harm.
+                    $safe = $this->registry->safeToRepeat(
+                        $node->node_type
+                    );
+
                     $this->retryOrFailLocked(
                         $execution,
                         $node,
-                        'Worker lease expired.',
-                        true
+                        $safe
+                            ? 'The worker stopped before this node finished.'
+                            : 'The worker stopped before this node finished. Its action may already have happened, so it was not repeated.',
+                        $safe
                     );
                 }
 
@@ -458,7 +472,9 @@ class ExecutionEngine
 
                 'lease_token' => $token,
 
-                'lease_expires_at' => now()->addSeconds(70),
+                'lease_expires_at' => now()->addSeconds(
+                    self::LEASE_SECONDS
+                ),
 
                 'started_at' => $node->started_at ?? now(),
 
@@ -498,12 +514,19 @@ class ExecutionEngine
 
             $result = $runner->execute(
                 $claim['specification'],
-                $claim['input']
+                $claim['input'],
+                $claim['node_id']
             );
 
             if (!$this->withinPayloadLimit($result->value)) {
                 throw new NodeFailedException(
                     'Node output exceeds 64 KiB.'
+                );
+            }
+
+            if ($this->containsNullCharacter($result->value)) {
+                throw new NodeFailedException(
+                    'Node output contains a null character, which is not allowed.'
                 );
             }
 
@@ -546,14 +569,17 @@ class ExecutionEngine
         );
     }
 
+    /**
+     * The token changes when the node is recovered, so a late result is
+     * still accepted if nobody has recovered the node yet. Dropping it
+     * would repeat work that is known to be done.
+     */
     private function ownsLease(
         NodeExecution $node,
         string $token
     ): bool {
         return $node->status === 'running' &&
-            $node->lease_token === $token &&
-            $node->lease_expires_at &&
-            $node->lease_expires_at->isFuture();
+            $node->lease_token === $token;
     }
 
     private function completeSuccess(
@@ -703,6 +729,21 @@ class ExecutionEngine
     private function stopRemainingNodes(
         WorkflowExecution $execution
     ): void {
+        // A running node can't be interrupted. Say so when that matters.
+        $execution->nodes()
+            ->where('status', 'running')
+            ->get()
+            ->reject(
+                fn (NodeExecution $node) =>
+                    $this->registry->safeToRepeat($node->node_type)
+            )
+            ->each(
+                fn (NodeExecution $node) => $node->update([
+                    'error_message' =>
+                        'Stopped while running. Its action may already have happened.',
+                ])
+            );
+
         $execution->nodes()
             ->whereIn(
                 'status',

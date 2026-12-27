@@ -49,6 +49,15 @@ class NodeRegistry
         return isset($this->runners[$type]);
     }
 
+    /**
+     * Unknown types count as unsafe, so they are never repeated.
+     */
+    public function safeToRepeat(string $type): bool
+    {
+        return $this->supports($type) &&
+            $this->runners[$type]->safeToRepeat();
+    }
+
     public function resolve(
         string $type
     ): NodeRunnerInterface {
