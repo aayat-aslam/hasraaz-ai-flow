@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Workflow;
@@ -12,6 +13,8 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class WorkflowManagementTest extends TestCase
@@ -86,7 +89,8 @@ class WorkflowManagementTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('data.name', 'Customer Support AI')
-            ->assertJsonPath('data.status', 'draft');
+            ->assertJsonPath('data.status', 'draft')
+            ->assertJsonPath('data.revision', 0);
 
         $this->assertDatabaseHas('workflows', [
             'organization_id' => $this->organization->id,
@@ -102,7 +106,7 @@ class WorkflowManagementTest extends TestCase
 
         $response = $this->api()->putJson(
             "/api/v1/workflows/{$workflow->id}/draft",
-            ['definition' => $definition]
+            ['revision' => 0, 'definition' => $definition]
         );
 
         $response->assertOk();
@@ -125,9 +129,7 @@ class WorkflowManagementTest extends TestCase
             'draft_definition' => $this->validDefinition(),
         ]);
 
-        $response = $this->api()->postJson(
-            "/api/v1/workflows/{$workflow->id}/publish"
-        );
+        $response = $this->publish($workflow);
 
         $response->assertCreated()
             ->assertJsonPath('data.version', 1);
@@ -151,13 +153,9 @@ class WorkflowManagementTest extends TestCase
             'draft_definition' => $this->validDefinition(),
         ]);
 
-        $this->api()->postJson(
-            "/api/v1/workflows/{$workflow->id}/publish"
-        )->assertCreated();
+        $this->publish($workflow)->assertCreated();
 
-        $this->api()->postJson(
-            "/api/v1/workflows/{$workflow->id}/publish"
-        )->assertCreated();
+        $this->publish($workflow)->assertCreated();
 
         $this->assertDatabaseCount(
             'workflow_versions',
@@ -177,9 +175,7 @@ class WorkflowManagementTest extends TestCase
             ],
         ]);
 
-        $this->api()->postJson(
-            "/api/v1/workflows/{$workflow->id}/publish"
-        )->assertUnprocessable();
+        $this->publish($workflow)->assertUnprocessable();
 
         $this->assertDatabaseCount(
             'workflow_versions',
@@ -195,9 +191,7 @@ class WorkflowManagementTest extends TestCase
             'draft_definition' => $this->validDefinition(),
         ]);
 
-        $this->api()->postJson(
-            "/api/v1/workflows/{$workflow->id}/publish"
-        )->assertCreated();
+        $this->publish($workflow)->assertCreated();
 
         $version = WorkflowVersion::firstOrFail();
 
@@ -283,7 +277,14 @@ class WorkflowManagementTest extends TestCase
 
         $this->api()->putJson(
             "/api/v1/workflows/{$workflow->id}/draft",
-            ['definition' => ['nodes' => [], 'edges' => []]]
+            [
+                'revision' => 0,
+                'definition' => [
+                    'nodes' => [],
+                    'edges' => [],
+                    'settings' => [],
+                ],
+            ]
         )->assertOk();
     }
 
@@ -296,7 +297,7 @@ class WorkflowManagementTest extends TestCase
 
         $this->api()->putJson(
             "/api/v1/workflows/{$workflow->id}/draft",
-            ['definition' => $definition]
+            ['revision' => 0, 'definition' => $definition]
         )->assertUnprocessable();
     }
 
@@ -325,9 +326,7 @@ class WorkflowManagementTest extends TestCase
                 'draft_definition' => $this->validDefinition(),
             ]);
 
-            $this->api()->postJson(
-                "/api/v1/workflows/{$workflow->id}/publish"
-            )->assertCreated();
+            $this->publish($workflow)->assertCreated();
         }
     }
 
@@ -356,6 +355,11 @@ class WorkflowManagementTest extends TestCase
         $this->api()->getJson("/api/v1/workflows/{$workflow->id}")
             ->assertNotFound();
 
+        $this->api()->patchJson(
+            "/api/v1/workflows/{$workflow->id}",
+            ['name' => 'Changed']
+        )->assertNotFound();
+
         $this->api()->getJson('/api/v1/workflows')
             ->assertJsonCount(0, 'data');
 
@@ -379,7 +383,7 @@ class WorkflowManagementTest extends TestCase
         $url = "/api/v1/workflows/{$workflow->id}";
 
         $this->api()->putJson($url, ['name' => 'Edited'])->assertOk();
-        $this->api()->postJson("{$url}/publish")->assertForbidden();
+        $this->publish($workflow)->assertForbidden();
         $this->api()->deleteJson($url)->assertForbidden();
     }
 
@@ -395,6 +399,7 @@ class WorkflowManagementTest extends TestCase
         $this->api()->getJson($url)->assertOk();
         $this->api()->putJson($url, ['name' => 'Edited'])->assertForbidden();
         $this->api()->putJson("{$url}/draft", [
+            'revision' => 0,
             'definition' => $this->validDefinition(),
         ])->assertForbidden();
     }
@@ -413,6 +418,263 @@ class WorkflowManagementTest extends TestCase
         DB::table('workflow_versions')->update(['version' => 99]);
     }
 
+    public function test_saving_and_publishing_increase_the_revision(): void
+    {
+        $workflow = $this->createWorkflow();
+
+        $this->saveDraft($workflow, $this->validDefinition())
+            ->assertOk()
+            ->assertJsonPath('data.revision', 1);
+
+        $this->publish($workflow)
+            ->assertCreated()
+            ->assertJsonPath('workflow.revision', 2)
+            ->assertJsonPath('workflow.status', 'published');
+    }
+
+    public function test_outdated_revision_is_rejected(): void
+    {
+        $workflow = $this->createWorkflow();
+        $newest = $this->validDefinition();
+
+        $this->saveDraft($workflow, $newest)->assertOk();
+
+        $blank = ['nodes' => [], 'edges' => [], 'settings' => []];
+
+        $this->saveDraft($workflow, $blank, 0)->assertConflict();
+        $this->publish($workflow, 0)->assertConflict();
+
+        $this->assertEquals($newest, $workflow->fresh()->draft_definition);
+        $this->assertDatabaseCount('workflow_versions', 0);
+    }
+
+    public function test_revision_is_required(): void
+    {
+        $workflow = $this->createWorkflow();
+        $url = "/api/v1/workflows/{$workflow->id}";
+
+        $this->api()->putJson("{$url}/draft", [
+            'definition' => $this->validDefinition(),
+        ])->assertJsonValidationErrors('revision');
+
+        $this->api()->postJson("{$url}/publish")
+            ->assertJsonValidationErrors('revision');
+    }
+
+    public function test_publishing_needs_the_publish_permission(): void
+    {
+        $workflow = $this->createWorkflow();
+        $this->saveDraft($workflow, $this->validDefinition())->assertOk();
+
+        $role = Role::where('slug', 'admin')->firstOrFail();
+        $publish = Permission::where('slug', 'workflows.publish')->value('id');
+        $delete = Permission::where('slug', 'workflows.delete')->value('id');
+
+        $role->permissions()->detach($publish);
+        $this->publish($workflow)->assertForbidden();
+
+        // Being able to delete is neither enough nor required.
+        $role->permissions()->attach($publish);
+        $role->permissions()->detach($delete);
+        $this->publish($workflow)->assertCreated();
+    }
+
+    public function test_allowed_actions_match_the_role(): void
+    {
+        $workflow = $this->createWorkflow();
+
+        $expected = [
+            'admin' => [true, true, true],
+            'member' => [true, false, false],
+            'viewer' => [false, false, false],
+        ];
+
+        foreach ($expected as $role => [$update, $publish, $delete]) {
+            $this->actAs($role);
+
+            $this->api()->getJson("/api/v1/workflows/{$workflow->id}")
+                ->assertJsonPath('data.can.update', $update)
+                ->assertJsonPath('data.can.publish', $publish)
+                ->assertJsonPath('data.can.delete', $delete);
+        }
+    }
+
+    public function test_list_query_count_does_not_grow(): void
+    {
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->api()->getJson('/api/v1/workflows')->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        $this->createWorkflow('First');
+        $one = $count();
+
+        for ($i = 0; $i < 9; $i++) {
+            $this->createWorkflow("Extra {$i}");
+        }
+
+        // The first request may also load the signed-in user.
+        $this->assertLessThanOrEqual($one, $count());
+    }
+
+    #[DataProvider('invalidDrafts')]
+    public function test_invalid_connections_cannot_be_saved(
+        array $nodes,
+        array $edges,
+        string $message
+    ): void {
+        $workflow = $this->createWorkflow();
+
+        $this->saveDraft($workflow, $this->graph($nodes, $edges))
+            ->assertUnprocessable()
+            ->assertJsonPath('message', $message);
+    }
+
+    public static function invalidDrafts(): array
+    {
+        $flow = ['t' => 'trigger', 'a' => 'transform', 'b' => 'transform', 'o' => 'output'];
+        $condition = ['c' => 'condition', 'o' => 'output'];
+
+        return [
+            'loop' => [$flow, [['a', 'b'], ['b', 'a']], 'Circular connections are not allowed.'],
+            'self' => [$flow, [['a', 'a']], 'A node cannot connect to itself.'],
+            'duplicate' => [$flow, [['t', 'a'], ['t', 'a']], 'Duplicate connections are not allowed.'],
+            'into trigger' => [$flow, [['a', 't']], 'Invalid trigger or output connection.'],
+            'out of output' => [$flow, [['o', 'a']], 'Invalid trigger or output connection.'],
+            'condition without branch' => [$condition, [['c', 'o']], 'Condition requires true or false branch.'],
+            'branch on other node' => [$flow, [['a', 'b', 'true']], 'Invalid output port.'],
+        ];
+    }
+
+    public function test_oversized_draft_is_rejected(): void
+    {
+        $definition = $this->validDefinition();
+        $definition['nodes'][0]['data']['label'] = str_repeat('x', 524288);
+
+        $this->saveDraft($this->createWorkflow(), $definition)
+            ->assertJsonValidationErrors('definition');
+    }
+
+    #[DataProvider('unpublishable')]
+    public function test_incomplete_workflow_cannot_be_published(
+        array $nodes,
+        array $edges,
+        string $message,
+        array $data = []
+    ): void {
+        $workflow = $this->createWorkflow();
+
+        // Unfinished work can be saved, just not published.
+        $this->saveDraft($workflow, $this->graph($nodes, $edges, $data))
+            ->assertOk();
+
+        $this->publish($workflow)
+            ->assertUnprocessable()
+            ->assertJsonPath('message', $message);
+
+        $this->assertDatabaseCount('workflow_versions', 0);
+    }
+
+    public static function unpublishable(): array
+    {
+        $with = fn (string $type) => ['t' => 'trigger', 'n' => $type, 'o' => 'output'];
+        $line = [['t', 'n'], ['n', 'o']];
+        $ai = ['provider' => 'openai', 'model' => 'm', 'prompt' => 'p'];
+        $if = ['field' => 'x', 'operator' => 'exists'];
+
+        return [
+            'no trigger' => [['o' => 'output'], [], 'Exactly one trigger is required.'],
+            'two triggers' => [['t' => 'trigger', 'u' => 'trigger', 'o' => 'output'], [['t', 'o'], ['u', 'o']], 'Exactly one trigger is required.'],
+            'no output' => [['t' => 'trigger'], [], 'At least one output is required.'],
+            'unreachable' => [['t' => 'trigger', 'o' => 'output', 'p' => 'output'], [['t', 'o']], 'Every node must be reachable from the trigger.'],
+            'dead end' => [$with('transform'), [['t', 'n'], ['t', 'o']], 'Every non-output node needs a connection.', ['expression' => 'x']],
+            'one branch' => [$with('condition'), [['t', 'n'], ['n', 'o', 'true']], 'Both condition branches must be connected.', $if],
+            'ai provider' => [$with('ai'), $line, 'The selected provider is invalid.', ['provider' => 'other'] + $ai],
+            'ai prompt' => [$with('ai'), $line, 'The prompt field is required.', ['prompt' => ''] + $ai],
+            'http not https' => [$with('http'), $line, 'The url field must be a valid URL.', ['method' => 'GET', 'url' => 'http://example.com']],
+            'transform' => [$with('transform'), $line, 'The expression field is required.'],
+        ];
+    }
+
+    public function test_condition_with_both_branches_can_be_published(): void
+    {
+        $workflow = $this->createWorkflow();
+
+        $this->saveDraft($workflow, $this->graph(
+            ['t' => 'trigger', 'n' => 'condition', 'o' => 'output', 'p' => 'output'],
+            [['t', 'n'], ['n', 'o', 'true'], ['n', 'p', 'false']],
+            ['field' => 'x', 'operator' => 'exists']
+        ))->assertOk();
+
+        $this->publish($workflow)->assertCreated();
+    }
+
+    public function test_schedule_trigger_needs_a_cron(): void
+    {
+        $workflow = $this->createWorkflow();
+        $definition = $this->validDefinition();
+        $definition['nodes'][0]['data']['mode'] = 'schedule';
+
+        $this->saveDraft($workflow, $definition)->assertOk();
+        $this->publish($workflow)->assertJsonValidationErrors('cron');
+
+        $definition['nodes'][0]['data']['cron'] = '0 9 * * *';
+
+        $this->saveDraft($workflow, $definition)->assertOk();
+        $this->publish($workflow)->assertCreated();
+    }
+
+    /**
+     * Build a definition from [id => type] and [source, target, handle].
+     * $data is given to the node with ID "n".
+     */
+    private function graph(array $nodes, array $edges, array $data = []): array
+    {
+        return [
+            'nodes' => collect($nodes)->map(fn ($type, $id) => [
+                'id' => $id,
+                'type' => $type,
+                'position' => ['x' => 0, 'y' => 0],
+                'data' => $id === 'n' ? $data : [],
+            ])->values()->all(),
+            'edges' => collect($edges)->map(fn ($edge, $index) => [
+                'id' => "edge-{$index}",
+                'source' => $edge[0],
+                'target' => $edge[1],
+                'sourceHandle' => $edge[2] ?? null,
+            ])->all(),
+            'settings' => [],
+        ];
+    }
+
+    private function saveDraft(
+        Workflow $workflow,
+        array $definition,
+        ?int $revision = null
+    ): TestResponse {
+        return $this->api()->putJson(
+            "/api/v1/workflows/{$workflow->id}/draft",
+            [
+                'revision' => $revision ?? $workflow->fresh()->revision,
+                'definition' => $definition,
+            ]
+        );
+    }
+
+    private function publish(
+        Workflow $workflow,
+        ?int $revision = null
+    ): TestResponse {
+        return $this->api()->postJson(
+            "/api/v1/workflows/{$workflow->id}/publish",
+            ['revision' => $revision ?? $workflow->fresh()->revision]
+        );
+    }
+
     private function publishedWorkflow(): Workflow
     {
         $workflow = $this->createWorkflow();
@@ -421,9 +683,7 @@ class WorkflowManagementTest extends TestCase
             'draft_definition' => $this->validDefinition(),
         ]);
 
-        $this->api()->postJson(
-            "/api/v1/workflows/{$workflow->id}/publish"
-        )->assertCreated();
+        $this->publish($workflow)->assertCreated();
 
         return $workflow;
     }
@@ -462,6 +722,7 @@ class WorkflowManagementTest extends TestCase
                         'label' => 'AI',
                         'provider' => 'openai',
                         'model' => 'gpt-4.1-mini',
+                        'prompt' => 'Answer the customer.',
                     ],
                 ],
                 [
