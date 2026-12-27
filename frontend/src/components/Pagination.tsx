@@ -1,13 +1,23 @@
+import { PLAIN_BUTTON } from "../utils/depth";
+
 interface Props {
     page: number;
     lastPage: number;
     onChange: (page: number) => void;
+    raised?: boolean;
 }
 
-const buttonClass =
+const flatClass =
     "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50";
 
-export default function Pagination({ page, lastPage, onChange }: Props) {
+export default function Pagination({
+    page,
+    lastPage,
+    onChange,
+    raised = false,
+}: Props) {
+    const buttonClass = raised ? `${flatClass} ${PLAIN_BUTTON}` : flatClass;
+
     // A page past the end still needs a way back.
     if (lastPage <= 1 && page <= 1) {
         return null;

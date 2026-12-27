@@ -11,6 +11,7 @@ import {
     Background,
     Controls,
     MiniMap,
+    NodeToolbar,
     useReactFlow,
     type Connection,
     type EdgeChangeset,
@@ -30,19 +31,24 @@ import EditorToolbar, {
 
 import EditorAlert from "./components/EditorAlert";
 
+import NodeActions from "./components/NodeActions";
+
 import NodeLibrary from "./components/NodeLibrary";
 
 import NodeConfiguration from "./components/NodeConfiguration";
 
 // @ts-ignore
 import {
+    createNextNode,
     createNode,
     canConnect,
+    duplicateNode,
     freePosition,
     removeNode,
     MAX_EDGES,
     MAX_NODES,
     NODE_REGISTRY,
+    nodeSize,
 } from "./utils/graph";
 
 import { useEditorShortcuts } from "./hooks/useEditorShortcuts";
@@ -51,6 +57,8 @@ import { useWorkflowAutosave } from "./hooks/useWorkflowAutosave";
 
 import type {
     Workflow,
+    WorkflowEdge,
+    WorkflowNode,
     WorkflowNodeType,
 } from "../types/workflow";
 
@@ -79,7 +87,7 @@ interface Props {
 }
 
 function Editor({ workflow }: Props) {
-    const { screenToFlowPosition } =
+    const { flowToScreenPosition, getZoom, screenToFlowPosition, setCenter } =
         useReactFlow<CanvasNode, Edge>();
 
     const {
@@ -140,30 +148,38 @@ function Editor({ workflow }: Props) {
 
     const edges = useMemo<Edge[]>(
         () =>
-            graph.edges.map((edge) => ({
-                ...edge,
-                selected: edge.id === selectedEdge,
-                type: "smoothstep",
+            graph.edges.map((edge) => {
+                // Shows where the selected node gets and sends its data.
+                const active =
+                    selectedId !== null &&
+                    [edge.source, edge.target].includes(selectedId);
 
-                label:
-                    edge.sourceHandle === "true"
-                        ? "True"
-                        : edge.sourceHandle === "false"
-                            ? "False"
-                            : undefined,
+                return {
+                    ...edge,
+                    selected: edge.id === selectedEdge,
+                    animated: active,
+                    type: "smoothstep",
 
-                style: {
-                    stroke:
+                    label:
                         edge.sourceHandle === "true"
-                            ? "#27690f"
+                            ? "True"
                             : edge.sourceHandle === "false"
-                                ? "#b3322c"
-                                : "#64748b",
+                                ? "False"
+                                : undefined,
 
-                    strokeWidth: 2,
-                },
-            })),
-        [graph.edges, selectedEdge]
+                    style: {
+                        stroke:
+                            edge.sourceHandle === "true"
+                                ? "#27690f"
+                                : edge.sourceHandle === "false"
+                                    ? "#b3322c"
+                                    : "#64748b",
+
+                        strokeWidth: active ? 3 : 2,
+                    },
+                };
+            }),
+        [graph.edges, selectedEdge, selectedId]
     );
 
     function viewCenter() {
@@ -175,10 +191,51 @@ function Editor({ workflow }: Props) {
         });
     }
 
+    /** Move the canvas if a new node would be outside it. */
+    function showNode({ position, type }: WorkflowNode) {
+        const { width, height } = nodeSize(type);
+        const area = canvas.current!.getBoundingClientRect();
+        const start = flowToScreenPosition(position);
+        const end = flowToScreenPosition({
+            x: position.x + width,
+            y: position.y + height,
+        });
+
+        if (
+            start.x < area.left ||
+            start.y < area.top ||
+            end.x > area.right ||
+            end.y > area.bottom
+        ) {
+            void setCenter(
+                position.x + width / 2,
+                position.y + height / 2,
+                { zoom: getZoom(), duration: 300 }
+            );
+        }
+    }
+
     function addNode(
         type: WorkflowNodeType,
         position?: { x: number; y: number }
     ) {
+        insertNode(
+            createNode(
+                type,
+                position ?? freePosition(graph, viewCenter())
+            )
+        );
+    }
+
+    function addNextNode(type: WorkflowNodeType) {
+        if (!selectedNode) return;
+
+        const { node, edge } = createNextNode(graph, selectedNode, type);
+
+        insertNode(node, edge);
+    }
+
+    function insertNode(node: WorkflowNode, edge?: WorkflowEdge) {
         if (readOnly) return;
 
         if (graph.nodes.length >= MAX_NODES) {
@@ -186,15 +243,20 @@ function Editor({ workflow }: Props) {
             return;
         }
 
-        const node = createNode(
-            type,
-            position ?? freePosition(graph, viewCenter())
-        );
+        if (edge && graph.edges.length >= MAX_EDGES) {
+            setNotice(
+                `A workflow can have up to ${MAX_EDGES} connections.`
+            );
+            return;
+        }
 
         commit((current) => ({
             ...current,
             nodes: [...current.nodes, node],
+            edges: edge ? [...current.edges, edge] : current.edges,
         }));
+
+        showNode(node);
 
         setSelectedId(node.id);
         setSelectedEdge(null);
@@ -466,6 +528,25 @@ function Editor({ workflow }: Props) {
                         snapToGrid
                         snapGrid={[16, 16]}
                     >
+
+                        {selectedNode && !readOnly && !dragging && (
+                            <NodeToolbar
+                                key={selectedNode.id}
+                                nodeId={selectedNode.id}
+                                isVisible
+                            >
+                                <NodeActions
+                                    type={selectedNode.type}
+                                    onAddNext={addNextNode}
+                                    onDuplicate={() =>
+                                        insertNode(
+                                            duplicateNode(graph, selectedNode)
+                                        )
+                                    }
+                                    onDelete={deleteSelectedNode}
+                                />
+                            </NodeToolbar>
+                        )}
 
                         <Background gap={20} />
 

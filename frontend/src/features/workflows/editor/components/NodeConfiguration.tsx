@@ -2,7 +2,10 @@ import type {
     WorkflowNode,
 } from "../../types/workflow";
 
-import AiNodeFields from "./AiNodeFields";
+import AiNodeSettings from
+        "../../../ai/components/AiNodeSettings";
+
+import FieldPathInput from "./FieldPathInput";
 
 interface Props {
     organizationId: string;
@@ -59,8 +62,7 @@ export default function NodeConfiguration({
 
     const input = (
         key: string,
-        label: string,
-        multiline = false
+        label: string
     ) => (
         <label className="block space-y-2">
 
@@ -68,28 +70,31 @@ export default function NodeConfiguration({
         {label}
       </span>
 
-            {multiline ? (
-                <textarea
-                    rows={5}
-                    value={String(data[key] ?? "")}
-                    disabled={readOnly}
-                    onChange={(event) =>
-                        update(key, event.target.value)
-                    }
-                    className="w-full rounded-lg border border-slate-200 p-3 text-sm"
-                />
-            ) : (
-                <input
-                    value={String(data[key] ?? "")}
-                    disabled={readOnly}
-                    onChange={(event) =>
-                        update(key, event.target.value)
-                    }
-                    className="w-full rounded-lg border border-slate-200 p-3 text-sm"
-                />
-            )}
+            <input
+                value={String(data[key] ?? "")}
+                disabled={readOnly}
+                onChange={(event) =>
+                    update(key, event.target.value)
+                }
+                className="w-full rounded-lg border border-slate-200 p-3 text-sm"
+            />
 
         </label>
+    );
+
+    const pathInput = (
+        key: string,
+        label: string,
+        hint: string
+    ) => (
+        <FieldPathInput
+            key={`${node.id}-${key}`}
+            label={label}
+            hint={hint}
+            value={String(data[key] ?? "")}
+            readOnly={readOnly}
+            onChange={(value) => update(key, value)}
+        />
     );
 
     const select = (
@@ -149,19 +154,22 @@ export default function NodeConfiguration({
                 )}
 
                 {node.type === "ai" && (
-                    <AiNodeFields
+                    <AiNodeSettings
+                        key={node.id}
                         organizationId={organizationId}
-                        data={data}
+                        data={node.data}
                         readOnly={readOnly}
-                        onChange={(changes, field) =>
-                            onChange({ ...data, ...changes }, field)
-                        }
+                        onChange={onChange}
                     />
                 )}
 
                 {node.type === "condition" && (
                     <>
-                        {input("field", "Input Field")}
+                        {pathInput(
+                            "field",
+                            "Input Field",
+                            "Required. The field to check. Use a dot for a field inside another, or $ for the whole input."
+                        )}
 
                         {select(
                             "operator",
@@ -199,17 +207,21 @@ export default function NodeConfiguration({
 
                 {node.type === "transform" && (
                     <>
-                        {input(
+                        {pathInput(
                             "expression",
                             "Transformation Expression",
-                            true
+                            "Required. The field to pass to the next node. Use a dot for a field inside another, or $ for the whole input."
                         )}
                     </>
                 )}
 
                 {node.type === "output" && (
                     <>
-                        {input("field", "Output Field")}
+                        {pathInput(
+                            "field",
+                            "Output Field",
+                            "Optional. The field to return. Leave empty to return the whole input."
+                        )}
                     </>
                 )}
 

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
     canConnect,
+    createNextNode,
     createNode,
+    duplicateNode,
     freePosition,
     hasCycle,
     removeNode,
@@ -138,5 +140,54 @@ describe("graph changes", () => {
             expect(Math.abs(x - center.x)).toBeLessThan(350);
             expect(Math.abs(y - center.y)).toBeLessThan(200);
         }
+    });
+});
+
+describe("createNextNode", () => {
+    it("adds a connected node to the right", () => {
+        const before = graph({ a: "trigger" });
+        const { node, edge } = createNextNode(before, before.nodes[0], "ai");
+
+        expect(node.position).toEqual({ x: 288, y: 0 });
+        expect(edge).toMatchObject({
+            source: "a",
+            sourceHandle: "out",
+            target: node.id,
+            targetHandle: "in",
+        });
+        expect(canConnect({ ...before, nodes: [...before.nodes, node] }, edge)).toBe(true);
+    });
+
+    it("uses the free branch of a condition and does not cover nodes", () => {
+        const before = graph({ c: "condition" });
+        const first = createNextNode(before, before.nodes[0], "ai");
+        const second = createNextNode(
+            {
+                ...before,
+                nodes: [...before.nodes, first.node],
+                edges: [first.edge],
+            },
+            before.nodes[0],
+            "output"
+        );
+
+        expect(first.edge.sourceHandle).toBe("true");
+        expect(second.edge.sourceHandle).toBe("false");
+        expect(second.node.position).toEqual({ x: 288, y: 160 });
+    });
+});
+
+describe("duplicateNode", () => {
+    it("copies the settings, not the ID, and fits the label limit", () => {
+        const before = graph({ a: "transform" });
+        before.nodes[0].data = { label: "L".repeat(120), expression: "name" };
+
+        const copy = duplicateNode(before, before.nodes[0]);
+
+        expect(copy.id).not.toBe("a");
+        expect(copy.position).toEqual({ x: 0, y: 160 });
+        expect(copy.data.expression).toBe("name");
+        expect(String(copy.data.label)).toHaveLength(120);
+        expect(String(copy.data.label).endsWith(" copy")).toBe(true);
     });
 });

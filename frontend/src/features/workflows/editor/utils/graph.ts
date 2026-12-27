@@ -15,12 +15,15 @@ export const NODE_REGISTRY = {
 
     ai: {
         label: "AI Model",
-        description: "Generate an AI response",
+        description: "Generate text or structured data",
         color: "#162ec7",
         defaults: {
             provider: "openai",
+            credential_id: "",
             model: "",
             prompt: "",
+            response_format: "text",
+            schema_fields: "",
         },
     },
 
@@ -68,6 +71,14 @@ export const MAX_EDGES = 500;
 
 const GRID = 16;
 const NODE_SIZE = { width: 210, height: 72 };
+
+/** The most room a node takes. Conditions also list their two branches. */
+export function nodeSize(type: WorkflowNodeType) {
+    return {
+        width: NODE_SIZE.width,
+        height: type === "condition" ? 176 : 128,
+    };
+}
 
 /**
  * Find a place near the given centre for a new node. Nodes added one after
@@ -249,5 +260,94 @@ export function removeNode(
                 edge.source !== id &&
                 edge.target !== id
         ),
+    };
+}
+
+const NEXT_X = 288;
+
+/** Move a position down until the node there would not cover another one. */
+function moveClear(
+    graph: WorkflowDefinition,
+    type: WorkflowNodeType,
+    { x, y }: { x: number; y: number }
+): { x: number; y: number } {
+    const gap = 24;
+
+    const covers = () =>
+        graph.nodes.some(
+            ({ position, type: other }) =>
+                Math.abs(position.x - x) < NODE_SIZE.width &&
+                y < position.y + nodeSize(other).height + gap &&
+                position.y < y + nodeSize(type).height + gap
+        );
+
+    while (covers()) y += GRID;
+
+    return { x, y };
+}
+
+/**
+ * A new node to the right of another one, connected to it. A condition uses
+ * its first branch without a connection.
+ */
+export function createNextNode(
+    graph: WorkflowDefinition,
+    source: WorkflowNode,
+    type: WorkflowNodeType
+): { node: WorkflowNode; edge: WorkflowEdge } {
+    let sourceHandle = "out";
+
+    if (source.type === "condition") {
+        const used = graph.edges
+            .filter((edge) => edge.source === source.id)
+            .map((edge) => edge.sourceHandle);
+
+        sourceHandle =
+            used.includes("true") && !used.includes("false")
+                ? "false"
+                : "true";
+    }
+
+    const node = createNode(
+        type,
+        moveClear(graph, type, {
+            x: source.position.x + NEXT_X,
+            y: source.position.y,
+        })
+    );
+
+    return {
+        node,
+        edge: {
+            id: crypto.randomUUID(),
+            source: source.id,
+            sourceHandle,
+            target: node.id,
+            targetHandle: "in",
+        },
+    };
+}
+
+/** A copy below the original, with its settings but without connections. */
+export function duplicateNode(
+    graph: WorkflowDefinition,
+    node: WorkflowNode
+): WorkflowNode {
+    const label = String(
+        node.data.label || NODE_REGISTRY[node.type].label
+    );
+
+    return {
+        ...node,
+        id: crypto.randomUUID(),
+        position: moveClear(graph, node.type, {
+            x: node.position.x,
+            y: node.position.y + GRID,
+        }),
+        data: {
+            ...structuredClone(node.data),
+            // The API allows 120 characters.
+            label: `${label.slice(0, 115)} copy`,
+        },
     };
 }

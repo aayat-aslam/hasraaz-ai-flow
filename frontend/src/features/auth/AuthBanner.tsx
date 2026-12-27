@@ -11,6 +11,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 
+import BlockSide from "../../components/BlockSide";
 import IconTile, { type Tone } from "../../components/IconTile";
 
 const features: Array<{ icon: LucideIcon; label: string; tone: Tone }> = [
@@ -29,11 +30,12 @@ function WorkflowNode({
 }: {
     icon: LucideIcon;
     label: string;
-    tone: Tone;
+    tone: Exclude<Tone, "white" | "slate">;
 }) {
     return (
-        <div className="flex items-center gap-2 bg-white text-slate-800 rounded-lg shadow-md p-2 pr-3 text-sm font-medium whitespace-nowrap">
-            <IconTile icon={icon} tone={tone} />
+        <div className="relative flex items-center gap-2 border border-slate-200 bg-linear-to-b from-white to-slate-100 text-slate-800 rounded-xl p-2 pr-3 text-sm font-medium whitespace-nowrap">
+            <BlockSide colour={`var(--color-brand-${tone})`} />
+            <IconTile icon={icon} tone={tone} raised />
             {label}
         </div>
     );
@@ -43,13 +45,13 @@ function WorkflowIllustration() {
     return (
         <div
             aria-hidden="true"
-            className="hidden lg:flex flex-col items-center bg-white/10 border border-white/20 rounded-2xl p-6"
+            className="isolate hidden lg:flex flex-col items-center bg-white/10 bg-[radial-gradient(rgb(255_255_255/0.22)_1px,transparent_1px)] bg-size-[18px_18px] border border-white/20 rounded-2xl p-6 shadow-[inset_0_2px_8px_rgb(0_0_0/0.25)]"
         >
-            <WorkflowNode icon={Webhook} label="New enquiry" tone="blue" />
+            <WorkflowNode icon={Webhook} label="New enquiry" tone="green" />
             <div className="w-px h-5 bg-white/60" />
             <WorkflowNode icon={Bot} label="AI reads the message" tone="amber" />
             <div className="w-px h-5 bg-white/60" />
-            <WorkflowNode icon={GitBranch} label="Is it a sales lead?" tone="blue" />
+            <WorkflowNode icon={GitBranch} label="Is it a sales lead?" tone="red" />
             <div className="w-px h-4 bg-white/60" />
 
             <div className="grid grid-cols-2 w-full max-w-sm">
@@ -62,7 +64,7 @@ function WorkflowIllustration() {
                 <div className="flex flex-col items-center">
                     <div className="self-start w-1/2 h-4 border-t border-r border-white/60 rounded-tr-lg" />
                     <span className="text-xs text-white/80 pb-1">No</span>
-                    <WorkflowNode icon={Mail} label="Send reply" tone="red" />
+                    <WorkflowNode icon={Mail} label="Send reply" tone="amber" />
                 </div>
             </div>
         </div>
@@ -71,7 +73,7 @@ function WorkflowIllustration() {
 
 export default function AuthBanner() {
     return (
-        <aside className="bg-brand-blue text-white flex flex-col justify-center px-6 py-8 lg:px-12">
+        <aside className="bg-linear-to-br from-brand-blue to-brand-blue-dark text-white flex flex-col justify-center px-6 py-8 lg:px-12">
             <div className="@container w-full max-w-2xl mx-auto">
 
                 {/* Scales with the banner width so it stays on one line. */}
@@ -98,7 +100,7 @@ export default function AuthBanner() {
                 <ul className="hidden lg:grid grid-cols-2 gap-x-6 gap-y-3 mt-6 text-sm">
                     {features.map(({ icon, label, tone }) => (
                         <li key={label} className="flex items-center gap-2">
-                            <IconTile icon={icon} tone={tone} />
+                            <IconTile icon={icon} tone={tone} raised />
                             {label}
                         </li>
                     ))}

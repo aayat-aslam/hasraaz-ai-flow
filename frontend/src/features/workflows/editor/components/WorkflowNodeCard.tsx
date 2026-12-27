@@ -5,16 +5,14 @@ import {
     type NodeProps,
 } from "@xyflow/react";
 
-import {
-    Zap,
-    BrainCircuit,
-    GitBranch,
-    Globe,
-    Braces,
-    ArrowDownToLine,
-} from "lucide-react";
-
+import BlockSide from "../../../../components/BlockSide";
+import { TILE_SHADOW } from "../../../../utils/depth";
+import ProviderLogo from "../../../ai/components/ProviderLogo";
+import { providers } from "../../../ai/types/ai";
 import { NODE_REGISTRY } from "../utils/graph";
+import { describeNode } from "../utils/nodeLogic";
+import ConditionBranch from "./ConditionBranch";
+import { nodeIcons } from "./nodeIcons";
 
 import type {
     WorkflowNodeType,
@@ -25,45 +23,69 @@ export type CanvasNode = Node<
     WorkflowNodeType
 >;
 
-const icons = {
-    trigger: Zap,
-    ai: BrainCircuit,
-    condition: GitBranch,
-    http: Globe,
-    transform: Braces,
-    output: ArrowDownToLine,
-};
+// The block's depth matches half a connection point, so lines end where the
+// block starts. Its shadow grows when pointed at or dragged.
+const RESTING =
+    "shadow-[-4px_8px_14px_rgb(0_0_0/0.35)] group-hover:shadow-[-7px_14px_22px_rgb(0_0_0/0.42)]";
+
+const DRAGGED = "shadow-[-12px_24px_30px_rgb(0_0_0/0.45)]";
+
+// On a dark canvas the underside is lighter, or it would disappear.
+const SHADE = "[--shade:58%] dark:[--shade:82%]";
+
+// Large enough to grab, and grows when pointed at or ready to be connected.
+const HANDLE =
+    "size-3! border-2! border-white! transition-[scale] hover:scale-150 [&.connectingto.valid]:scale-150 [&.connectingto.valid]:bg-brand-blue!";
 
 export default function WorkflowNodeCard({
+                                             id,
                                              data,
                                              type,
                                              selected,
+                                             dragging,
                                          }: NodeProps<CanvasNode>) {
     const nodeType = type ?? "output";
 
     const definition = NODE_REGISTRY[nodeType];
 
-    const Icon = icons[nodeType];
+    const Icon = nodeIcons[nodeType];
 
+    const logic = describeNode(nodeType, data);
+
+    // An AI node shows its provider's logo. A draft may have none yet.
+    const provider =
+        nodeType === "ai"
+            ? providers.find((item) => item === data.provider)
+            : undefined;
+
+    // React Flow has its own style for the "output" type, with light text in dark
+    // mode, so the card sets its text colour itself.
     return (
         <div
             className={`
+        group
+        relative
         w-[210px]
         rounded-xl
         border
         border-slate-200
-        border-l-4
-        bg-white
+        bg-linear-to-b
+        from-white
+        to-slate-100
         p-4
-        shadow-sm
+        text-black
+        ${SHADE}
         ${selected ? "ring-2 ring-brand-blue" : ""}
       `}
-            style={{
-                borderLeftColor: definition.color,
-            }}
         >
+            <BlockSide
+                colour={definition.color}
+                shadow={dragging ? DRAGGED : RESTING}
+            />
+
             {nodeType !== "trigger" && (
                 <Handle
+                    className={HANDLE}
                     id="in"
                     type="target"
                     position={Position.Left}
@@ -72,19 +94,32 @@ export default function WorkflowNodeCard({
 
             <div className="flex items-center gap-3">
 
-                <div
-                    className="rounded-lg p-2"
-                    style={{
-                        backgroundColor: definition.color,
-                        // Amber is light, so it takes a dark icon.
-                        color:
-                            nodeType === "condition"
-                                ? "#0f172a"
-                                : "#ffffff",
-                    }}
-                >
-                    <Icon size={22} />
-                </div>
+                {provider ? (
+                    <div
+                        className="shrink-0 rounded-lg border border-slate-200 bg-white p-[7px]"
+                        style={{ boxShadow: TILE_SHADOW }}
+                    >
+                        <ProviderLogo
+                            provider={provider}
+                            className="size-[22px]"
+                        />
+                    </div>
+                ) : (
+                    <div
+                        className="rounded-lg p-2"
+                        style={{
+                            backgroundColor: definition.color,
+                            boxShadow: TILE_SHADOW,
+                            // Amber is light, so it takes a dark icon.
+                            color:
+                                nodeType === "condition"
+                                    ? "#0f172a"
+                                    : "#ffffff",
+                        }}
+                    >
+                        <Icon size={22} />
+                    </div>
+                )}
 
                 <div className="min-w-0">
                     <h3 className="truncate text-sm font-semibold">
@@ -98,35 +133,42 @@ export default function WorkflowNodeCard({
 
             </div>
 
-            {nodeType === "condition" ? (
-                <>
-                    <Handle
-                        id="true"
-                        type="source"
-                        position={Position.Right}
-                        style={{
-                            top: "30%",
-                            background: "#27690f",
-                        }}
-                    />
+            <div className="mt-3 border-t border-slate-200 pt-2 text-xs">
+                <p
+                    title={logic.text}
+                    className={`line-clamp-2 break-words ${
+                        logic.incomplete
+                            ? "rounded bg-brand-amber/20 px-1.5 py-0.5"
+                            : ""
+                    }`}
+                >
+                    {logic.text}
+                </p>
 
-                    <Handle
-                        id="false"
-                        type="source"
-                        position={Position.Right}
-                        style={{
-                            top: "70%",
-                            background: "#b3322c",
-                        }}
-                    />
-                </>
-            ) : nodeType !== "output" ? (
+                {nodeType === "condition" && (
+                    <div className="mt-1">
+                        <ConditionBranch
+                            nodeId={id}
+                            branch="true"
+                            handleClass={HANDLE}
+                        />
+                        <ConditionBranch
+                            nodeId={id}
+                            branch="false"
+                            handleClass={HANDLE}
+                        />
+                    </div>
+                )}
+            </div>
+
+            {nodeType !== "condition" && nodeType !== "output" && (
                 <Handle
+                    className={HANDLE}
                     id="out"
                     type="source"
                     position={Position.Right}
                 />
-            ) : null}
+            )}
 
         </div>
     );
