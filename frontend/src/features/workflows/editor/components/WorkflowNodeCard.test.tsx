@@ -42,3 +42,13 @@ it("keeps the standard icon without a known provider", () => {
         expect(container.querySelector("svg")).toBeTruthy();
     }
 });
+
+it("shows the logic of a condition before it is connected", () => {
+    const { container } = render(
+        card("condition", { field: "message", operator: "contains", value: "xyz" })
+    );
+
+    expect(container.textContent).toContain('If message contains "xyz"');
+    expect(container.textContent).toContain("thennot connected");
+    expect(container.textContent).toContain("elsenot connected");
+});

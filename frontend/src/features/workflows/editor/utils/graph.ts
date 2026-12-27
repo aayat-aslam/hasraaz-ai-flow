@@ -70,7 +70,15 @@ export const MAX_NODES = 200;
 export const MAX_EDGES = 500;
 
 const GRID = 16;
-export const NODE_SIZE = { width: 210, height: 72 };
+const NODE_SIZE = { width: 210, height: 72 };
+
+/** The most room a node takes. Conditions also list their two branches. */
+export function nodeSize(type: WorkflowNodeType) {
+    return {
+        width: NODE_SIZE.width,
+        height: type === "condition" ? 176 : 128,
+    };
+}
 
 /**
  * Find a place near the given centre for a new node. Nodes added one after
@@ -255,21 +263,25 @@ export function removeNode(
     };
 }
 
-const STEP = { x: 288, y: 112 };
+const NEXT_X = 288;
 
 /** Move a position down until the node there would not cover another one. */
 function moveClear(
     graph: WorkflowDefinition,
+    type: WorkflowNodeType,
     { x, y }: { x: number; y: number }
 ): { x: number; y: number } {
+    const gap = 24;
+
     const covers = () =>
         graph.nodes.some(
-            ({ position }) =>
+            ({ position, type: other }) =>
                 Math.abs(position.x - x) < NODE_SIZE.width &&
-                Math.abs(position.y - y) < NODE_SIZE.height
+                y < position.y + nodeSize(other).height + gap &&
+                position.y < y + nodeSize(type).height + gap
         );
 
-    while (covers()) y += STEP.y;
+    while (covers()) y += GRID;
 
     return { x, y };
 }
@@ -298,8 +310,8 @@ export function createNextNode(
 
     const node = createNode(
         type,
-        moveClear(graph, {
-            x: source.position.x + STEP.x,
+        moveClear(graph, type, {
+            x: source.position.x + NEXT_X,
             y: source.position.y,
         })
     );
@@ -328,9 +340,9 @@ export function duplicateNode(
     return {
         ...node,
         id: crypto.randomUUID(),
-        position: moveClear(graph, {
+        position: moveClear(graph, node.type, {
             x: node.position.x,
-            y: node.position.y + STEP.y,
+            y: node.position.y + GRID,
         }),
         data: {
             ...structuredClone(node.data),

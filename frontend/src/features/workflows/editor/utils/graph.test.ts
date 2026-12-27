@@ -173,7 +173,7 @@ describe("createNextNode", () => {
 
         expect(first.edge.sourceHandle).toBe("true");
         expect(second.edge.sourceHandle).toBe("false");
-        expect(second.node.position).toEqual({ x: 288, y: 112 });
+        expect(second.node.position).toEqual({ x: 288, y: 160 });
     });
 });
 
@@ -185,7 +185,7 @@ describe("duplicateNode", () => {
         const copy = duplicateNode(before, before.nodes[0]);
 
         expect(copy.id).not.toBe("a");
-        expect(copy.position).toEqual({ x: 0, y: 112 });
+        expect(copy.position).toEqual({ x: 0, y: 160 });
         expect(copy.data.expression).toBe("name");
         expect(String(copy.data.label)).toHaveLength(120);
         expect(String(copy.data.label).endsWith(" copy")).toBe(true);

@@ -48,7 +48,7 @@ import {
     MAX_EDGES,
     MAX_NODES,
     NODE_REGISTRY,
-    NODE_SIZE,
+    nodeSize,
 } from "./utils/graph";
 
 import { useEditorShortcuts } from "./hooks/useEditorShortcuts";
@@ -192,12 +192,13 @@ function Editor({ workflow }: Props) {
     }
 
     /** Move the canvas if a new node would be outside it. */
-    function showNode({ position }: WorkflowNode) {
+    function showNode({ position, type }: WorkflowNode) {
+        const { width, height } = nodeSize(type);
         const area = canvas.current!.getBoundingClientRect();
         const start = flowToScreenPosition(position);
         const end = flowToScreenPosition({
-            x: position.x + NODE_SIZE.width,
-            y: position.y + NODE_SIZE.height,
+            x: position.x + width,
+            y: position.y + height,
         });
 
         if (
@@ -207,8 +208,8 @@ function Editor({ workflow }: Props) {
             end.y > area.bottom
         ) {
             void setCenter(
-                position.x + NODE_SIZE.width / 2,
-                position.y + NODE_SIZE.height / 2,
+                position.x + width / 2,
+                position.y + height / 2,
                 { zoom: getZoom(), duration: 300 }
             );
         }

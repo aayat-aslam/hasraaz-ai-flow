@@ -8,6 +8,8 @@ import {
 import ProviderLogo from "../../../ai/components/ProviderLogo";
 import { providers } from "../../../ai/types/ai";
 import { NODE_REGISTRY } from "../utils/graph";
+import { describeNode } from "../utils/nodeLogic";
+import ConditionBranch from "./ConditionBranch";
 import { nodeIcons } from "./nodeIcons";
 
 import type {
@@ -36,6 +38,7 @@ const TILE_SHADOW =
     "inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -3px 0 rgb(0 0 0 / 0.18), 0 2px 4px rgb(0 0 0 / 0.3)";
 
 export default function WorkflowNodeCard({
+                                             id,
                                              data,
                                              type,
                                              selected,
@@ -46,6 +49,8 @@ export default function WorkflowNodeCard({
     const definition = NODE_REGISTRY[nodeType];
 
     const Icon = nodeIcons[nodeType];
+
+    const logic = describeNode(nodeType, data);
 
     // An AI node shows its provider's logo. A draft may have none yet.
     const provider =
@@ -126,38 +131,42 @@ export default function WorkflowNodeCard({
 
             </div>
 
-            {nodeType === "condition" ? (
-                <>
-                    <Handle
-                        className={HANDLE}
-                        id="true"
-                        type="source"
-                        position={Position.Right}
-                        style={{
-                            top: "30%",
-                            background: "#27690f",
-                        }}
-                    />
+            <div className="mt-3 border-t border-slate-200 pt-2 text-xs">
+                <p
+                    title={logic.text}
+                    className={`line-clamp-2 break-words ${
+                        logic.incomplete
+                            ? "rounded bg-brand-amber/20 px-1.5 py-0.5"
+                            : ""
+                    }`}
+                >
+                    {logic.text}
+                </p>
 
-                    <Handle
-                        className={HANDLE}
-                        id="false"
-                        type="source"
-                        position={Position.Right}
-                        style={{
-                            top: "70%",
-                            background: "#b3322c",
-                        }}
-                    />
-                </>
-            ) : nodeType !== "output" ? (
+                {nodeType === "condition" && (
+                    <div className="mt-1">
+                        <ConditionBranch
+                            nodeId={id}
+                            branch="true"
+                            handleClass={HANDLE}
+                        />
+                        <ConditionBranch
+                            nodeId={id}
+                            branch="false"
+                            handleClass={HANDLE}
+                        />
+                    </div>
+                )}
+            </div>
+
+            {nodeType !== "condition" && nodeType !== "output" && (
                 <Handle
                     className={HANDLE}
                     id="out"
                     type="source"
                     position={Position.Right}
                 />
-            ) : null}
+            )}
 
         </div>
     );
