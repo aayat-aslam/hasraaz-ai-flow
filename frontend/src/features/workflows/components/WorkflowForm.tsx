@@ -49,11 +49,15 @@ export default function WorkflowForm({
             className="space-y-5 rounded-xl border border-slate-200 bg-white p-6"
         >
             <div>
-                <label className="mb-2 block text-sm font-medium">
+                <label
+                    htmlFor="workflow-name"
+                    className="mb-2 block text-sm font-medium"
+                >
                     Workflow name
                 </label>
 
                 <input
+                    id="workflow-name"
                     value={name}
                     onChange={(event) =>
                         setName(event.target.value)
@@ -67,11 +71,15 @@ export default function WorkflowForm({
             </div>
 
             <div>
-                <label className="mb-2 block text-sm font-medium">
+                <label
+                    htmlFor="workflow-description"
+                    className="mb-2 block text-sm font-medium"
+                >
                     Description
                 </label>
 
                 <textarea
+                    id="workflow-description"
                     value={description}
                     onChange={(event) =>
                         setDescription(event.target.value)

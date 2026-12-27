@@ -19,7 +19,7 @@ class WorkflowGraphValidator
     public function validateStructure(array $definition): void
     {
         $validator = Validator::make($definition, [
-            'nodes' => ['required', 'array', 'max:200'],
+            'nodes' => ['present', 'array', 'max:200'],
             'nodes.*.id' => ['required', 'string', 'max:100'],
             'nodes.*.type' => [
                 'required',
@@ -29,9 +29,9 @@ class WorkflowGraphValidator
             'nodes.*.position' => ['required', 'array'],
             'nodes.*.position.x' => ['required', 'numeric'],
             'nodes.*.position.y' => ['required', 'numeric'],
-            'nodes.*.data' => ['required', 'array'],
+            'nodes.*.data' => ['present', 'array'],
 
-            'edges' => ['required', 'array', 'max:500'],
+            'edges' => ['present', 'array', 'max:500'],
             'edges.*.id' => ['required', 'string', 'max:100'],
             'edges.*.source' => ['required', 'string'],
             'edges.*.target' => ['required', 'string'],

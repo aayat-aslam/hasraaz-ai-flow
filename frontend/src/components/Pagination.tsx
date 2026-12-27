@@ -8,7 +8,8 @@ const buttonClass =
     "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50";
 
 export default function Pagination({ page, lastPage, onChange }: Props) {
-    if (lastPage <= 1) {
+    // A page past the end still needs a way back.
+    if (lastPage <= 1 && page <= 1) {
         return null;
     }
 
@@ -19,7 +20,7 @@ export default function Pagination({ page, lastPage, onChange }: Props) {
         >
             <button
                 disabled={page <= 1}
-                onClick={() => onChange(page - 1)}
+                onClick={() => onChange(Math.min(page - 1, lastPage))}
                 className={buttonClass}
             >
                 Previous

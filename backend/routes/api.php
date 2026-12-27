@@ -119,23 +119,6 @@ Route::prefix('v1')->group(function () {
 
         });
 
-        Route::apiResource('workflows', WorkflowController::class);
-
-        Route::put(
-            'workflows/{workflow}/draft',
-            [WorkflowController::class, 'updateDraft']
-        )->name('workflows.draft.update');
-
-        Route::post(
-            'workflows/{workflow}/publish',
-            [WorkflowController::class, 'publish']
-        )->name('workflows.publish');
-
-        Route::get(
-            'workflows/{workflow}/versions',
-            [WorkflowController::class, 'versions']
-        )->name('workflows.versions');
-
     });
 
 });

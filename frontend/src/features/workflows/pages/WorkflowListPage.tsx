@@ -77,6 +77,10 @@ export default function WorkflowListPage() {
                         Create your first workflow
                     </Link>
                 </div>
+            ) : workflows.length === 0 ? (
+                <p className="py-12 text-center text-gray-500">
+                    There are no workflows on this page.
+                </p>
             ) : (
                 <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                     {workflows.map((workflow) => (
