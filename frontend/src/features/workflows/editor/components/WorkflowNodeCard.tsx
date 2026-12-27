@@ -45,6 +45,8 @@ export default function WorkflowNodeCard({
 
     const Icon = icons[nodeType];
 
+    // React Flow has its own style for the "output" type, with light text in dark
+    // mode, so the card sets its text colour itself.
     return (
         <div
             className={`
@@ -55,6 +57,7 @@ export default function WorkflowNodeCard({
         border-l-4
         bg-white
         p-4
+        text-black
         shadow-sm
         ${selected ? "ring-2 ring-brand-blue" : ""}
       `}
