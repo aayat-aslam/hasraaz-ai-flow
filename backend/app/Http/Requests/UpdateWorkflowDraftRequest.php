@@ -23,10 +23,11 @@ class UpdateWorkflowDraftRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'revision' => ['required', 'integer', 'min:0'],
             'definition' => ['required', 'array'],
             'definition.nodes' => ['present', 'array', 'max:200'],
             'definition.edges' => ['present', 'array', 'max:500'],
-            'definition.settings' => ['sometimes', 'array'],
+            'definition.settings' => ['present', 'array'],
         ];
     }
 }

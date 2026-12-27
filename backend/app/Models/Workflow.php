@@ -21,6 +21,12 @@ class Workflow extends Model
         'draft_definition',
         'published_version_id',
         'published_at',
+        'revision',
+    ];
+
+    // Matches the database default, so new workflows return it too.
+    protected $attributes = [
+        'revision' => 0,
     ];
 
     protected function casts(): array
@@ -28,6 +34,7 @@ class Workflow extends Model
         return [
             'draft_definition' => 'array',
             'published_at' => 'datetime',
+            'revision' => 'integer',
         ];
     }
 

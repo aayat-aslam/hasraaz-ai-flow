@@ -12,6 +12,9 @@ use App\Models\Workflow;
 use App\Services\Workflow\WorkflowService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use App\Http\Requests\PublishWorkflowRequest;
 
 class WorkflowController extends Controller
 {
@@ -80,32 +83,45 @@ class WorkflowController extends Controller
 
     public function updateDraft(
         UpdateWorkflowDraftRequest $request,
-        Workflow $workflow
+        string $workflow
     ) {
-        $this->authorize('update', $workflow);
-
-        return new WorkflowResource(
-            $this->service->updateDraft(
-                $workflow,
-                $request->validated()['definition']
-            )
+        $model = $this->findWorkflow(
+            $request,
+            $workflow
         );
+
+        Gate::authorize('update', $model);
+
+        $result = $this->service->updateDraft(
+            $model,
+            $request->validated('definition'),
+            (int) $request->validated('revision')
+        );
+
+        return new WorkflowResource($result);
     }
 
     public function publish(
-        Request $request,
-        Workflow $workflow
+        PublishWorkflowRequest $request,
+        string $workflow
     ) {
-        $this->authorize('publish', $workflow);
+        $model = $this->findWorkflow(
+            $request,
+            $workflow
+        );
 
-        $version = $this->service->publish(
-            $workflow,
-            $request->user()->id
+        Gate::authorize('publish', $model);
+
+        $result = $this->service->publish(
+            $model,
+            $request->user()->id,
+            (int) $request->validated('revision')
         );
 
         return response()->json([
             'message' => 'Workflow published successfully.',
-            'data' => new WorkflowVersionResource($version),
+            'data' => new WorkflowVersionResource($result['version']),
+            'workflow' => new WorkflowResource($result['workflow']),
         ], 201);
     }
 
@@ -127,5 +143,21 @@ class WorkflowController extends Controller
         return response()->json([
             'message' => 'Workflow archived successfully.',
         ]);
+    }
+
+    private function findWorkflow(
+        Request $request,
+        string $id
+    ): Workflow {
+        $organization = $request->attributes
+            ->get('organization');
+
+        abort_unless(Str::isUuid($id), 404);
+
+        return Workflow::query()
+            ->where('organization_id', $organization->id)
+            ->where('status', '!=', 'archived')
+            ->whereKey($id)
+            ->firstOrFail();
     }
 }
