@@ -118,7 +118,19 @@ class GeminiProvider implements AIProviderInterface
             $data['responseId'] ?? null,
 
             cachedInputTokens:
-            $usage['cachedContentTokenCount'] ?? null
+            $usage['cachedContentTokenCount'] ?? null,
+
+            incompleteReason: match (true) {
+                ($candidate['finishReason'] ?? null)
+                    === 'MAX_TOKENS' => 'length',
+                in_array(
+                    $candidate['finishReason'] ?? null,
+                    ['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST'],
+                    true
+                ),
+                isset($data['promptFeedback']['blockReason']) => 'refused',
+                default => null,
+            }
         );
     }
 }

@@ -96,7 +96,13 @@ class AnthropicProvider implements AIProviderInterface
 
             cachedInputTokens: $cacheRead,
 
-            cacheCreationTokens: $cacheCreation
+            cacheCreationTokens: $cacheCreation,
+
+            incompleteReason: match ($data['stop_reason'] ?? null) {
+                'max_tokens' => 'length',
+                'refusal' => 'refused',
+                default => null,
+            }
         );
     }
 }

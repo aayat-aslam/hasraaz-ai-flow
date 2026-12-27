@@ -17,7 +17,7 @@ Artisan::command('inspire', function () {
 Schedule::call(function () {
     AiCall::query()
         ->where('status', 'started')
-        ->where('created_at', '<=', now()->subMinutes(2))
+        ->where('updated_at', '<=', now()->subMinutes(2))
         ->update(
             [
                 'status' => 'unknown',
@@ -28,7 +28,7 @@ Schedule::call(function () {
 })
     ->name('ai-reconcile-interrupted-requests')
     ->everyMinute()
-    ->withoutOverlapping();
+    ->withoutOverlapping(5);
 
 Schedule::call(function () {
     DB::table('ai_rate_windows')

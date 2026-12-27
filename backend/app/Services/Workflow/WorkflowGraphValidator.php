@@ -53,7 +53,8 @@ class WorkflowGraphValidator
                 'data.prompt' => 'nullable|string|max:16000',
                 'data.credential_id' => 'nullable|uuid',
                 'data.response_format' => 'nullable|in:text,json',
-                'data.max_output_tokens' => 'nullable|integer|min:1|max:4096',
+                'data.max_output_tokens' => 'nullable|integer|min:1|max:'
+                    . config('ai.max_output_tokens'),
                 'data.schema_fields' => 'nullable|string|max:4000',
             ])->validate();
         }
@@ -279,10 +280,19 @@ class WorkflowGraphValidator
                     );
                 }
             }
+
             if ($node['type'] === 'ai') {
-                AiNodeConfiguration::parse(
-                    $node['data']
-                );
+                try {
+                    AiNodeConfiguration::parse($node['data']);
+                } catch (ValidationException $exception) {
+                    $errors = $exception->validator->errors();
+
+                    $this->failNode(
+                        $node,
+                        $errors->keys()[0],
+                        $errors->first()
+                    );
+                }
             }
         }
     }

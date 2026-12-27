@@ -4,6 +4,7 @@ namespace App\Services\AI;
 
 use App\Exceptions\AI\ProviderRequestException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 class ProviderHttp
@@ -54,7 +55,8 @@ class ProviderHttp
 
             throw new ProviderRequestException(
                 $outcome,
-                "provider_http_{$status}"
+                "provider_http_{$status}",
+                $this->retryAfter($response)
             );
         }
 
@@ -68,5 +70,14 @@ class ProviderHttp
         }
 
         return $data;
+    }
+
+    private function retryAfter(Response $response): ?int
+    {
+        $seconds = $response->header('Retry-After');
+
+        return is_numeric($seconds)
+            ? max(1, min(300, (int) ceil((float) $seconds)))
+            : null;
     }
 }

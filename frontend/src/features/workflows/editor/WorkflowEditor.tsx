@@ -527,6 +527,7 @@ function Editor({ workflow }: Props) {
                 {/* Right sidebar */}
 
                 <NodeConfiguration
+                    organizationId={sync.workflow.organization_id}
                     open={panel === "settings"}
                     node={selectedNode}
                     readOnly={readOnly}

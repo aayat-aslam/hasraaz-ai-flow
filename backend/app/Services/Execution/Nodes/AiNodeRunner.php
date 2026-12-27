@@ -28,4 +28,13 @@ class AiNodeRunner implements ContextualNodeRunnerInterface
             )
         );
     }
+
+    /**
+     * The gateway records every request. Running the node again returns the
+     * saved result, or fails if the first request's outcome is unknown.
+     */
+    public function safeToRepeat(): bool
+    {
+        return true;
+    }
 }

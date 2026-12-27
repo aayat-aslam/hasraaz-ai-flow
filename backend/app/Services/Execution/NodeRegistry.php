@@ -74,7 +74,7 @@ class NodeRegistry
 
     public function validateExecutable(
         array $definition,
-        ?string $organizationId = null
+        string $organizationId
     ): void {
         foreach ($definition['nodes'] as $node) {
             $type = $node['type'];
@@ -111,27 +111,33 @@ class NodeRegistry
                     'Enter a field path such as customer.name, or $ for the whole input.'
                 );
             }
+
             if ($type === 'ai') {
-                if (!$organizationId) {
-                    throw new \LogicException(
-                        'AI validation requires organization context.'
+                try {
+                    AiNodeConfiguration::resolveResources(
+                        $node['data'],
+                        $organizationId
+                    );
+                } catch (ValidationException $exception) {
+                    $this->fail(
+                        $node,
+                        $exception->validator->errors()->first(),
+                        $exception->validator->errors()->keys()[0]
                     );
                 }
-
-                AiNodeConfiguration::resolveResources(
-                    $node['data'],
-                    $organizationId
-                );
             }
         }
     }
 
-    private function fail(array $node, string $message): never
-    {
+    private function fail(
+        array $node,
+        string $message,
+        string $field = 'nodes'
+    ): never {
         $name = NodeName::for($node);
 
         throw ValidationException::withMessages([
-            'nodes' => ["\"{$name}\": {$message}"],
+            $field => ["\"{$name}\": {$message}"],
         ]);
     }
 }

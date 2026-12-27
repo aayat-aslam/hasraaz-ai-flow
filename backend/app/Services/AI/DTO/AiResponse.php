@@ -18,5 +18,8 @@ final readonly class AiResponse
         public ?int $cachedInputTokens = null,
 
         public ?int $cacheCreationTokens = null,
+
+        // Why the answer is incomplete: "length", "refused" or null.
+        public ?string $incompleteReason = null,
     ) {}
 }

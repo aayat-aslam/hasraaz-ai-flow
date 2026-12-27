@@ -44,7 +44,8 @@ class RegisterAiModel extends Command
                 'regex:/^[A-Za-z0-9._-]+$/',
             ],
             'name' => 'required|string|max:150',
-            'max_output' => 'required|integer|min:1|max:4096',
+            'max_output' => 'required|integer|min:1|max:'
+                . config('ai.max_output_tokens'),
             'input_price' => 'nullable|integer|min:0|max:1000000000',
             'output_price' => 'nullable|integer|min:0|max:1000000000',
         ])->validate();

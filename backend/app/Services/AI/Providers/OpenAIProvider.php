@@ -97,7 +97,16 @@ class OpenAIProvider implements AIProviderInterface
 
             cachedInputTokens:
             $usage['input_tokens_details']['cached_tokens']
-            ?? null
+            ?? null,
+
+            incompleteReason: match (true) {
+                $refused,
+                ($data['incomplete_details']['reason'] ?? null)
+                    === 'content_filter' => 'refused',
+                ($data['incomplete_details']['reason'] ?? null)
+                    === 'max_output_tokens' => 'length',
+                default => null,
+            }
         );
     }
 }

@@ -29,7 +29,7 @@ class ExecutionEngine
      * Must be longer than the RunWorkflowNode timeout, so a worker has
      * always stopped before its node can be recovered.
      */
-    public const LEASE_SECONDS = 70;
+    public const LEASE_SECONDS = 100;
 
     public function __construct(
         private readonly NodeRegistry $registry,
@@ -527,7 +527,8 @@ class ExecutionEngine
             } else {
                 $result = $runner->execute(
                     $claim['specification'],
-                    $claim['input']
+                    $claim['input'],
+                    $claim['node_id']
                 );
             }
 
@@ -546,8 +547,10 @@ class ExecutionEngine
         } catch (RetryableNodeException $exception) {
             $this->completeFailure(
                 $claim,
-                'Temporary node execution failure.',
-                true
+                $exception->getMessage(),
+                true,
+                $exception->retryAfter ?? 0,
+                $exception->countsAsAttempt
             );
 
             return;
@@ -644,12 +647,16 @@ class ExecutionEngine
     private function completeFailure(
         array $claim,
         string $message,
-        bool $retryable
+        bool $retryable,
+        int $retryAfter = 0,
+        bool $countsAsAttempt = true
     ): void {
         DB::transaction(function () use (
             $claim,
             $message,
-            $retryable
+            $retryable,
+            $retryAfter,
+            $countsAsAttempt
         ) {
             $execution = WorkflowExecution::query()
                 ->whereKey($claim['execution_id'])
@@ -668,11 +675,16 @@ class ExecutionEngine
                 return;
             }
 
+            if (!$countsAsAttempt) {
+                $node->attempts = max(0, $node->attempts - 1);
+            }
+
             $this->retryOrFailLocked(
                 $execution,
                 $node,
                 $message,
-                $retryable
+                $retryable,
+                $retryAfter
             );
 
         }, 3);
@@ -682,15 +694,19 @@ class ExecutionEngine
         WorkflowExecution $execution,
         NodeExecution $node,
         string $message,
-        bool $retryable
+        bool $retryable,
+        int $retryAfter = 0
     ): void {
         if (
             $retryable &&
             $node->attempts < $node->max_attempts
         ) {
-            $delay = min(
-                60,
-                5 * (2 ** max(0, $node->attempts - 1))
+            $delay = max(
+                $retryAfter,
+                min(
+                    60,
+                    5 * (2 ** max(0, $node->attempts - 1))
+                )
             );
 
             $node->update([

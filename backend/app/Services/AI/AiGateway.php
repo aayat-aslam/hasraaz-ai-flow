@@ -9,12 +9,19 @@ use App\Services\AI\DTO\AiRequest;
 use App\Services\AI\DTO\AiResponse;
 use App\Services\Execution\ExecutionContext;
 use App\Exceptions\AI\ProviderRequestException;
+use App\Exceptions\Execution\NodeFailedException;
+use App\Exceptions\Execution\RetryableNodeException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
 class AiGateway
 {
+    // The provider refused the request without processing it, so this is the
+    // only failure after which it may be sent again.
+    private const RATE_LIMITED = 'provider_http_429';
+
     public function __construct(
         private readonly AiProviderRegistry $registry,
 
@@ -46,23 +53,10 @@ class AiGateway
             + strlen(json_encode($configuration['schema']))
             > config('ai.max_request_bytes')
         ) {
-            throw new RuntimeException(
-                'AI request exceeds the configured payload limit.'
+            throw new NodeFailedException(
+                'The prompt and input are too large for one AI request.'
             );
         }
-
-        $request = new AiRequest(
-            model: $configuration['model'],
-
-            instructions: $instructions,
-
-            input: $serializedInput,
-
-            maxOutputTokens:
-            $configuration['max_output_tokens'],
-
-            schema: $configuration['schema']
-        );
 
         $reservation = $this->reserve(
             $node,
@@ -74,10 +68,22 @@ class AiGateway
         }
 
         if ($reservation['mode'] === 'blocked') {
-            throw new RuntimeException(
-                'Previous AI request cannot safely be repeated.'
+            throw new NodeFailedException(
+                'The worker stopped during the AI request. It may have been processed, so it was not sent again.'
             );
         }
+
+        $request = new AiRequest(
+            model: $configuration['model'],
+
+            instructions: $instructions,
+
+            input: $serializedInput,
+
+            maxOutputTokens: $reservation['max_output_tokens'],
+
+            schema: $configuration['schema']
+        );
 
         $call = $reservation['call'];
 
@@ -103,8 +109,15 @@ class AiGateway
                 $this->elapsedMilliseconds($started)
             );
 
-            throw new RuntimeException(
-                'AI provider request failed.'
+            if ($exception->errorCode === self::RATE_LIMITED) {
+                throw new RetryableNodeException(
+                    $exception->userMessage(),
+                    $exception->retryAfter
+                );
+            }
+
+            throw new NodeFailedException(
+                $exception->userMessage()
             );
 
         } catch (Throwable $exception) {
@@ -117,8 +130,10 @@ class AiGateway
                 $this->elapsedMilliseconds($started)
             );
 
-            throw new RuntimeException(
-                'AI request outcome is unknown.'
+            report($exception);
+
+            throw new NodeFailedException(
+                'The AI request failed unexpectedly. It may have been processed, so it was not sent again.'
             );
         }
 
@@ -147,18 +162,31 @@ class AiGateway
             }
 
         } catch (Throwable $exception) {
+            [$errorCode, $message] = match ($response->incompleteReason) {
+                'length' => [
+                    'output_limit_reached',
+                    'The answer was cut off at the output token limit. Raise the limit or ask for a shorter answer.',
+                ],
+                'refused' => [
+                    'refused',
+                    'The AI model declined to answer.',
+                ],
+                default => [
+                    'invalid_or_incomplete_output',
+                    'The AI answer was empty, too large or not in the expected format.',
+                ],
+            };
+
             $this->finish(
                 $call,
                 'failed',
-                'invalid_or_incomplete_output',
+                $errorCode,
                 $response,
                 null,
                 $this->elapsedMilliseconds($started)
             );
 
-            throw new RuntimeException(
-                'AI response could not be used.'
-            );
+            throw new NodeFailedException($message);
         }
 
         $this->finish(
@@ -220,7 +248,10 @@ class AiGateway
                 )
                 ->first();
 
-            if ($existing) {
+            $retry = $existing?->status === 'rejected' &&
+                $existing->error_code === self::RATE_LIMITED;
+
+            if ($existing && !$retry) {
                 if ($existing->status === 'completed') {
                     return [
                         'mode' => 'replay',
@@ -242,11 +273,17 @@ class AiGateway
                 return ['mode' => 'blocked'];
             }
 
-            $resources =
-                AiNodeConfiguration::resolveResources(
-                    $node['data'],
-                    $execution->organization_id
+            try {
+                $resources =
+                    AiNodeConfiguration::resolveResources(
+                        $node['data'],
+                        $execution->organization_id
+                    );
+            } catch (ValidationException $exception) {
+                throw new NodeFailedException(
+                    $exception->validator->errors()->first()
                 );
+            }
 
             $configuration = $resources['configuration'];
 
@@ -258,8 +295,8 @@ class AiGateway
             $apiKey = $credential->api_key;
 
             if (!$apiKey) {
-                throw new RuntimeException(
-                    'AI credential is unavailable.'
+                throw new NodeFailedException(
+                    'The AI credential has no API key.'
                 );
             }
 
@@ -269,7 +306,9 @@ class AiGateway
                 $configuration['provider']
             );
 
-            $call = AiCall::create([
+            $call = $existing ?? new AiCall();
+
+            $call->fill([
                 'organization_id' =>
                     $execution->organization_id,
 
@@ -290,12 +329,16 @@ class AiGateway
 
                 'status' => 'started',
 
+                'error_code' => null,
+
+                'finished_at' => null,
+
                 'input_price_micros_per_million' =>
                     $model->input_price_micros_per_million,
 
                 'output_price_micros_per_million' =>
                     $model->output_price_micros_per_million,
-            ]);
+            ])->save();
 
             return [
                 'mode' => 'send',
@@ -303,6 +346,9 @@ class AiGateway
                 'call' => $call,
 
                 'api_key' => $apiKey,
+
+                'max_output_tokens' =>
+                    $configuration['max_output_tokens'],
             ];
 
         }, 3);
@@ -383,4 +429,3 @@ class AiGateway
         }, 3);
     }
 }
-

@@ -16,9 +16,6 @@ class AiNodeConfiguration
         $data['response_format'] =
             $data['response_format'] ?? 'text';
 
-        $data['max_output_tokens'] =
-            $data['max_output_tokens'] ?? 512;
-
         $validated = Validator::make($data, [
             'provider' => [
                 'required',
@@ -44,7 +41,7 @@ class AiNodeConfiguration
             ],
 
             'max_output_tokens' => [
-                'required',
+                'nullable',
                 'integer',
                 'min:1',
                 'max:' . config('ai.max_output_tokens'),
@@ -61,6 +58,11 @@ class AiNodeConfiguration
                 'string',
                 'max:4000',
             ],
+        ], [
+            'credential_id.required' => 'Choose an AI credential.',
+            'model.required' => 'Choose an AI model.',
+            'schema_fields.required_if' =>
+                'Enter the fields the JSON answer should have.',
         ])->validate();
 
         $validated['schema'] =
@@ -71,7 +73,9 @@ class AiNodeConfiguration
                 : null;
 
         $validated['max_output_tokens'] =
-            (int) $validated['max_output_tokens'];
+            isset($validated['max_output_tokens'])
+                ? (int) $validated['max_output_tokens']
+                : null;
 
         return $validated;
     }
@@ -98,7 +102,7 @@ class AiNodeConfiguration
         if (!$credential) {
             throw ValidationException::withMessages([
                 'credential_id' => [
-                    'AI credential is unavailable in this organization.',
+                    'The AI credential was disconnected or does not match the provider.',
                 ],
             ]);
         }
@@ -115,7 +119,7 @@ class AiNodeConfiguration
         if (!$model) {
             throw ValidationException::withMessages([
                 'model' => [
-                    'AI model is unavailable in the approved catalog.',
+                    'The AI model is not in the approved catalog.',
                 ],
             ]);
         }
@@ -130,6 +134,11 @@ class AiNodeConfiguration
                 ],
             ]);
         }
+
+        $configuration['max_output_tokens'] ??= min(
+            config('ai.default_output_tokens'),
+            $model->max_output_tokens
+        );
 
         if (
             $configuration['max_output_tokens'] >

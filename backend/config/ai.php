@@ -12,9 +12,14 @@ return [
         10
     ),
 
-    'http_timeout' => 20,
+    // Must stay well below the RunWorkflowNode timeout.
+    'http_timeout' => 60,
 
     'connect_timeout' => 4,
+
+    // Reasoning models spend part of this on thinking. Used when a node sets
+    // no limit, and lowered to the model's own limit if needed.
+    'default_output_tokens' => 2048,
 
     'max_output_tokens' => 4096,
 

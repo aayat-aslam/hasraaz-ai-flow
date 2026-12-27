@@ -127,7 +127,8 @@ class WorkflowService
 
             // Don't publish a workflow that could never run.
             $this->registry->validateExecutable(
-                $definition
+                $definition,
+                $lockedWorkflow->organization_id
             );
 
             $lastVersion = WorkflowVersion::query()

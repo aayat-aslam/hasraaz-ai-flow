@@ -2,6 +2,7 @@
 
 namespace App\Services\AI;
 
+use App\Exceptions\Execution\NodeFailedException;
 use App\Exceptions\Execution\RetryableNodeException;
 use Illuminate\Support\Facades\DB;
 
@@ -16,8 +17,8 @@ class AiRateLimiter
         );
 
         if ($limit <= 0) {
-            throw new RetryableNodeException(
-                'AI requests are temporarily disabled.'
+            throw new NodeFailedException(
+                'AI requests are turned off.'
             );
         }
 
@@ -56,7 +57,10 @@ class AiRateLimiter
 
         if (!$result) {
             throw new RetryableNodeException(
-                'Organization AI rate limit exceeded.'
+                "Waiting for your organization's AI request limit.",
+                // Until the next one-minute window.
+                retryAfter: 61 - now()->second,
+                countsAsAttempt: false
             );
         }
     }

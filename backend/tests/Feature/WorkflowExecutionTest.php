@@ -463,6 +463,12 @@ class WorkflowExecutionTest extends TestCase
             config('queue.connections.redis.retry_after'),
             $job->timeout
         );
+
+        // Time to save the answer after the longest AI request.
+        $this->assertLessThanOrEqual(
+            $job->timeout - 10,
+            config('ai.http_timeout')
+        );
     }
 
     public function test_ready_nodes_are_queued_without_the_scheduler(): void

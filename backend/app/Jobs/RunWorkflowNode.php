@@ -15,7 +15,10 @@ class RunWorkflowNode implements
 
     public int $tries = 1;
 
-    public int $timeout = 30;
+    // Leaves time to save the result after the longest AI request
+    // (ai.http_timeout). Must stay below ExecutionEngine::LEASE_SECONDS and
+    // the queue's retry_after.
+    public int $timeout = 75;
 
     public int $uniqueFor = 60;
 

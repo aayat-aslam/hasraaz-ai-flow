@@ -14,4 +14,9 @@ interface ContextualNodeRunnerInterface
 
         ExecutionContext $context
     ): NodeResult;
+
+    /**
+     * See NodeRunnerInterface::safeToRepeat().
+     */
+    public function safeToRepeat(): bool;
 }
