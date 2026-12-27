@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* Colours taken from the Hasraaz logo. The -dark and -light shades keep text readable. */
+@theme {
+  --color-brand-blue: #162ec7;
+  --color-brand-blue-dark: #10229a;
+  --color-brand-amber: #f4b64c;
+  --color-brand-red: #e3554e;
+  --color-brand-red-dark: #b3322c;
+  --color-brand-red-light: #fdeeed;
+  --color-brand-green: #69dc42;
+  --color-brand-green-dark: #27690f;
+  --color-brand-green-light: #ecfbe6;
+}
+
 * {
   box-sizing: border-box;
 }

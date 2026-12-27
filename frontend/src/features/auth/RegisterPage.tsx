@@ -1,6 +1,10 @@
 import { useState } from "react";
+import { Building2, Lock, Mail, User } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import IconInput from "../../components/IconInput";
+import AuthLayout from "./AuthLayout";
 import { useAuthStore } from "./authStore";
+import logo from "../../assets/hasraaz_logo.png";
 
 export default function RegisterPage() {
     const navigate = useNavigate();
@@ -49,15 +53,17 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
+        <AuthLayout>
 
-            <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8">
+            <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
 
                 <div className="text-center mb-8">
 
-                    <div className="text-3xl font-bold text-indigo-600">
-                        Hasraaz AI Flow
-                    </div>
+                    <img
+                        src={logo}
+                        alt="Hasraaz AI Flow"
+                        className="h-20 w-auto mx-auto"
+                    />
 
                     <h1 className="text-2xl font-bold mt-6">
                         Create your account
@@ -72,13 +78,14 @@ export default function RegisterPage() {
                 <form onSubmit={handleSubmit} className="space-y-4">
 
                     {error && (
-                        <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
+                        <div className="bg-brand-red-light text-brand-red-dark p-3 rounded-lg text-sm">
                             {error}
                         </div>
                     )}
 
-                    <input
-                        className="w-full border rounded-lg p-3"
+                    <IconInput
+                        icon={User}
+                        tone="blue"
                         placeholder="Full name"
                         required
                         value={form.name}
@@ -90,8 +97,9 @@ export default function RegisterPage() {
                         }
                     />
 
-                    <input
-                        className="w-full border rounded-lg p-3"
+                    <IconInput
+                        icon={Mail}
+                        tone="amber"
                         type="email"
                         placeholder="Email address"
                         required
@@ -104,8 +112,9 @@ export default function RegisterPage() {
                         }
                     />
 
-                    <input
-                        className="w-full border rounded-lg p-3"
+                    <IconInput
+                        icon={Building2}
+                        tone="green"
                         placeholder="Organization name"
                         required
                         value={form.organization_name}
@@ -117,8 +126,9 @@ export default function RegisterPage() {
                         }
                     />
 
-                    <input
-                        className="w-full border rounded-lg p-3"
+                    <IconInput
+                        icon={Lock}
+                        tone="red"
                         type="password"
                         placeholder="Password (minimum 12 characters)"
                         minLength={12}
@@ -132,8 +142,9 @@ export default function RegisterPage() {
                         }
                     />
 
-                    <input
-                        className="w-full border rounded-lg p-3"
+                    <IconInput
+                        icon={Lock}
+                        tone="red"
                         type="password"
                         placeholder="Confirm password"
                         required
@@ -148,7 +159,7 @@ export default function RegisterPage() {
 
                     <button
                         disabled={loading}
-                        className="w-full bg-indigo-600 text-white p-3 rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-50"
+                        className="w-full bg-brand-blue text-white p-3 rounded-lg font-semibold hover:bg-brand-blue-dark disabled:opacity-50"
                     >
                         {loading ? "Creating account..." : "Create account"}
                     </button>
@@ -159,13 +170,13 @@ export default function RegisterPage() {
                     Already have an account?{" "}
                     <Link
                         to="/login"
-                        className="text-indigo-600 font-semibold"
+                        className="text-brand-blue font-semibold"
                     >
                         Sign in
                     </Link>
                 </p>
 
             </div>
-        </div>
+        </AuthLayout>
     );
 }
