@@ -21,13 +21,23 @@ export type CanvasNode = Node<
     WorkflowNodeType
 >;
 
-// A solid lower edge gives the card its thickness, and the soft shadow lifts
-// it off the canvas. Only shadows change, so connections stay attached.
-const RESTING =
-    "shadow-[0_5px_0_#94a3b8,0_6px_0_#64748b,0_12px_16px_-2px_rgb(0_0_0/0.35)] hover:shadow-[0_5px_0_#94a3b8,0_6px_0_#64748b,0_18px_24px_-2px_rgb(0_0_0/0.45)]";
+// The card is a solid block seen from its lower left. Copies of its shape,
+// each a pixel further out, build one side that runs around the corner. The
+// depth matches half a connection point, so lines end where the block starts.
+const DEPTH = [6, 5, 4, 3, 2, 1];
 
-const DRAGGED =
-    "shadow-[0_5px_0_#94a3b8,0_6px_0_#64748b,0_28px_32px_-2px_rgb(0_0_0/0.5)]";
+// Cast by the furthest copy, away from the light at the upper right.
+const RESTING =
+    "shadow-[-4px_8px_14px_rgb(0_0_0/0.35)] group-hover:shadow-[-7px_14px_22px_rgb(0_0_0/0.42)]";
+
+const DRAGGED = "shadow-[-12px_24px_30px_rgb(0_0_0/0.45)]";
+
+// The left side is lit and the underside is in shade, turning at the corner.
+// On a dark canvas the shade is lighter, or the underside would disappear.
+const SHADE = "[--shade:58%] dark:[--shade:82%]";
+
+const sideColour = (colour: string) =>
+    `linear-gradient(to top, color-mix(in srgb, ${colour} var(--shade), black) 3px, ${colour} 14px)`;
 
 // Large enough to grab, and grows when pointed at or ready to be connected.
 const HANDLE =
@@ -63,24 +73,35 @@ export default function WorkflowNodeCard({
     return (
         <div
             className={`
+        group
+        relative
         w-[210px]
         rounded-xl
         border
         border-slate-200
-        border-l-4
         bg-linear-to-b
         from-white
         to-slate-100
         p-4
         text-black
-        transition-shadow
-        ${dragging ? DRAGGED : RESTING}
+        ${SHADE}
         ${selected ? "ring-2 ring-brand-blue" : ""}
       `}
-            style={{
-                borderLeftColor: definition.color,
-            }}
         >
+            {DEPTH.map((offset, index) => (
+                <span
+                    key={offset}
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -inset-px -z-10 rounded-xl transition-shadow ${
+                        index > 0 ? "" : dragging ? DRAGGED : RESTING
+                    }`}
+                    style={{
+                        background: sideColour(definition.color),
+                        translate: `${-offset}px ${offset}px`,
+                    }}
+                />
+            ))}
+
             {nodeType !== "trigger" && (
                 <Handle
                     className={HANDLE}
