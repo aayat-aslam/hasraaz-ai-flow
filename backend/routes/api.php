@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\WorkflowExecutionController;
 use App\Http\Controllers\Api\V1\AiCredentialController;
 use App\Http\Controllers\Api\V1\AiCatalogController;
+use App\Http\Controllers\Api\V1\AiStreamController;
 
 /*
 |--------------------------------------------------------------------------
@@ -88,6 +89,9 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('organization')->group(function () {
 
+            // Each limit below has a name, so it counts on its own. Limits
+            // without one share a single counter for each user.
+
             Route::get('/organization', [
                 OrganizationController::class,
                 'show'
@@ -123,7 +127,7 @@ Route::prefix('v1')->group(function () {
             Route::post(
                 '/workflows/{workflow}/executions',
                 [WorkflowExecutionController::class, 'start']
-            )->middleware('throttle:30,1');
+            )->middleware('throttle:30,1,workflow-runs');
 
             Route::get(
                 '/executions',
@@ -155,12 +159,12 @@ Route::prefix('v1')->group(function () {
                 Route::post(
                     '/credentials',
                     [AiCredentialController::class, 'store']
-                )->middleware('throttle:10,1');
+                )->middleware('throttle:10,1,ai-keys');
 
                 Route::put(
                     '/credentials/{credential}/rotate',
                     [AiCredentialController::class, 'rotate']
-                )->middleware('throttle:10,1');
+                )->middleware('throttle:10,1,ai-keys');
 
                 Route::delete(
                     '/credentials/{credential}',
@@ -177,6 +181,11 @@ Route::prefix('v1')->group(function () {
                     [AiCatalogController::class, 'usage']
                 );
             });
+
+            Route::get(
+                '/executions/{execution}/ai-stream',
+                [AiStreamController::class, 'show']
+            )->middleware('throttle:20,1,ai-stream');
 
         });
 
