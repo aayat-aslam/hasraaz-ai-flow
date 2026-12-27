@@ -1,6 +1,10 @@
 import { useState } from "react";
+import { Lock, Mail } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import IconInput from "../../components/IconInput";
+import AuthLayout from "./AuthLayout";
 import { useAuthStore } from "./authStore";
+import logo from "../../assets/hasraaz_logo.png";
 
 export default function LoginPage() {
     const navigate = useNavigate();
@@ -40,15 +44,17 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
+        <AuthLayout>
 
-            <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8">
+            <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
 
                 <div className="text-center mb-8">
 
-                    <div className="text-3xl font-bold text-indigo-600">
-                        Hasraaz AI Flow
-                    </div>
+                    <img
+                        src={logo}
+                        alt="Hasraaz AI Flow"
+                        className="h-20 w-auto mx-auto"
+                    />
 
                     <h1 className="text-2xl font-bold mt-6">
                         Welcome back
@@ -63,24 +69,26 @@ export default function LoginPage() {
                 <form onSubmit={handleSubmit} className="space-y-5">
 
                     {error && (
-                        <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
+                        <div className="bg-brand-red-light text-brand-red-dark p-3 rounded-lg text-sm">
                             {error}
                         </div>
                     )}
 
-                    <input
+                    <IconInput
                         type="email"
                         placeholder="Email address"
-                        className="w-full border rounded-lg p-3"
+                        icon={Mail}
+                        tone="amber"
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                     />
 
-                    <input
+                    <IconInput
                         type="password"
                         placeholder="Password"
-                        className="w-full border rounded-lg p-3"
+                        icon={Lock}
+                        tone="red"
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -88,7 +96,7 @@ export default function LoginPage() {
 
                     <button
                         disabled={loading}
-                        className="w-full bg-indigo-600 text-white p-3 rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-50"
+                        className="w-full bg-brand-blue text-white p-3 rounded-lg font-semibold hover:bg-brand-blue-dark disabled:opacity-50"
                     >
                         {loading ? "Signing in..." : "Sign in"}
                     </button>
@@ -99,13 +107,13 @@ export default function LoginPage() {
                     Don't have an account?{" "}
                     <Link
                         to="/register"
-                        className="text-indigo-600 font-semibold"
+                        className="text-brand-blue font-semibold"
                     >
                         Create account
                     </Link>
                 </p>
 
             </div>
-        </div>
+        </AuthLayout>
     );
 }
