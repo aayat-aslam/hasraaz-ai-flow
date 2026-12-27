@@ -23,9 +23,14 @@ export const workflowApi = {
         return response.data;
     },
 
-    async get(id: string) {
+    async get(id: string, organizationId?: string) {
         const response = await api.get<{ data: Workflow }>(
-            `/workflows/${id}`
+            `/workflows/${id}`,
+            {
+                headers: organizationId
+                    ? { "X-Organization-Id": organizationId }
+                    : {},
+            }
         );
 
         return response.data.data;
@@ -54,23 +59,47 @@ export const workflowApi = {
 
     async saveDraft(
         id: string,
-        definition: WorkflowDefinition
+        definition: WorkflowDefinition,
+        revision: number,
+        organizationId?: string
     ) {
         const response = await api.put<{ data: Workflow }>(
             `/workflows/${id}/draft`,
-            { definition }
+            {
+                definition,
+                revision,
+            },
+            {
+                headers: organizationId
+                    ? { "X-Organization-Id": organizationId }
+                    : {},
+            }
         );
 
         return response.data.data;
     },
 
-    async publish(id: string) {
+    async publish(
+        id: string,
+        revision: number,
+        organizationId?: string
+    ) {
         const response = await api.post<{
-            message: string;
             data: WorkflowVersion;
-        }>(`/workflows/${id}/publish`);
+            workflow: Workflow;
+        }>(
+            `/workflows/${id}/publish`,
+            {
+                revision,
+            },
+            {
+                headers: organizationId
+                    ? { "X-Organization-Id": organizationId }
+                    : {},
+            }
+        );
 
-        return response.data.data;
+        return response.data;
     },
 
     async versions(id: string, page = 1) {

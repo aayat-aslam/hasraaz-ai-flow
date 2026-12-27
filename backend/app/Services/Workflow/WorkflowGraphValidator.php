@@ -3,6 +3,7 @@
 namespace App\Services\Workflow;
 
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class WorkflowGraphValidator
@@ -176,14 +177,26 @@ class WorkflowGraphValidator
         }
 
         if (count($visited) !== $nodes->count()) {
-            $this->fail('nodes', 'Every node must be reachable from the trigger.');
+            $unreachable = $nodes->first(
+                fn ($node) => !isset($visited[$node['id']])
+            );
+
+            $this->failNode(
+                $unreachable,
+                'nodes',
+                'This node must be reachable from the trigger.'
+            );
         }
 
         foreach ($nodes as $node) {
             $outgoing = $edges->where('source', $node['id']);
 
             if ($node['type'] !== 'output' && $outgoing->isEmpty()) {
-                $this->fail('nodes', 'Every non-output node needs a connection.');
+                $this->failNode(
+                    $node,
+                    'nodes',
+                    'This node needs an outgoing connection.'
+                );
             }
 
             $rules = match ($node['type']) {
@@ -216,10 +229,17 @@ class WorkflowGraphValidator
                 default => [],
             };
 
-            Validator::make(
-                $node['data'],
-                $rules
-            )->validate();
+            $validator = Validator::make($node['data'], $rules);
+
+            if ($validator->fails()) {
+                $field = $validator->errors()->keys()[0];
+
+                $this->failNode(
+                    $node,
+                    $field,
+                    $validator->errors()->first($field)
+                );
+            }
 
             if ($node['type'] === 'condition') {
                 $handles = $outgoing
@@ -229,13 +249,31 @@ class WorkflowGraphValidator
                     !$handles->contains('true') ||
                     !$handles->contains('false')
                 ) {
-                    $this->fail(
+                    $this->failNode(
+                        $node,
                         'edges',
                         'Both condition branches must be connected.'
                     );
                 }
             }
         }
+    }
+
+    /**
+     * Name the node in the message, so the user knows which one to fix.
+     */
+    private function failNode(
+        array $node,
+        string $field,
+        string $message
+    ): never {
+        $label = $node['data']['label'] ?? null;
+
+        $name = is_string($label) && trim($label) !== ''
+            ? Str::limit(trim($label), 60)
+            : ucfirst($node['type']);
+
+        $this->fail($field, "\"{$name}\": {$message}");
     }
 
     private function fail(
