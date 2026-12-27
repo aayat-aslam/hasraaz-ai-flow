@@ -590,13 +590,13 @@ class WorkflowManagementTest extends TestCase
             'no trigger' => [['o' => 'output'], [], 'Exactly one trigger is required.'],
             'two triggers' => [['t' => 'trigger', 'u' => 'trigger', 'o' => 'output'], [['t', 'o'], ['u', 'o']], 'Exactly one trigger is required.'],
             'no output' => [['t' => 'trigger'], [], 'At least one output is required.'],
-            'unreachable' => [['t' => 'trigger', 'o' => 'output', 'p' => 'output'], [['t', 'o']], 'Every node must be reachable from the trigger.'],
-            'dead end' => [$with('transform'), [['t', 'n'], ['t', 'o']], 'Every non-output node needs a connection.', ['expression' => 'x']],
-            'one branch' => [$with('condition'), [['t', 'n'], ['n', 'o', 'true']], 'Both condition branches must be connected.', $if],
-            'ai provider' => [$with('ai'), $line, 'The selected provider is invalid.', ['provider' => 'other'] + $ai],
-            'ai prompt' => [$with('ai'), $line, 'The prompt field is required.', ['prompt' => ''] + $ai],
-            'http not https' => [$with('http'), $line, 'The url field must be a valid URL.', ['method' => 'GET', 'url' => 'http://example.com']],
-            'transform' => [$with('transform'), $line, 'The expression field is required.'],
+            'unreachable' => [['t' => 'trigger', 'o' => 'output', 'p' => 'output'], [['t', 'o']], '"Output": This node must be reachable from the trigger.'],
+            'dead end' => [$with('transform'), [['t', 'n'], ['t', 'o']], '"Transform": This node needs an outgoing connection.', ['expression' => 'x']],
+            'one branch' => [$with('condition'), [['t', 'n'], ['n', 'o', 'true']], '"Condition": Both condition branches must be connected.', $if],
+            'ai provider' => [$with('ai'), $line, '"Reply": The selected provider is invalid.', ['label' => 'Reply', 'provider' => 'other'] + $ai],
+            'ai prompt' => [$with('ai'), $line, '"Ai": The prompt field is required.', ['label' => ' ', 'prompt' => ''] + $ai],
+            'http not https' => [$with('http'), $line, '"Http": The url field must be a valid URL.', ['method' => 'GET', 'url' => 'http://example.com']],
+            'transform' => [$with('transform'), $line, '"Transform": The expression field is required.'],
         ];
     }
 

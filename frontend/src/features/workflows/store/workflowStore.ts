@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 import { workflowApi } from "../../../api/workflowApi";
 import { errorMessage } from "../../../utils/errorMessage";
+import { waitForSave } from "../editor/utils/pendingSaves";
 
 import type {
     Workflow,
@@ -51,21 +52,31 @@ let detailRequest = 0;
 function replaceWorkflow(
     state: WorkflowState,
     id: string,
-    change: (workflow: Workflow) => Workflow
+    workflow: Workflow
 ) {
     const selected = state.selectedWorkflow;
 
     return {
         selectedWorkflow:
-            selected?.id === id ? change(selected) : selected,
+            selected?.id === id ? workflow : selected,
         workflows: state.workflows.map((item) =>
-            item.id === id ? change(item) : item
+            item.id === id ? workflow : item
         ),
     };
 }
 
+function loadedWorkflow(state: WorkflowState, id: string): Workflow {
+    const selected = state.selectedWorkflow;
+
+    if (!selected || selected.id !== id) {
+        throw new Error("Load the workflow first.");
+    }
+
+    return selected;
+}
+
 export const useWorkflowStore = create<WorkflowState>(
-    (set) => ({
+    (set, get) => ({
         workflows: [],
         lastPage: 1,
         selectedWorkflow: null,
@@ -111,6 +122,9 @@ export const useWorkflowStore = create<WorkflowState>(
             set({ selectedWorkflow: null, selectedError: null });
 
             try {
+                // The builder may still be saving its last changes.
+                await waitForSave(id);
+
                 const workflow = await workflowApi.get(id);
 
                 if (request !== detailRequest) return;
@@ -150,28 +164,36 @@ export const useWorkflowStore = create<WorkflowState>(
                 payload
             );
 
-            set((state) => replaceWorkflow(state, id, () => workflow));
+            set((state) => replaceWorkflow(state, id, workflow));
         },
 
         saveDraft: async (id, definition) => {
+            const current = loadedWorkflow(get(), id);
+
             const workflow = await workflowApi.saveDraft(
                 id,
-                definition
+                definition,
+                current.revision,
+                current.organization_id
             );
 
-            set((state) => replaceWorkflow(state, id, () => workflow));
+            set((state) => replaceWorkflow(state, id, workflow));
         },
 
         publishWorkflow: async (id) => {
-            const version = await workflowApi.publish(id);
+            const current = loadedWorkflow(get(), id);
+
+            const result = await workflowApi.publish(
+                id,
+                current.revision,
+                current.organization_id
+            );
 
             set((state) =>
-                replaceWorkflow(state, id, (workflow) => ({
-                    ...workflow,
-                    status: "published",
-                    published_version_id: version.id,
-                    published_version: version,
-                }))
+                replaceWorkflow(state, id, {
+                    ...result.workflow,
+                    published_version: result.data,
+                })
             );
         },
 

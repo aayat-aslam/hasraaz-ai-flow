@@ -20,8 +20,12 @@ api.interceptors.request.use((config) => {
         "current_organization_id"
     );
 
-    if (organizationId) {
-        config.headers["X-Organization-Id"] = organizationId;
+    // A request may name its own organization, as the workflow builder does.
+    if (
+        organizationId &&
+        !config.headers.has("X-Organization-Id")
+    ) {
+        config.headers.set("X-Organization-Id", organizationId);
     }
 
     return config;

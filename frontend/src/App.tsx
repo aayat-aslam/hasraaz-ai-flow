@@ -15,6 +15,7 @@ import DashboardPage from "./pages/DashboardPage";
 import WorkflowListPage from "./features/workflows/pages/WorkflowListPage";
 import WorkflowCreatePage from "./features/workflows/pages/WorkflowCreatePage";
 import WorkflowEditPage from "./features/workflows/pages/WorkflowEditPage";
+import WorkflowBuilderPage from "./features/workflows/pages/WorkflowBuilderPage";
 import WorkflowVersionsPage from "./features/workflows/pages/WorkflowVersionsPage";
 
 import AppLayout from "./components/AppLayout";
@@ -67,6 +68,13 @@ function AppContent() {
             />
 
           </Route>
+
+          {/* Full screen, so it has its own toolbar instead of AppLayout. */}
+          <Route
+              path="/workflows/:id/builder"
+              element={<WorkflowBuilderPage />}
+          />
+
         </Route>
 
         <Route

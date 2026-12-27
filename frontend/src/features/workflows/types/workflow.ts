@@ -55,6 +55,13 @@ export interface Workflow {
     published_version?: WorkflowVersion | null;
     created_at: string;
     updated_at: string;
+    revision: number;
+
+    can: {
+        update: boolean;
+        publish: boolean;
+        delete: boolean;
+    };
 }
 
 export interface PaginatedResponse<T> {
