@@ -30,7 +30,7 @@ export interface AiUsage {
     node_execution_id: string;
     provider: AiProvider;
     model: string;
-    status: string;
+    status: AiCallStatus;
     error_code: string | null;
     input_tokens: number | null;
     output_tokens: number | null;
@@ -39,6 +39,26 @@ export interface AiUsage {
     estimated_cost_micros: number | null;
     latency_ms: number | null;
     created_at: string;
+    workflow_name: string;
+}
+
+export type AiCallStatus =
+    | "started"
+    | "completed"
+    | "failed"
+    | "rejected"
+    // The provider may have processed the request, but gave no usable answer.
+    | "unknown";
+
+/** Totals for every call, not only one page. */
+export interface AiUsageSummary {
+    calls: number;
+    completed: number;
+    input_tokens: number;
+    output_tokens: number;
+    estimated_cost_micros: number;
+    // Calls that may have cost something, but have no estimate.
+    without_cost: number;
 }
 
 export const providerNames: Record<AiProvider, string> = {
@@ -46,3 +66,12 @@ export const providerNames: Record<AiProvider, string> = {
     anthropic: "Anthropic Claude",
     gemini: "Google Gemini",
 };
+
+// Where each provider lets you create an API key.
+export const providerKeyUrls: Record<AiProvider, string> = {
+    openai: "https://platform.openai.com/api-keys",
+    anthropic: "https://platform.claude.com/settings/keys",
+    gemini: "https://aistudio.google.com/apikey",
+};
+
+export const providers = Object.keys(providerNames) as AiProvider[];

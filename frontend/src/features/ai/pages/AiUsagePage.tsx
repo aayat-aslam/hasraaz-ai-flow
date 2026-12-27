@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
+import { ChartNoAxesColumn } from "lucide-react";
+import { Link } from "react-router-dom";
+
 import { aiApi } from "../../../api/aiApi";
+import Pagination from "../../../components/Pagination";
 import { useAuthStore } from "../../auth/authStore";
-import type { AiUsage } from "../types/ai";
+import UsageSummary from "../components/UsageSummary";
+import UsageTable from "../components/UsageTable";
+import type { AiUsage, AiUsageSummary } from "../types/ai";
 
 function UsageHistory({
                           organizationId,
@@ -10,6 +16,9 @@ function UsageHistory({
 }) {
     const [page, setPage] = useState(1);
     const [lastPage, setLastPage] = useState(1);
+
+    // Stays on screen while another page loads.
+    const [summary, setSummary] = useState<AiUsageSummary | null>(null);
 
     // The page these rows belong to. Until it matches, the page is loading.
     const [result, setResult] = useState<{
@@ -30,6 +39,7 @@ function UsageHistory({
                 if (!active) return;
                 setResult({ page, rows: response.data, failed: false });
                 setLastPage(response.last_page);
+                setSummary(response.summary);
             },
             () => {
                 if (active) {
@@ -44,88 +54,72 @@ function UsageHistory({
     }, [organizationId, page]);
 
     return (
-        <main className="mx-auto max-w-7xl p-8">
-            <h1 className="text-2xl font-bold">
-                AI Usage History
-            </h1>
-            <p className="mt-2 text-sm text-gray-500">
-                Costs are estimates based on the configured model rates.
-            </p>
+        <main className="mx-auto max-w-7xl space-y-8 px-6 py-8">
+            <header className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold">AI Usage History</h1>
+
+                    <p className="mt-1 text-gray-500">
+                        See what your workflows&apos; AI calls use and cost.
+                    </p>
+                </div>
+
+                <Link
+                    to="/ai/providers"
+                    className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium"
+                >
+                    Manage Providers
+                </Link>
+            </header>
+
             {failed && (
-                <p role="alert" className="mt-4 text-brand-red-dark">
+                <p
+                    role="alert"
+                    className="rounded-lg bg-brand-red-light p-4 text-sm text-brand-red-dark"
+                >
                     Unable to load AI usage.
                 </p>
             )}
-            {loading && <p className="mt-6">Loading...</p>}
-            {!loading && !failed && (
-                <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-                    <table className="w-full text-left text-sm">
-                        <thead className="border-b border-slate-200 bg-slate-50">
-                        <tr>
-                            <th className="p-4">Provider / Model</th>
-                            <th className="p-4">Status</th>
-                            <th className="p-4">Input</th>
-                            <th className="p-4">Output</th>
-                            <th className="p-4">Estimated USD</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        {rows.map(row => (
-                            <tr key={row.id} className="border-b border-slate-200">
-                                <td className="p-4">
-                                    <p className="font-medium">
-                                        {row.provider}
-                                    </p>
-                                    <p className="text-gray-500">
-                                        {row.model}
-                                    </p>
-                                </td>
-                                <td className="p-4">
-                                    {row.status}
-                                </td>
-                                <td className="p-4">
-                                    {row.input_tokens?.toLocaleString()
-                                        ?? "Unknown"}
-                                </td>
-                                <td className="p-4">
-                                    {row.output_tokens?.toLocaleString()
-                                        ?? "Unknown"}
-                                </td>
-                                <td className="p-4 font-mono">
-                                    {row.estimated_cost_micros === null
-                                        ? "Unknown"
-                                        : `$${(
-                                            row.estimated_cost_micros / 1000000
-                                        ).toFixed(6)}`}
-                                </td>
-                            </tr>
-                        ))}
-                        </tbody>
-                    </table>
-                    {!rows.length && (
-                        <p className="p-8 text-center text-gray-500">
+
+            {summary && summary.calls > 0 && <UsageSummary summary={summary} />}
+
+            <section>
+                {loading && <p className="text-gray-500">Loading...</p>}
+
+                {!loading && !failed && rows.length > 0 && (
+                    <>
+                        <h2 className="text-lg font-semibold">Calls</h2>
+
+                        <p className="mt-1 mb-4 text-sm text-gray-500">
+                            Costs are estimates in US dollars, based on the
+                            model&apos;s price when the call was made. Your
+                            provider&apos;s bill may differ.
+                        </p>
+
+                        <UsageTable rows={rows} />
+                    </>
+                )}
+
+                {!loading && !failed && !rows.length && (
+                    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
+                        <ChartNoAxesColumn
+                            aria-hidden="true"
+                            className="mx-auto mb-4 size-10 text-gray-400"
+                        />
+
+                        <p className="text-lg font-semibold">
                             No AI usage yet.
                         </p>
-                    )}
-                </div>
-            )}
-            <div className="mt-5 flex justify-between">
-                <button
-                    disabled={loading || page <= 1}
-                    onClick={() => setPage(value => value - 1)}
-                    className="rounded border border-slate-200 px-4 py-2"
-                >
-                    Previous
-                </button>
-                <span>Page {page} of {lastPage}</span>
-                <button
-                    disabled={loading || page >= lastPage}
-                    onClick={() => setPage(value => value + 1)}
-                    className="rounded border border-slate-200 px-4 py-2"
-                >
-                    Next
-                </button>
-            </div>
+
+                        <p className="mt-2 text-sm text-gray-500">
+                            Calls appear here once a workflow with an AI node
+                            runs.
+                        </p>
+                    </div>
+                )}
+
+                <Pagination page={page} lastPage={lastPage} onChange={setPage} />
+            </section>
         </main>
     );
 }

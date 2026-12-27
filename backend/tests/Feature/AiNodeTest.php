@@ -398,9 +398,55 @@ class AiNodeTest extends TestCase
         $this->getJson('/api/v1/ai/credentials', $this->headers())
             ->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/v1/ai/usage', $this->headers())
-            ->assertOk()->assertJsonCount(0, 'data');
+            ->assertOk()->assertJsonCount(0, 'data')
+            ->assertJsonPath('summary.calls', 0)
+            ->assertJsonPath('summary.estimated_cost_micros', 0);
         $this->deleteJson("/api/v1/ai/credentials/{$this->credential->id}", [], $this->headers())
             ->assertNotFound();
+    }
+
+    public function test_usage_names_the_workflow_and_adds_up_all_calls(): void
+    {
+        Http::fakeSequence()
+            ->push(self::answer('Hello'))
+            ->push(self::answer('Again'))
+            ->push([], 401)
+            ->push([], 500);
+
+        $first = $this->startRun();
+        $this->startRun();
+        $this->startRun();
+        $this->startRun();
+
+        AiCall::where('execution_id', $first)
+            ->update(['estimated_cost_micros' => 2500]);
+        AiCall::where('execution_id', '!=', $first)
+            ->update(['estimated_cost_micros' => null]);
+
+        // An archived workflow keeps its name in the history.
+        $workflow = WorkflowExecution::find($first)->workflow;
+        $workflow->delete();
+
+        $response = $this->getJson('/api/v1/ai/usage', $this->headers())
+            ->assertOk()
+            ->assertJsonCount(4, 'data')
+            ->assertJsonMissingPath('data.0.result_payload')
+            ->assertJsonPath('summary', [
+                'calls' => 4,
+                'completed' => 2,
+                'input_tokens' => 200,
+                'output_tokens' => 100,
+                'estimated_cost_micros' => 2500,
+                // One answer without a price and one unconfirmed call. The
+                // rejected call was never processed.
+                'without_cost' => 2,
+            ]);
+
+        $this->assertSame(
+            $workflow->name,
+            collect($response->json('data'))
+                ->firstWhere('execution_id', $first)['workflow_name']
+        );
     }
 
     private static function answer(string $text): array

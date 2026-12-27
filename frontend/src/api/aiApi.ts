@@ -5,6 +5,7 @@ import type {
     AiModel,
     AiProvider,
     AiUsage,
+    AiUsageSummary,
 } from "../features/ai/types/ai";
 
 const config = (organizationId: string) => ({
@@ -92,6 +93,7 @@ export const aiApi = {
             current_page: number;
             last_page: number;
             total: number;
+            summary: AiUsageSummary;
         }>("/ai/usage", {
             ...config(organizationId),
             params: { page },
