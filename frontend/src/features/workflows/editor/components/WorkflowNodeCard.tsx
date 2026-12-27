@@ -5,16 +5,10 @@ import {
     type NodeProps,
 } from "@xyflow/react";
 
-import {
-    Zap,
-    BrainCircuit,
-    GitBranch,
-    Globe,
-    Braces,
-    ArrowDownToLine,
-} from "lucide-react";
-
+import ProviderLogo from "../../../ai/components/ProviderLogo";
+import { providers } from "../../../ai/types/ai";
 import { NODE_REGISTRY } from "../utils/graph";
+import { nodeIcons } from "./nodeIcons";
 
 import type {
     WorkflowNodeType,
@@ -25,25 +19,39 @@ export type CanvasNode = Node<
     WorkflowNodeType
 >;
 
-const icons = {
-    trigger: Zap,
-    ai: BrainCircuit,
-    condition: GitBranch,
-    http: Globe,
-    transform: Braces,
-    output: ArrowDownToLine,
-};
+// A solid lower edge gives the card its thickness, and the soft shadow lifts
+// it off the canvas. Only shadows change, so connections stay attached.
+const RESTING =
+    "shadow-[0_5px_0_#94a3b8,0_6px_0_#64748b,0_12px_16px_-2px_rgb(0_0_0/0.35)] hover:shadow-[0_5px_0_#94a3b8,0_6px_0_#64748b,0_18px_24px_-2px_rgb(0_0_0/0.45)]";
+
+const DRAGGED =
+    "shadow-[0_5px_0_#94a3b8,0_6px_0_#64748b,0_28px_32px_-2px_rgb(0_0_0/0.5)]";
+
+// Large enough to grab, and grows when pointed at or ready to be connected.
+const HANDLE =
+    "size-3! border-2! border-white! transition-[scale] hover:scale-150 [&.connectingto.valid]:scale-150 [&.connectingto.valid]:bg-brand-blue!";
+
+// Light from above: a bright upper rim and a darker lower one.
+const TILE_SHADOW =
+    "inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -3px 0 rgb(0 0 0 / 0.18), 0 2px 4px rgb(0 0 0 / 0.3)";
 
 export default function WorkflowNodeCard({
                                              data,
                                              type,
                                              selected,
+                                             dragging,
                                          }: NodeProps<CanvasNode>) {
     const nodeType = type ?? "output";
 
     const definition = NODE_REGISTRY[nodeType];
 
-    const Icon = icons[nodeType];
+    const Icon = nodeIcons[nodeType];
+
+    // An AI node shows its provider's logo. A draft may have none yet.
+    const provider =
+        nodeType === "ai"
+            ? providers.find((item) => item === data.provider)
+            : undefined;
 
     // React Flow has its own style for the "output" type, with light text in dark
     // mode, so the card sets its text colour itself.
@@ -55,10 +63,13 @@ export default function WorkflowNodeCard({
         border
         border-slate-200
         border-l-4
-        bg-white
+        bg-linear-to-b
+        from-white
+        to-slate-100
         p-4
         text-black
-        shadow-sm
+        transition-shadow
+        ${dragging ? DRAGGED : RESTING}
         ${selected ? "ring-2 ring-brand-blue" : ""}
       `}
             style={{
@@ -67,6 +78,7 @@ export default function WorkflowNodeCard({
         >
             {nodeType !== "trigger" && (
                 <Handle
+                    className={HANDLE}
                     id="in"
                     type="target"
                     position={Position.Left}
@@ -75,19 +87,32 @@ export default function WorkflowNodeCard({
 
             <div className="flex items-center gap-3">
 
-                <div
-                    className="rounded-lg p-2"
-                    style={{
-                        backgroundColor: definition.color,
-                        // Amber is light, so it takes a dark icon.
-                        color:
-                            nodeType === "condition"
-                                ? "#0f172a"
-                                : "#ffffff",
-                    }}
-                >
-                    <Icon size={22} />
-                </div>
+                {provider ? (
+                    <div
+                        className="shrink-0 rounded-lg border border-slate-200 bg-white p-[7px]"
+                        style={{ boxShadow: TILE_SHADOW }}
+                    >
+                        <ProviderLogo
+                            provider={provider}
+                            className="size-[22px]"
+                        />
+                    </div>
+                ) : (
+                    <div
+                        className="rounded-lg p-2"
+                        style={{
+                            backgroundColor: definition.color,
+                            boxShadow: TILE_SHADOW,
+                            // Amber is light, so it takes a dark icon.
+                            color:
+                                nodeType === "condition"
+                                    ? "#0f172a"
+                                    : "#ffffff",
+                        }}
+                    >
+                        <Icon size={22} />
+                    </div>
+                )}
 
                 <div className="min-w-0">
                     <h3 className="truncate text-sm font-semibold">
@@ -104,6 +129,7 @@ export default function WorkflowNodeCard({
             {nodeType === "condition" ? (
                 <>
                     <Handle
+                        className={HANDLE}
                         id="true"
                         type="source"
                         position={Position.Right}
@@ -114,6 +140,7 @@ export default function WorkflowNodeCard({
                     />
 
                     <Handle
+                        className={HANDLE}
                         id="false"
                         type="source"
                         position={Position.Right}
@@ -125,6 +152,7 @@ export default function WorkflowNodeCard({
                 </>
             ) : nodeType !== "output" ? (
                 <Handle
+                    className={HANDLE}
                     id="out"
                     type="source"
                     position={Position.Right}

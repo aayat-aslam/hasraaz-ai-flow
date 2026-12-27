@@ -70,7 +70,7 @@ export const MAX_NODES = 200;
 export const MAX_EDGES = 500;
 
 const GRID = 16;
-const NODE_SIZE = { width: 210, height: 72 };
+export const NODE_SIZE = { width: 210, height: 72 };
 
 /**
  * Find a place near the given centre for a new node. Nodes added one after
@@ -252,5 +252,90 @@ export function removeNode(
                 edge.source !== id &&
                 edge.target !== id
         ),
+    };
+}
+
+const STEP = { x: 288, y: 112 };
+
+/** Move a position down until the node there would not cover another one. */
+function moveClear(
+    graph: WorkflowDefinition,
+    { x, y }: { x: number; y: number }
+): { x: number; y: number } {
+    const covers = () =>
+        graph.nodes.some(
+            ({ position }) =>
+                Math.abs(position.x - x) < NODE_SIZE.width &&
+                Math.abs(position.y - y) < NODE_SIZE.height
+        );
+
+    while (covers()) y += STEP.y;
+
+    return { x, y };
+}
+
+/**
+ * A new node to the right of another one, connected to it. A condition uses
+ * its first branch without a connection.
+ */
+export function createNextNode(
+    graph: WorkflowDefinition,
+    source: WorkflowNode,
+    type: WorkflowNodeType
+): { node: WorkflowNode; edge: WorkflowEdge } {
+    let sourceHandle = "out";
+
+    if (source.type === "condition") {
+        const used = graph.edges
+            .filter((edge) => edge.source === source.id)
+            .map((edge) => edge.sourceHandle);
+
+        sourceHandle =
+            used.includes("true") && !used.includes("false")
+                ? "false"
+                : "true";
+    }
+
+    const node = createNode(
+        type,
+        moveClear(graph, {
+            x: source.position.x + STEP.x,
+            y: source.position.y,
+        })
+    );
+
+    return {
+        node,
+        edge: {
+            id: crypto.randomUUID(),
+            source: source.id,
+            sourceHandle,
+            target: node.id,
+            targetHandle: "in",
+        },
+    };
+}
+
+/** A copy below the original, with its settings but without connections. */
+export function duplicateNode(
+    graph: WorkflowDefinition,
+    node: WorkflowNode
+): WorkflowNode {
+    const label = String(
+        node.data.label || NODE_REGISTRY[node.type].label
+    );
+
+    return {
+        ...node,
+        id: crypto.randomUUID(),
+        position: moveClear(graph, {
+            x: node.position.x,
+            y: node.position.y + STEP.y,
+        }),
+        data: {
+            ...structuredClone(node.data),
+            // The API allows 120 characters.
+            label: `${label.slice(0, 115)} copy`,
+        },
     };
 }

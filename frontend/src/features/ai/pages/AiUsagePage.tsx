@@ -25,6 +25,7 @@ function UsageHistory({
         page: number;
         rows: AiUsage[];
         failed: boolean;
+        range?: string;
     } | null>(null);
 
     const loading = result?.page !== page;
@@ -37,7 +38,14 @@ function UsageHistory({
         aiApi.usage(organizationId, page).then(
             response => {
                 if (!active) return;
-                setResult({ page, rows: response.data, failed: false });
+                const { data, from, to, total } = response;
+
+                setResult({
+                    page,
+                    rows: data,
+                    failed: false,
+                    range: `Showing ${from?.toLocaleString()}–${to?.toLocaleString()} of ${total.toLocaleString()} calls`,
+                });
                 setLastPage(response.last_page);
                 setSummary(response.summary);
             },
@@ -118,7 +126,19 @@ function UsageHistory({
                     </div>
                 )}
 
-                <Pagination page={page} lastPage={lastPage} onChange={setPage} />
+                <div className="flex flex-wrap items-center justify-between gap-x-6">
+                    {!loading && rows.length > 0 && (
+                        <p className="mt-6 text-sm text-gray-500">
+                            {result?.range}
+                        </p>
+                    )}
+
+                    <Pagination
+                        page={page}
+                        lastPage={lastPage}
+                        onChange={setPage}
+                    />
+                </div>
             </section>
         </main>
     );

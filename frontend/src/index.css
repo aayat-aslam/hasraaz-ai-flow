@@ -23,3 +23,10 @@ body {
   min-height: 100vh;
   font-family: Inter, system-ui, sans-serif;
 }
+
+/* The dashes on a selected node's connections. */
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__edge.animated path {
+    animation: none;
+  }
+}

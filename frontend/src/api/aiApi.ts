@@ -93,6 +93,9 @@ export const aiApi = {
             current_page: number;
             last_page: number;
             total: number;
+            // The first and last call on this page. Empty pages have none.
+            from: number | null;
+            to: number | null;
             summary: AiUsageSummary;
         }>("/ai/usage", {
             ...config(organizationId),

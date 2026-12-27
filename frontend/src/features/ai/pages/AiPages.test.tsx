@@ -334,7 +334,9 @@ describe("AI Usage", () => {
         data: rows,
         current_page: current,
         last_page: last,
-        total: rows.length,
+        total: rows.length && 1030,
+        from: rows.length ? (current - 1) * 25 + 1 : null,
+        to: rows.length ? (current - 1) * 25 + rows.length : null,
         summary: {
             calls: rows.length && 30,
             completed: rows.length && 27,
@@ -360,6 +362,9 @@ describe("AI Usage", () => {
 
         await screen.findByText("model-2");
         expect(screen.getByText("Unknown")).toBeTruthy();
+        expect(
+            screen.getByText(`Showing 26–26 of ${(1030).toLocaleString()} calls`)
+        ).toBeTruthy();
         expect(aiApi.usage).toHaveBeenLastCalledWith("org", 2);
     });
 
@@ -425,6 +430,7 @@ describe("AI Usage", () => {
         openUsage();
 
         expect(await screen.findByText("No AI usage yet.")).toBeTruthy();
+        expect(screen.queryByText(/^Showing/)).toBeNull();
     });
 
     it("does not call a failed load empty", async () => {

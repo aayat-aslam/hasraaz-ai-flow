@@ -63,9 +63,15 @@ const amount = (row: AiUsage, value: string) =>
 
 export default function UsageTable({ rows }: { rows: AiUsage[] }) {
     return (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        // About ten rows high. It can be focused, so the arrow keys scroll it.
+        <div
+            role="region"
+            aria-label="AI calls"
+            tabIndex={0}
+            className="max-h-[49rem] overflow-auto rounded-xl border border-slate-200 bg-white"
+        >
             <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 whitespace-nowrap">
+                <thead className="sticky top-0 z-10 bg-slate-50 whitespace-nowrap shadow-[0_1px_0_var(--color-slate-200)]">
                     <tr>
                         <th className="p-4">Model</th>
                         <th className="p-4">Workflow</th>
@@ -88,7 +94,7 @@ export default function UsageTable({ rows }: { rows: AiUsage[] }) {
                                 key={row.id}
                                 className="border-b border-slate-200 align-top last:border-0"
                             >
-                                <td className="p-4">
+                                <td className="p-4 whitespace-nowrap">
                                     <div className="flex gap-3">
                                         <ProviderLogo provider={row.provider} />
 

@@ -94,7 +94,7 @@ class AiCatalogController extends Controller
             // Keeps the order fixed between pages.
             ->orderBy('ai_calls.id')
 
-            ->paginate(25);
+            ->paginate(15);
 
         return response()->json([
             ...$usage->toArray(),
