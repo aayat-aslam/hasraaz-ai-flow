@@ -4,6 +4,7 @@ namespace App\Services\Workflow;
 
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
+use App\Services\Execution\NodeRegistry;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -11,7 +12,8 @@ use Illuminate\Support\Str;
 class WorkflowService
 {
     public function __construct(
-        private readonly WorkflowGraphValidator $validator
+        private readonly WorkflowGraphValidator $validator,
+        private readonly NodeRegistry $registry
     ) {}
 
     public function list(
@@ -120,6 +122,11 @@ class WorkflowService
             $definition = $lockedWorkflow->draft_definition;
 
             $this->validator->validateForPublishing(
+                $definition
+            );
+
+            // Don't publish a workflow that could never run.
+            $this->registry->validateExecutable(
                 $definition
             );
 

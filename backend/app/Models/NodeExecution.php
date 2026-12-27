@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class NodeExecution extends Model
+{
+    use HasUuids;
+
+    public const ACTIVE = [
+        'pending',
+        'ready',
+        'running',
+        'retry_wait',
+    ];
+
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return [
+            'attempts' => 'integer',
+            'max_attempts' => 'integer',
+            'input_data' => 'array',
+            'output_data' => 'array',
+            'available_at' => 'datetime',
+            'lease_expires_at' => 'datetime',
+            'started_at' => 'datetime',
+            'finished_at' => 'datetime',
+        ];
+    }
+
+    public function execution(): BelongsTo
+    {
+        return $this->belongsTo(
+            WorkflowExecution::class,
+            'execution_id'
+        );
+    }
+}

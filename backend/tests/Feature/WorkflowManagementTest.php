@@ -597,6 +597,9 @@ class WorkflowManagementTest extends TestCase
             'ai prompt' => [$with('ai'), $line, '"Ai": The prompt field is required.', ['label' => ' ', 'prompt' => ''] + $ai],
             'http not https' => [$with('http'), $line, '"Http": The url field must be a valid URL.', ['method' => 'GET', 'url' => 'http://example.com']],
             'transform' => [$with('transform'), $line, '"Transform": The expression field is required.'],
+            'transform path' => [$with('transform'), $line, '"Transform": Enter a field path such as customer.name, or $ for the whole input.', ['expression' => 'upper(name)']],
+            'ai not runnable' => [$with('ai'), $line, '"Ai": AI nodes can\'t run yet.', $ai],
+            'http not runnable' => [$with('http'), $line, '"Http": HTTP nodes can\'t run yet.', ['method' => 'GET', 'url' => 'https://example.com']],
         ];
     }
 
@@ -624,8 +627,14 @@ class WorkflowManagementTest extends TestCase
 
         $definition['nodes'][0]['data']['cron'] = '0 9 * * *';
 
+        // The cron is accepted, but schedules can't run yet.
         $this->saveDraft($workflow, $definition)->assertOk();
-        $this->publish($workflow)->assertCreated();
+        $this->publish($workflow)
+            ->assertJsonMissingValidationErrors('cron')
+            ->assertJsonPath(
+                'message',
+                '"Trigger": Schedule triggers can\'t run yet. Use a manual trigger.'
+            );
     }
 
     /**
@@ -715,14 +724,12 @@ class WorkflowManagementTest extends TestCase
                     'data' => ['label' => 'Trigger'],
                 ],
                 [
-                    'id' => 'ai-1',
-                    'type' => 'ai',
+                    'id' => 'transform-1',
+                    'type' => 'transform',
                     'position' => ['x' => 300, 'y' => 100],
                     'data' => [
-                        'label' => 'AI',
-                        'provider' => 'openai',
-                        'model' => 'gpt-4.1-mini',
-                        'prompt' => 'Answer the customer.',
+                        'label' => 'Transform',
+                        'expression' => 'message',
                     ],
                 ],
                 [
@@ -736,11 +743,11 @@ class WorkflowManagementTest extends TestCase
                 [
                     'id' => 'edge-1',
                     'source' => 'trigger-1',
-                    'target' => 'ai-1',
+                    'target' => 'transform-1',
                 ],
                 [
                     'id' => 'edge-2',
-                    'source' => 'ai-1',
+                    'source' => 'transform-1',
                     'target' => 'output-1',
                 ],
             ],

@@ -66,4 +66,11 @@ class Workflow extends Model
     {
         return $this->status === 'published';
     }
+
+    public function executions(): HasMany
+    {
+        return $this->hasMany(
+            WorkflowExecution::class
+        );
+    }
 }
