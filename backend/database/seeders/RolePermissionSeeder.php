@@ -24,6 +24,7 @@ class RolePermissionSeeder extends Seeder
             'workflows.create' => 'Create workflows',
             'workflows.update' => 'Update workflows',
             'workflows.delete' => 'Delete workflows',
+            'workflows.publish' => 'Publish workflows',
             'workflows.execute' => 'Execute workflows',
 
             'integrations.view' => 'View integrations',

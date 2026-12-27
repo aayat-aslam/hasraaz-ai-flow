@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\WorkflowController;
 
 /*
 |--------------------------------------------------------------------------
@@ -49,15 +50,9 @@ Route::prefix('v1')->group(function () {
 
         Route::prefix('auth')->group(function () {
 
-            Route::get('/me', [
-                AuthController::class,
-                'me'
-            ]);
+            Route::get('/me', [AuthController::class, 'me']);
 
-            Route::post('/logout', [
-                AuthController::class,
-                'logout'
-            ]);
+            Route::post('/logout', [AuthController::class, 'logout']);
 
         });
 
@@ -104,6 +99,23 @@ Route::prefix('v1')->group(function () {
                 OrganizationController::class,
                 'addMember'
             ])->middleware('permission:members.manage');
+
+            Route::apiResource('workflows', WorkflowController::class);
+
+            Route::put(
+                'workflows/{workflow}/draft',
+                [WorkflowController::class, 'updateDraft']
+            )->name('workflows.draft.update');
+
+            Route::post(
+                'workflows/{workflow}/publish',
+                [WorkflowController::class, 'publish']
+            )->name('workflows.publish');
+
+            Route::get(
+                'workflows/{workflow}/versions',
+                [WorkflowController::class, 'versions']
+            )->name('workflows.versions');
 
         });
 
