@@ -2,7 +2,8 @@ import type {
     WorkflowNode,
 } from "../../types/workflow";
 
-import AiNodeFields from "./AiNodeFields";
+import AiNodeSettings from
+        "../../../ai/components/AiNodeSettings";
 
 interface Props {
     organizationId: string;
@@ -149,13 +150,12 @@ export default function NodeConfiguration({
                 )}
 
                 {node.type === "ai" && (
-                    <AiNodeFields
+                    <AiNodeSettings
+                        key={node.id}
                         organizationId={organizationId}
-                        data={data}
+                        data={node.data}
                         readOnly={readOnly}
-                        onChange={(changes, field) =>
-                            onChange({ ...data, ...changes }, field)
-                        }
+                        onChange={onChange}
                     />
                 )}
 

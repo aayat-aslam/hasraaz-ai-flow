@@ -1,40 +1,102 @@
-import { api } from "./axios";
+import { api } from "../services/api";
 
-export interface AiCredential {
-    id: string;
-    provider: string;
-    name: string;
-    enabled: boolean;
-}
+import type {
+    AiCredential,
+    AiModel,
+    AiProvider,
+    AiUsage,
+} from "../features/ai/types/ai";
 
-export interface AiModel {
-    provider: string;
-    model: string;
-    name: string;
-    supports_structured_output: boolean;
-    max_output_tokens: number;
-}
-
-const forOrganization = (organizationId: string) => ({
-    headers: { "X-Organization-Id": organizationId },
+const config = (organizationId: string) => ({
+    headers: {
+        "X-Organization-Id": organizationId,
+    },
 });
 
 export const aiApi = {
     async credentials(organizationId: string) {
-        const response = await api.get<{ data: AiCredential[] }>(
+        const response = await api.get<{
+            data: AiCredential[];
+        }>(
             "/ai/credentials",
-            forOrganization(organizationId)
+            config(organizationId)
         );
 
         return response.data.data;
     },
 
-    async models(organizationId: string) {
-        const response = await api.get<{ data: AiModel[] }>(
-            "/ai/models",
-            forOrganization(organizationId)
+    async createCredential(
+        organizationId: string,
+        payload: {
+            provider: AiProvider;
+            name: string;
+            api_key: string;
+        }
+    ) {
+        const response = await api.post<{
+            data: AiCredential;
+        }>(
+            "/ai/credentials",
+            payload,
+            config(organizationId)
         );
 
         return response.data.data;
+    },
+
+    async rotateCredential(
+        organizationId: string,
+        credentialId: string,
+        apiKey: string
+    ) {
+        const response = await api.put<{
+            data: AiCredential;
+        }>(
+            `/ai/credentials/${credentialId}/rotate`,
+            {
+                api_key: apiKey,
+            },
+            config(organizationId)
+        );
+
+        return response.data.data;
+    },
+
+    async disconnectCredential(
+        organizationId: string,
+        credentialId: string
+    ) {
+        await api.delete(
+            `/ai/credentials/${credentialId}`,
+            config(organizationId)
+        );
+    },
+
+    async models(organizationId: string) {
+        const response = await api.get<{
+            data: AiModel[];
+        }>(
+            "/ai/models",
+            config(organizationId)
+        );
+
+        return response.data.data;
+    },
+
+    async usage(
+        organizationId: string,
+        page = 1
+    ) {
+        const response = await api.get<{
+            data: AiUsage[];
+            current_page: number;
+            last_page: number;
+            total: number;
+        }>("/ai/usage", {
+            ...config(organizationId),
+            params: { page },
+        });
+
+        return response.data;
     },
 };

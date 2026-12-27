@@ -3,14 +3,36 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { useAuthStore } from "../features/auth/authStore";
 import logo from "../assets/hasraaz_logo.png";
 
-const links = [
+// A link with a permission is only shown to roles that have it.
+const links: { to: string; label: string; permission?: string }[] = [
     { to: "/dashboard", label: "Dashboard" },
     { to: "/workflows", label: "Workflows" },
+    {
+        to: "/ai/providers",
+        label: "AI Providers",
+        permission: "integrations.view",
+    },
+    {
+        to: "/ai/usage",
+        label: "AI Usage",
+        permission: "billing.view",
+    },
 ];
 
 export default function AppLayout() {
     const logout = useAuthStore(
         (state) => state.logout
+    );
+    const user = useAuthStore((state) => state.user);
+
+    const organizationId =
+        user?.current_organization_id ?? user?.organizations[0]?.id;
+    const permissions =
+        user?.organizations.find((item) => item.id === organizationId)
+            ?.permissions ?? [];
+
+    const visibleLinks = links.filter(
+        ({ permission }) => !permission || permissions.includes(permission)
     );
 
     return (
@@ -27,8 +49,8 @@ export default function AppLayout() {
                 </Link>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <nav className="flex gap-2">
-                        {links.map(({ to, label }) => (
+                    <nav className="flex flex-wrap gap-2">
+                        {visibleLinks.map(({ to, label }) => (
                             <NavLink
                                 key={to}
                                 to={to}

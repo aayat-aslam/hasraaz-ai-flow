@@ -15,12 +15,15 @@ export const NODE_REGISTRY = {
 
     ai: {
         label: "AI Model",
-        description: "Generate an AI response",
+        description: "Generate text or structured data",
         color: "#162ec7",
         defaults: {
             provider: "openai",
+            credential_id: "",
             model: "",
             prompt: "",
+            response_format: "text",
+            schema_fields: "",
         },
     },
 
