@@ -1,9 +1,18 @@
 import { Link } from "react-router-dom";
 import { Calendar, Workflow as WorkflowIcon } from "lucide-react";
 
-import type { Workflow } from "../types/workflow";
+import BlockSide from "../../../components/BlockSide";
+import IconTile, { type Tone } from "../../../components/IconTile";
+import type { Workflow, WorkflowStatus as Status } from "../types/workflow";
 
 import WorkflowStatus from "./WorkflowStatus";
+
+// The block's colour shows the status at a glance.
+const looks: Record<Status, { tone: Tone; colour: string }> = {
+    draft: { tone: "slate", colour: "var(--color-slate-500)" },
+    published: { tone: "green", colour: "var(--color-brand-green)" },
+    archived: { tone: "amber", colour: "var(--color-brand-amber)" },
+};
 
 interface Props {
     workflow: Workflow;
@@ -12,13 +21,15 @@ interface Props {
 export default function WorkflowCard({
                                          workflow,
                                      }: Props) {
+    const { tone, colour } = looks[workflow.status];
+
     return (
-        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md">
+        <div className="group relative rounded-xl border border-slate-200 bg-linear-to-b from-white to-slate-100 p-5">
+            <BlockSide colour={colour} />
+
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <div className="rounded-lg bg-brand-blue/10 p-3">
-                        <WorkflowIcon className="h-5 w-5 text-brand-blue" />
-                    </div>
+                    <IconTile icon={WorkflowIcon} tone={tone} size="lg" raised />
 
                     <div>
                         <h3 className="font-semibold text-gray-900">

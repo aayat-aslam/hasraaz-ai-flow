@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { aiApi } from "../../../api/aiApi";
 import Pagination from "../../../components/Pagination";
+import { PLAIN_BUTTON } from "../../../utils/depth";
 import { useAuthStore } from "../../auth/authStore";
 import UsageSummary from "../components/UsageSummary";
 import UsageTable from "../components/UsageTable";
@@ -74,7 +75,7 @@ function UsageHistory({
 
                 <Link
                     to="/ai/providers"
-                    className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium"
+                    className={`rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium ${PLAIN_BUTTON}`}
                 >
                     Manage Providers
                 </Link>
@@ -134,6 +135,7 @@ function UsageHistory({
                     )}
 
                     <Pagination
+                        raised
                         page={page}
                         lastPage={lastPage}
                         onChange={setPage}

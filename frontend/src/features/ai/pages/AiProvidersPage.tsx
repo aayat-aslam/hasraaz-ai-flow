@@ -14,6 +14,9 @@ import { errorMessage } from "../../../utils/errorMessage";
 
 import { useAuthStore } from "../../auth/authStore";
 
+import BlockSide from "../../../components/BlockSide";
+import { PLAIN_BUTTON, PRIMARY_BUTTON } from "../../../utils/depth";
+
 import ConnectionCard from "../components/ConnectionCard";
 import ModelTable from "../components/ModelTable";
 import ProviderOverview from "../components/ProviderOverview";
@@ -221,138 +224,142 @@ function ProviderSettings({
     }
 
     const fieldClass =
-        "w-full rounded-lg border border-slate-200 bg-white p-3 text-sm";
+        "w-full rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-[inset_0_2px_4px_rgb(0_0_0/0.1)]";
 
     const form = canManage && (
-        <form
-            onSubmit={submit}
-            className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 lg:sticky lg:top-6"
-        >
-            <div>
-                <h2 className="text-lg font-semibold break-words">
-                    {rotating
-                        ? `Rotate API Key: ${rotating.name} (${providerNames[rotating.provider]})`
-                        : "Connect AI Provider"}
-                </h2>
-
-                <p className="mt-1 text-sm text-gray-500">
-                    {rotating
-                        ? "The new key replaces the old one. Workflows using this connection don't need to change."
-                        : "Add an API key from your provider account. The provider bills you for its use."}
-                </p>
-            </div>
-
-            {!rotating && (
-                <>
-                    <label className="block space-y-2">
-                        <span className="text-sm font-medium">Provider</span>
-
-                        <select
-                            value={provider}
-                            onChange={event =>
-                                setProvider(
-                                    event.target.value as AiProvider
-                                )
-                            }
-                            className={fieldClass}
-                        >
-                            {Object.entries(providerNames).map(
-                                ([value, label]) => (
-                                    <option key={value} value={value}>
-                                        {label}
-                                    </option>
-                                )
-                            )}
-                        </select>
-                    </label>
-
-                    <label className="block space-y-2">
-                        <span className="text-sm font-medium">
-                            Connection name
-                        </span>
-
-                        <input
-                            key={addRequests}
-                            autoFocus={addRequests > 0}
-                            required
-                            value={name}
-                            onChange={event =>
-                                setName(event.target.value)
-                            }
-                            placeholder="Support team key"
-                            maxLength={150}
-                            className={fieldClass}
-                        />
-
-                        <span className="block text-xs text-gray-500">
-                            Shown when choosing a connection in an AI node.
-                        </span>
-                    </label>
-                </>
-            )}
-
-            <label className="block space-y-2">
-                <span className="text-sm font-medium">API key</span>
-
-                <input
-                    // Starting a rotation moves the focus here.
-                    key={rotationId ?? "new"}
-                    autoFocus={rotationId !== null}
-                    required
-                    type="password"
-                    autoComplete="new-password"
-                    value={apiKey}
-                    onChange={event =>
-                        setApiKey(event.target.value)
-                    }
-                    placeholder={`Enter ${providerNames[keyProvider]} API key`}
-                    className={fieldClass}
-                />
-            </label>
-
-            <a
-                href={providerKeyUrls[keyProvider]}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
+        <div className="isolate lg:sticky lg:top-6">
+            <form
+                onSubmit={submit}
+                className="group relative space-y-4 rounded-xl border border-slate-200 bg-linear-to-b from-white to-slate-100 p-6"
             >
-                Get a key from {providerNames[keyProvider]}
-                <ExternalLink aria-hidden="true" size={14}/>
-            </a>
+                <BlockSide colour="#162ec7" />
 
-            <div className="flex flex-wrap gap-3">
-                <button
-                    disabled={busy}
-                    className="rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-blue-dark disabled:opacity-50"
-                >
-                    {busy ? "Saving..." : "Save Credential"}
-                </button>
+                <div>
+                    <h2 className="text-lg font-semibold break-words">
+                        {rotating
+                            ? `Rotate API Key: ${rotating.name} (${providerNames[rotating.provider]})`
+                            : "Connect AI Provider"}
+                    </h2>
 
-                {rotating && (
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setRotationId(null);
-                            setApiKey("");
-                        }}
-                        className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium"
-                    >
-                        Cancel
-                    </button>
+                    <p className="mt-1 text-sm text-gray-500">
+                        {rotating
+                            ? "The new key replaces the old one. Workflows using this connection don't need to change."
+                            : "Add an API key from your provider account. The provider bills you for its use."}
+                    </p>
+                </div>
+
+                {!rotating && (
+                    <>
+                        <label className="block space-y-2">
+                            <span className="text-sm font-medium">Provider</span>
+
+                            <select
+                                value={provider}
+                                onChange={event =>
+                                    setProvider(
+                                        event.target.value as AiProvider
+                                    )
+                                }
+                                className={fieldClass}
+                            >
+                                {Object.entries(providerNames).map(
+                                    ([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    )
+                                )}
+                            </select>
+                        </label>
+
+                        <label className="block space-y-2">
+                            <span className="text-sm font-medium">
+                                Connection name
+                            </span>
+
+                            <input
+                                key={addRequests}
+                                autoFocus={addRequests > 0}
+                                required
+                                value={name}
+                                onChange={event =>
+                                    setName(event.target.value)
+                                }
+                                placeholder="Support team key"
+                                maxLength={150}
+                                className={fieldClass}
+                            />
+
+                            <span className="block text-xs text-gray-500">
+                                Shown when choosing a connection in an AI node.
+                            </span>
+                        </label>
+                    </>
                 )}
-            </div>
 
-            <p className="flex gap-2 border-t border-slate-200 pt-4 text-xs text-gray-500">
-                <LockKeyhole
-                    aria-hidden="true"
-                    size={16}
-                    className="shrink-0"
-                />
-                Keys are stored encrypted and are never shown again. Saving
-                doesn&apos;t test the key, so a wrong one only fails when a
-                workflow runs.
-            </p>
-        </form>
+                <label className="block space-y-2">
+                    <span className="text-sm font-medium">API key</span>
+
+                    <input
+                        // Starting a rotation moves the focus here.
+                        key={rotationId ?? "new"}
+                        autoFocus={rotationId !== null}
+                        required
+                        type="password"
+                        autoComplete="new-password"
+                        value={apiKey}
+                        onChange={event =>
+                            setApiKey(event.target.value)
+                        }
+                        placeholder={`Enter ${providerNames[keyProvider]} API key`}
+                        className={fieldClass}
+                    />
+                </label>
+
+                <a
+                    href={providerKeyUrls[keyProvider]}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
+                >
+                    Get a key from {providerNames[keyProvider]}
+                    <ExternalLink aria-hidden="true" size={14}/>
+                </a>
+
+                <div className="flex flex-wrap gap-3">
+                    <button
+                        disabled={busy}
+                        className={`rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-blue-dark disabled:opacity-50 ${PRIMARY_BUTTON}`}
+                    >
+                        {busy ? "Saving..." : "Save Credential"}
+                    </button>
+
+                    {rotating && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setRotationId(null);
+                                setApiKey("");
+                            }}
+                            className={`rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium ${PLAIN_BUTTON}`}
+                        >
+                            Cancel
+                        </button>
+                    )}
+                </div>
+
+                <p className="flex gap-2 border-t border-slate-200 pt-4 text-xs text-gray-500">
+                    <LockKeyhole
+                        aria-hidden="true"
+                        size={16}
+                        className="shrink-0"
+                    />
+                    Keys are stored encrypted and are never shown again. Saving
+                    doesn&apos;t test the key, so a wrong one only fails when a
+                    workflow runs.
+                </p>
+            </form>
+        </div>
     );
 
     return (
@@ -374,7 +381,7 @@ function ProviderSettings({
                 {canViewUsage && (
                     <Link
                         to="/ai/usage"
-                        className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium"
+                        className={`rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium ${PLAIN_BUTTON}`}
                     >
                         Usage History
                     </Link>
@@ -428,7 +435,7 @@ function ProviderSettings({
                             </h2>
 
                             {credentials.length ? (
-                                <div className="space-y-4">
+                                <div className="isolate space-y-6">
                                     {credentials.map(credential => (
                                         <ConnectionCard
                                             key={credential.id}

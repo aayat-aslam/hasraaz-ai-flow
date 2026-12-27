@@ -5,6 +5,8 @@ import {
     type NodeProps,
 } from "@xyflow/react";
 
+import BlockSide from "../../../../components/BlockSide";
+import { TILE_SHADOW } from "../../../../utils/depth";
 import ProviderLogo from "../../../ai/components/ProviderLogo";
 import { providers } from "../../../ai/types/ai";
 import { NODE_REGISTRY } from "../utils/graph";
@@ -21,31 +23,19 @@ export type CanvasNode = Node<
     WorkflowNodeType
 >;
 
-// The card is a solid block seen from its lower left. Copies of its shape,
-// each a pixel further out, build one side that runs around the corner. The
-// depth matches half a connection point, so lines end where the block starts.
-const DEPTH = [6, 5, 4, 3, 2, 1];
-
-// Cast by the furthest copy, away from the light at the upper right.
+// The block's depth matches half a connection point, so lines end where the
+// block starts. Its shadow grows when pointed at or dragged.
 const RESTING =
     "shadow-[-4px_8px_14px_rgb(0_0_0/0.35)] group-hover:shadow-[-7px_14px_22px_rgb(0_0_0/0.42)]";
 
 const DRAGGED = "shadow-[-12px_24px_30px_rgb(0_0_0/0.45)]";
 
-// The left side is lit and the underside is in shade, turning at the corner.
-// On a dark canvas the shade is lighter, or the underside would disappear.
+// On a dark canvas the underside is lighter, or it would disappear.
 const SHADE = "[--shade:58%] dark:[--shade:82%]";
-
-const sideColour = (colour: string) =>
-    `linear-gradient(to top, color-mix(in srgb, ${colour} var(--shade), black) 3px, ${colour} 14px)`;
 
 // Large enough to grab, and grows when pointed at or ready to be connected.
 const HANDLE =
     "size-3! border-2! border-white! transition-[scale] hover:scale-150 [&.connectingto.valid]:scale-150 [&.connectingto.valid]:bg-brand-blue!";
-
-// Light from above: a bright upper rim and a darker lower one.
-const TILE_SHADOW =
-    "inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -3px 0 rgb(0 0 0 / 0.18), 0 2px 4px rgb(0 0 0 / 0.3)";
 
 export default function WorkflowNodeCard({
                                              id,
@@ -88,19 +78,10 @@ export default function WorkflowNodeCard({
         ${selected ? "ring-2 ring-brand-blue" : ""}
       `}
         >
-            {DEPTH.map((offset, index) => (
-                <span
-                    key={offset}
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute -inset-px -z-10 rounded-xl transition-shadow ${
-                        index > 0 ? "" : dragging ? DRAGGED : RESTING
-                    }`}
-                    style={{
-                        background: sideColour(definition.color),
-                        translate: `${-offset}px ${offset}px`,
-                    }}
-                />
-            ))}
+            <BlockSide
+                colour={definition.color}
+                shadow={dragging ? DRAGGED : RESTING}
+            />
 
             {nodeType !== "trigger" && (
                 <Handle

@@ -5,6 +5,7 @@ import { Plus, Workflow as WorkflowIcon } from "lucide-react";
 import { useWorkflowStore } from "../store/workflowStore";
 import WorkflowCard from "../components/WorkflowCard";
 import Pagination from "../../../components/Pagination";
+import { PRIMARY_BUTTON } from "../../../utils/depth";
 
 export default function WorkflowListPage() {
     const {
@@ -41,7 +42,7 @@ export default function WorkflowListPage() {
 
                 <Link
                     to="/workflows/create"
-                    className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-blue-dark"
+                    className={`inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-blue-dark ${PRIMARY_BUTTON}`}
                 >
                     <Plus size={18} />
                     Create Workflow
@@ -72,7 +73,7 @@ export default function WorkflowListPage() {
 
                     <Link
                         to="/workflows/create"
-                        className="mt-5 inline-block rounded-lg bg-brand-blue px-5 py-2.5 text-white"
+                        className={`mt-5 inline-block rounded-lg bg-brand-blue px-5 py-2.5 text-white hover:bg-brand-blue-dark ${PRIMARY_BUTTON}`}
                     >
                         Create your first workflow
                     </Link>
@@ -82,7 +83,7 @@ export default function WorkflowListPage() {
                     There are no workflows on this page.
                 </p>
             ) : (
-                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                <div className="isolate grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                     {workflows.map((workflow) => (
                         <WorkflowCard
                             key={workflow.id}
@@ -94,6 +95,7 @@ export default function WorkflowListPage() {
 
             {!loading && !error && (
                 <Pagination
+                    raised
                     page={page}
                     lastPage={lastPage}
                     onChange={(next) =>

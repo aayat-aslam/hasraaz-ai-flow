@@ -1,3 +1,4 @@
+import BlockSide from "../../../components/BlockSide";
 import {
     providerNames,
     type AiCallStatus,
@@ -63,107 +64,114 @@ const amount = (row: AiUsage, value: string) =>
 
 export default function UsageTable({ rows }: { rows: AiUsage[] }) {
     return (
-        // About ten rows high. It can be focused, so the arrow keys scroll it.
-        <div
-            role="region"
-            aria-label="AI calls"
-            tabIndex={0}
-            className="max-h-[49rem] overflow-auto rounded-xl border border-slate-200 bg-white"
-        >
-            <table className="w-full text-left text-sm">
-                <thead className="sticky top-0 z-10 bg-slate-50 whitespace-nowrap shadow-[0_1px_0_var(--color-slate-200)]">
-                    <tr>
-                        <th className="p-4">Model</th>
-                        <th className="p-4">Workflow</th>
-                        <th className="p-4">Status</th>
-                        <th className="p-4 text-right">Input tokens</th>
-                        <th className="p-4 text-right">Output tokens</th>
-                        <th className="p-4 text-right">Estimated cost</th>
-                        <th className="p-4 text-right">Duration</th>
-                        <th className="p-4">Date</th>
-                    </tr>
-                </thead>
+        <div className="isolate">
+            <div className="relative rounded-xl border border-slate-200 bg-white">
+                <BlockSide colour="#94a3b8" />
 
-                <tbody>
-                    {rows.map((row) => {
-                        const status = statuses[row.status];
-                        const why = reason(row);
-
-                        return (
-                            <tr
-                                key={row.id}
-                                className="border-b border-slate-200 align-top last:border-0"
-                            >
-                                <td className="p-4 whitespace-nowrap">
-                                    <div className="flex gap-3">
-                                        <ProviderLogo provider={row.provider} />
-
-                                        <div>
-                                            <p className="font-medium">
-                                                {row.model}
-                                            </p>
-                                            <p className="text-gray-500">
-                                                {providerNames[row.provider]}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </td>
-
-                                <td className="min-w-36 p-4 break-words">
-                                    {row.workflow_name}
-                                </td>
-
-                                <td className="p-4">
-                                    <span
-                                        className={`inline-block rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap ${status.className}`}
-                                    >
-                                        {status.label}
-                                    </span>
-
-                                    {why && (
-                                        <p className="mt-1 min-w-44 text-xs text-gray-500">
-                                            {why}
-                                        </p>
-                                    )}
-                                </td>
-
-                                <td className="p-4 text-right tabular-nums">
-                                    {amount(row, number(row.input_tokens))}
-                                </td>
-
-                                <td className="p-4 text-right tabular-nums">
-                                    {amount(row, number(row.output_tokens))}
-                                </td>
-
-                                <td className="p-4 text-right tabular-nums">
-                                    {amount(
-                                        row,
-                                        row.estimated_cost_micros === null
-                                            ? "Unknown"
-                                            : usd(row.estimated_cost_micros)
-                                    )}
-                                </td>
-
-                                <td className="p-4 text-right whitespace-nowrap tabular-nums">
-                                    {row.status === "started"
-                                        ? "–"
-                                        : duration(row.latency_ms)}
-                                </td>
-
-                                <td className="p-4 whitespace-nowrap">
-                                    {new Date(row.created_at).toLocaleString(
-                                        undefined,
-                                        {
-                                            dateStyle: "medium",
-                                            timeStyle: "short",
-                                        }
-                                    )}
-                                </td>
+                {/* About ten rows high. It can be focused, so the arrow keys
+                    scroll it. */}
+                <div
+                    role="region"
+                    aria-label="AI calls"
+                    tabIndex={0}
+                    className="max-h-[49rem] overflow-auto rounded-[11px]"
+                >
+                    <table className="w-full text-left text-sm">
+                        <thead className="sticky top-0 z-10 bg-slate-50 whitespace-nowrap shadow-[0_1px_0_var(--color-slate-200)]">
+                            <tr>
+                                <th className="p-4">Model</th>
+                                <th className="p-4">Workflow</th>
+                                <th className="p-4">Status</th>
+                                <th className="p-4 text-right">Input tokens</th>
+                                <th className="p-4 text-right">Output tokens</th>
+                                <th className="p-4 text-right">Estimated cost</th>
+                                <th className="p-4 text-right">Duration</th>
+                                <th className="p-4">Date</th>
                             </tr>
-                        );
-                    })}
-                </tbody>
-            </table>
+                        </thead>
+
+                        <tbody>
+                            {rows.map((row) => {
+                                const status = statuses[row.status];
+                                const why = reason(row);
+
+                                return (
+                                    <tr
+                                        key={row.id}
+                                        className="border-b border-slate-200 align-top last:border-0"
+                                    >
+                                        <td className="p-4 whitespace-nowrap">
+                                            <div className="flex gap-3">
+                                                <ProviderLogo provider={row.provider} />
+
+                                                <div>
+                                                    <p className="font-medium">
+                                                        {row.model}
+                                                    </p>
+                                                    <p className="text-gray-500">
+                                                        {providerNames[row.provider]}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <td className="min-w-36 p-4 break-words">
+                                            {row.workflow_name}
+                                        </td>
+
+                                        <td className="p-4">
+                                            <span
+                                                className={`inline-block rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap ${status.className}`}
+                                            >
+                                                {status.label}
+                                            </span>
+
+                                            {why && (
+                                                <p className="mt-1 min-w-44 text-xs text-gray-500">
+                                                    {why}
+                                                </p>
+                                            )}
+                                        </td>
+
+                                        <td className="p-4 text-right tabular-nums">
+                                            {amount(row, number(row.input_tokens))}
+                                        </td>
+
+                                        <td className="p-4 text-right tabular-nums">
+                                            {amount(row, number(row.output_tokens))}
+                                        </td>
+
+                                        <td className="p-4 text-right tabular-nums">
+                                            {amount(
+                                                row,
+                                                row.estimated_cost_micros === null
+                                                    ? "Unknown"
+                                                    : usd(row.estimated_cost_micros)
+                                            )}
+                                        </td>
+
+                                        <td className="p-4 text-right whitespace-nowrap tabular-nums">
+                                            {row.status === "started"
+                                                ? "–"
+                                                : duration(row.latency_ms)}
+                                        </td>
+
+                                        <td className="p-4 whitespace-nowrap">
+                                            {new Date(row.created_at).toLocaleString(
+                                                undefined,
+                                                {
+                                                    dateStyle: "medium",
+                                                    timeStyle: "short",
+                                                }
+                                            )}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     );
 }

@@ -1,6 +1,9 @@
 import { Plus } from "lucide-react";
 
+import BlockSide from "../../../components/BlockSide";
+import { TILE_SHADOW } from "../../../utils/depth";
 import {
+    providerColours,
     providerNames,
     providers,
     type AiCredential,
@@ -50,7 +53,7 @@ export default function ProviderOverview({
     onAddKey,
 }: Props) {
     return (
-        <section aria-label="Provider status" className="grid gap-4 md:grid-cols-3">
+        <section aria-label="Provider status" className="isolate grid gap-6 md:grid-cols-3">
             {providers.map((provider) => {
                 const connections = credentials.filter(
                     (item) => item.provider === provider && item.enabled
@@ -67,10 +70,15 @@ export default function ProviderOverview({
                     <article
                         key={provider}
                         aria-label={providerNames[provider]}
-                        className="flex flex-col rounded-xl border border-slate-200 bg-white p-5"
+                        className="group relative flex flex-col rounded-xl border border-slate-200 bg-linear-to-b from-white to-slate-100 p-5"
                     >
+                        <BlockSide colour={providerColours[provider]} />
+
                         <div className="flex items-center gap-3">
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-200">
+                            <span
+                                className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white"
+                                style={{ boxShadow: TILE_SHADOW }}
+                            >
                                 <ProviderLogo
                                     provider={provider}
                                     className="size-6"

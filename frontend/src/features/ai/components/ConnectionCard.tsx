@@ -1,6 +1,12 @@
 import { RefreshCw, Unplug } from "lucide-react";
 
-import { providerNames, type AiCredential } from "../types/ai";
+import BlockSide from "../../../components/BlockSide";
+import { TILE_SHADOW } from "../../../utils/depth";
+import {
+    providerColours,
+    providerNames,
+    type AiCredential,
+} from "../types/ai";
 import ProviderLogo from "./ProviderLogo";
 
 const date = (value: string) =>
@@ -27,17 +33,29 @@ export default function ConnectionCard({
 
     return (
         <article
-            className={`rounded-xl border bg-white p-5 ${
-                rotating ? "border-brand-blue" : "border-slate-200"
+            className={`group relative rounded-xl border bg-linear-to-b from-white to-slate-100 p-5 ${
+                rotating
+                    ? "border-brand-blue ring-2 ring-brand-blue"
+                    : "border-slate-200"
             }`}
         >
+            {/* Grey once disconnected, like its logo. */}
+            <BlockSide
+                colour={enabled ? providerColours[provider] : "#94a3b8"}
+            />
+
             <div className="flex items-start gap-3">
-                <ProviderLogo
-                    provider={provider}
-                    className={`mt-0.5 size-5 ${
-                        enabled ? "" : "opacity-50 grayscale"
-                    }`}
-                />
+                <span
+                    className="shrink-0 rounded-lg border border-slate-200 bg-white p-2"
+                    style={{ boxShadow: TILE_SHADOW }}
+                >
+                    <ProviderLogo
+                        provider={provider}
+                        className={`size-5 ${
+                            enabled ? "" : "opacity-50 grayscale"
+                        }`}
+                    />
+                </span>
 
                 <div className="min-w-0 flex-1">
                     <h3 className="font-semibold break-words">{name}</h3>

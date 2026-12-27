@@ -67,6 +67,13 @@ export const providerNames: Record<AiProvider, string> = {
     gemini: "Google Gemini",
 };
 
+// From the providers' logos.
+export const providerColours: Record<AiProvider, string> = {
+    openai: "#3f3f46",
+    anthropic: "#d97757",
+    gemini: "#3186ff",
+};
+
 // Where each provider lets you create an API key.
 export const providerKeyUrls: Record<AiProvider, string> = {
     openai: "https://platform.openai.com/api-keys",
