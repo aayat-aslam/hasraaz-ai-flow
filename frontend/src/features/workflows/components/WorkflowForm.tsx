@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 
+import { errorMessage } from "../../../utils/errorMessage";
+
 interface Props {
     initialName?: string;
     initialDescription?: string;
@@ -32,8 +34,10 @@ export default function WorkflowForm({
 
         try {
             await onSubmit(name, description);
-        } catch {
-            setError("Unable to save workflow.");
+        } catch (error) {
+            setError(
+                errorMessage(error, "Unable to save workflow.")
+            );
         } finally {
             setLoading(false);
         }
@@ -42,7 +46,7 @@ export default function WorkflowForm({
     return (
         <form
             onSubmit={handleSubmit}
-            className="space-y-5 rounded-xl border bg-white p-6"
+            className="space-y-5 rounded-xl border border-slate-200 bg-white p-6"
         >
             <div>
                 <label className="mb-2 block text-sm font-medium">
@@ -57,7 +61,7 @@ export default function WorkflowForm({
                     minLength={3}
                     maxLength={150}
                     required
-                    className="w-full rounded-lg border px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-blue"
                     placeholder="Customer Support AI"
                 />
             </div>
@@ -74,20 +78,20 @@ export default function WorkflowForm({
                     }
                     maxLength={2000}
                     rows={4}
-                    className="w-full rounded-lg border px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-brand-blue"
                     placeholder="Describe what this workflow does..."
                 />
             </div>
 
             {error && (
-                <p className="text-sm text-red-600">
+                <p className="text-sm text-brand-red-dark">
                     {error}
                 </p>
             )}
 
             <button
                 disabled={loading}
-                className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white disabled:opacity-50"
+                className="rounded-lg bg-brand-blue px-5 py-3 text-sm font-medium text-white disabled:opacity-50"
             >
                 {loading ? "Saving..." : submitLabel}
             </button>

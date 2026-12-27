@@ -11,8 +11,8 @@ export default function WorkflowStatus({
                                        }: Props) {
     const styles: Record<Status, string> = {
         draft: "bg-gray-100 text-gray-700",
-        published: "bg-green-100 text-green-700",
-        archived: "bg-orange-100 text-orange-700",
+        published: "bg-brand-green-light text-brand-green-dark",
+        archived: "bg-brand-amber/20 text-amber-900",
     };
 
     return (

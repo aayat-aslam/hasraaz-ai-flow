@@ -1,21 +1,33 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import WorkflowForm from "../components/WorkflowForm";
 import WorkflowStatus from "../components/WorkflowStatus";
 
 import { useWorkflowStore } from "../store/workflowStore";
+import { errorMessage } from "../../../utils/errorMessage";
 
 export default function WorkflowEditPage() {
     const { id } = useParams<{ id: string }>();
 
     const {
         selectedWorkflow,
-        loading,
+        selectedError,
         fetchWorkflow,
         updateWorkflow,
         publishWorkflow,
     } = useWorkflowStore();
+
+    const [publishing, setPublishing] = useState(false);
+
+    // Stored with its workflow, so it is not shown on another one.
+    const [publishFailure, setPublishFailure] = useState<{
+        id: string;
+        message: string;
+    } | null>(null);
+
+    const publishError =
+        publishFailure?.id === id ? publishFailure?.message : null;
 
     useEffect(() => {
         if (id) {
@@ -23,7 +35,36 @@ export default function WorkflowEditPage() {
         }
     }, [id, fetchWorkflow]);
 
-    if (loading || !selectedWorkflow) {
+    if (selectedError) {
+        return (
+            <main className="mx-auto max-w-4xl px-6 py-8">
+                <div
+                    role="alert"
+                    className="rounded-lg bg-brand-red-light p-4 text-brand-red-dark"
+                >
+                    {selectedError}
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-5">
+                    <button
+                        onClick={() => id && fetchWorkflow(id)}
+                        className="rounded-lg bg-brand-blue px-5 py-3 text-sm font-medium text-white hover:bg-brand-blue-dark"
+                    >
+                        Try again
+                    </button>
+
+                    <Link
+                        to="/workflows"
+                        className="text-sm font-medium text-brand-blue"
+                    >
+                        Back to workflows
+                    </Link>
+                </div>
+            </main>
+        );
+    }
+
+    if (!selectedWorkflow || selectedWorkflow.id !== id) {
         return (
             <div className="p-10 text-center">
                 Loading workflow...
@@ -54,7 +95,22 @@ export default function WorkflowEditPage() {
             return;
         }
 
-        await publishWorkflow(id);
+        setPublishFailure(null);
+        setPublishing(true);
+
+        try {
+            await publishWorkflow(id);
+        } catch (error) {
+            setPublishFailure({
+                id,
+                message: errorMessage(
+                    error,
+                    "Unable to publish workflow."
+                ),
+            });
+        } finally {
+            setPublishing(false);
+        }
     }
 
     return (
@@ -85,17 +141,27 @@ export default function WorkflowEditPage() {
                 onSubmit={handleSubmit}
             />
 
+            {publishError && (
+                <div
+                    role="alert"
+                    className="mt-6 rounded-lg bg-brand-red-light p-4 text-sm text-brand-red-dark"
+                >
+                    {publishError}
+                </div>
+            )}
+
             <div className="mt-6 flex flex-wrap gap-3">
                 <button
                     onClick={handlePublish}
-                    className="rounded-lg bg-green-600 px-5 py-3 text-sm font-medium text-white hover:bg-green-700"
+                    disabled={publishing}
+                    className="rounded-lg bg-brand-green-dark px-5 py-3 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
                 >
-                    Publish Workflow
+                    {publishing ? "Publishing..." : "Publish Workflow"}
                 </button>
 
                 <Link
                     to={`/workflows/${id}/versions`}
-                    className="rounded-lg border px-5 py-3 text-sm font-medium"
+                    className="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-medium"
                 >
                     Version History
                 </Link>

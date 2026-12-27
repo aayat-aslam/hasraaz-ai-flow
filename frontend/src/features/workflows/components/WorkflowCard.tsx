@@ -16,8 +16,8 @@ export default function WorkflowCard({
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <div className="rounded-lg bg-blue-50 p-3">
-                        <WorkflowIcon className="h-5 w-5 text-blue-600" />
+                    <div className="rounded-lg bg-brand-blue/10 p-3">
+                        <WorkflowIcon className="h-5 w-5 text-brand-blue" />
                     </div>
 
                     <div>
@@ -34,7 +34,7 @@ export default function WorkflowCard({
                 <WorkflowStatus status={workflow.status} />
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t pt-4">
+            <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-4">
                 <div className="flex items-center gap-2 text-xs text-gray-500">
                     <Calendar className="h-4 w-4" />
 
@@ -45,7 +45,7 @@ export default function WorkflowCard({
 
                 <Link
                     to={`/workflows/${workflow.id}/edit`}
-                    className="text-sm font-medium text-blue-600 hover:text-blue-800"
+                    className="text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
                 >
                     Open workflow →
                 </Link>

@@ -1,21 +1,30 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Workflow as WorkflowIcon } from "lucide-react";
 
 import { useWorkflowStore } from "../store/workflowStore";
 import WorkflowCard from "../components/WorkflowCard";
+import Pagination from "../../../components/Pagination";
 
 export default function WorkflowListPage() {
     const {
         workflows,
+        lastPage,
         loading,
         error,
         fetchWorkflows,
     } = useWorkflowStore();
 
+    // Kept in the URL, so the browser's back button returns to the same page.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const page = Math.max(
+        1,
+        Math.floor(Number(searchParams.get("page"))) || 1
+    );
+
     useEffect(() => {
-        void fetchWorkflows();
-    }, [fetchWorkflows]);
+        void fetchWorkflows(page);
+    }, [fetchWorkflows, page]);
 
     return (
         <main className="mx-auto max-w-7xl px-6 py-8">
@@ -32,7 +41,7 @@ export default function WorkflowListPage() {
 
                 <Link
                     to="/workflows/create"
-                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+                    className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-blue-dark"
                 >
                     <Plus size={18} />
                     Create Workflow
@@ -40,7 +49,7 @@ export default function WorkflowListPage() {
             </div>
 
             {error && (
-                <div className="mb-5 rounded-lg bg-red-50 p-4 text-red-700">
+                <div className="mb-5 rounded-lg bg-brand-red-light p-4 text-brand-red-dark">
                     {error}
                 </div>
             )}
@@ -49,8 +58,8 @@ export default function WorkflowListPage() {
                 <p className="py-12 text-center text-gray-500">
                     Loading workflows...
                 </p>
-            ) : workflows.length === 0 ? (
-                <div className="rounded-xl border border-dashed p-12 text-center">
+            ) : error ? null : workflows.length === 0 && page === 1 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
                     <WorkflowIcon className="mx-auto mb-4 h-10 w-10 text-gray-400" />
 
                     <h2 className="text-lg font-semibold">
@@ -63,7 +72,7 @@ export default function WorkflowListPage() {
 
                     <Link
                         to="/workflows/create"
-                        className="mt-5 inline-block rounded-lg bg-blue-600 px-5 py-2.5 text-white"
+                        className="mt-5 inline-block rounded-lg bg-brand-blue px-5 py-2.5 text-white"
                     >
                         Create your first workflow
                     </Link>
@@ -77,6 +86,16 @@ export default function WorkflowListPage() {
                         />
                     ))}
                 </div>
+            )}
+
+            {!loading && !error && (
+                <Pagination
+                    page={page}
+                    lastPage={lastPage}
+                    onChange={(next) =>
+                        setSearchParams({ page: String(next) })
+                    }
+                />
             )}
         </main>
     );

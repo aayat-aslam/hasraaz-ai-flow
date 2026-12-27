@@ -73,10 +73,12 @@ export const workflowApi = {
         return response.data.data;
     },
 
-    async versions(id: string) {
+    async versions(id: string, page = 1) {
         const response = await api.get<
             PaginatedResponse<WorkflowVersion>
-        >(`/workflows/${id}/versions`);
+        >(`/workflows/${id}/versions`, {
+            params: { page },
+        });
 
         return response.data;
     },

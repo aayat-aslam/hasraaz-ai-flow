@@ -2,33 +2,73 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { workflowApi } from "../../../api/workflowApi";
+import Pagination from "../../../components/Pagination";
+import { errorMessage } from "../../../utils/errorMessage";
 
 import type {
     WorkflowVersion,
 } from "../types/workflow";
 
+interface Result {
+    key: string;
+    versions: WorkflowVersion[];
+    lastPage: number;
+    error?: string;
+}
+
 export default function WorkflowVersionsPage() {
     const { id } = useParams<{ id: string }>();
 
-    const [versions, setVersions] =
-        useState<WorkflowVersion[]>([]);
+    const [page, setPage] = useState(1);
+    const [result, setResult] = useState<Result | null>(null);
 
-    const [loading, setLoading] = useState(true);
+    // A result for another workflow or page means this one is still loading.
+    const requestKey = `${id}:${page}`;
+    const loading = result?.key !== requestKey;
+    const versions = result?.versions ?? [];
+    const error = result?.error;
 
     useEffect(() => {
         if (!id) return;
 
-        workflowApi.versions(id)
-            .then((result) => setVersions(result.data))
-            .finally(() => setLoading(false));
-    }, [id]);
+        let current = true;
+
+        workflowApi.versions(id, page)
+            .then((response) => {
+                if (!current) return;
+
+                setResult({
+                    key: requestKey,
+                    versions: response.data,
+                    lastPage: response.meta.last_page,
+                });
+            })
+            .catch((error) => {
+                if (!current) return;
+
+                setResult({
+                    key: requestKey,
+                    versions: [],
+                    lastPage: 1,
+                    error: errorMessage(
+                        error,
+                        "Unable to load version history."
+                    ),
+                });
+            });
+
+        // Ignore the response if the user has moved on.
+        return () => {
+            current = false;
+        };
+    }, [id, page, requestKey]);
 
     return (
         <main className="mx-auto max-w-4xl px-6 py-8">
             <div className="mb-6">
                 <Link
                     to={`/workflows/${id}/edit`}
-                    className="text-sm text-blue-600"
+                    className="text-sm text-brand-blue"
                 >
                     ← Back to workflow
                 </Link>
@@ -40,8 +80,15 @@ export default function WorkflowVersionsPage() {
 
             {loading ? (
                 <p>Loading versions...</p>
+            ) : error ? (
+                <div
+                    role="alert"
+                    className="rounded-lg bg-brand-red-light p-4 text-brand-red-dark"
+                >
+                    {error}
+                </div>
             ) : versions.length === 0 ? (
-                <p className="rounded-lg border p-6 text-gray-500">
+                <p className="rounded-lg border border-slate-200 bg-white p-6 text-gray-500">
                     No published versions yet.
                 </p>
             ) : (
@@ -49,14 +96,14 @@ export default function WorkflowVersionsPage() {
                     {versions.map((version) => (
                         <div
                             key={version.id}
-                            className="rounded-xl border bg-white p-5"
+                            className="rounded-xl border border-slate-200 bg-white p-5"
                         >
                             <div className="flex items-center justify-between">
                                 <h2 className="font-semibold">
                                     Version {version.version}
                                 </h2>
 
-                                <span className="rounded-full bg-green-50 px-3 py-1 text-xs text-green-700">
+                                <span className="rounded-full bg-brand-green-light px-3 py-1 text-xs text-brand-green-dark">
                   Published
                 </span>
                             </div>
@@ -74,6 +121,14 @@ export default function WorkflowVersionsPage() {
                         </div>
                     ))}
                 </div>
+            )}
+
+            {!loading && !error && (
+                <Pagination
+                    page={page}
+                    lastPage={result.lastPage}
+                    onChange={setPage}
+                />
             )}
         </main>
     );

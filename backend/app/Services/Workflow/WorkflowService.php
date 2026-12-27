@@ -129,9 +129,6 @@ class WorkflowService
         return $workflow->versions()->paginate(20);
     }
 
-    /**
-     * Archive the workflow. The row and its published versions are kept.
-     */
     public function delete(Workflow $workflow): void
     {
         $workflow->delete();

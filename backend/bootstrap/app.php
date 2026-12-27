@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\CheckPermission;
 use Illuminate\Http\Request;
+use App\Http\Middleware\ResolveCurrentOrganization;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'organization' => ResolveOrganization::class,
             'permission' => CheckPermission::class,
+        ]);
+        $middleware->alias([
+            'organization' => ResolveCurrentOrganization::class,
         ]);
 
         // API guests get a 401 instead of a redirect to a login page.

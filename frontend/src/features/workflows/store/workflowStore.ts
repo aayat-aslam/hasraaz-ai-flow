@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import { workflowApi } from "../../../api/workflowApi";
+import { errorMessage } from "../../../utils/errorMessage";
 
 import type {
     Workflow,
@@ -9,11 +10,13 @@ import type {
 
 interface WorkflowState {
     workflows: Workflow[];
+    lastPage: number;
     selectedWorkflow: Workflow | null;
+    selectedError: string | null;
     loading: boolean;
     error: string | null;
 
-    fetchWorkflows: () => Promise<void>;
+    fetchWorkflows: (page?: number) => Promise<void>;
 
     fetchWorkflow: (id: string) => Promise<void>;
 
@@ -40,50 +43,88 @@ interface WorkflowState {
     deleteWorkflow: (id: string) => Promise<void>;
 }
 
+// Only the newest request of each kind may update the store, so a slow
+// response cannot replace the page the user has since moved to.
+let listRequest = 0;
+let detailRequest = 0;
+
+function replaceWorkflow(
+    state: WorkflowState,
+    id: string,
+    change: (workflow: Workflow) => Workflow
+) {
+    const selected = state.selectedWorkflow;
+
+    return {
+        selectedWorkflow:
+            selected?.id === id ? change(selected) : selected,
+        workflows: state.workflows.map((item) =>
+            item.id === id ? change(item) : item
+        ),
+    };
+}
+
 export const useWorkflowStore = create<WorkflowState>(
     (set) => ({
         workflows: [],
+        lastPage: 1,
         selectedWorkflow: null,
+        selectedError: null,
         loading: false,
         error: null,
 
-        fetchWorkflows: async () => {
+        fetchWorkflows: async (page = 1) => {
+            const request = ++listRequest;
+
             set({ loading: true, error: null });
 
             try {
-                const result = await workflowApi.list();
+                const result = await workflowApi.list(page);
+
+                if (request !== listRequest) return;
 
                 set({
                     workflows: result.data,
+                    lastPage: result.meta.last_page,
                     loading: false,
                 });
             } catch (error) {
-                set({
-                    loading: false,
-                    error: "Unable to load workflows.",
-                });
+                if (request !== listRequest) return;
 
-                throw error;
+                set({
+                    workflows: [],
+                    lastPage: 1,
+                    loading: false,
+                    error: errorMessage(
+                        error,
+                        "Unable to load workflows."
+                    ),
+                });
             }
         },
 
         fetchWorkflow: async (id) => {
-            set({ loading: true, error: null });
+            const request = ++detailRequest;
+
+            // Clear the previous workflow, so its details can never be
+            // shown or saved under another workflow's URL.
+            set({ selectedWorkflow: null, selectedError: null });
 
             try {
                 const workflow = await workflowApi.get(id);
 
-                set({
-                    selectedWorkflow: workflow,
-                    loading: false,
-                });
-            } catch (error) {
-                set({
-                    loading: false,
-                    error: "Unable to load workflow.",
-                });
+                if (request !== detailRequest) return;
 
-                throw error;
+                set({ selectedWorkflow: workflow });
+            } catch (error) {
+                if (request !== detailRequest) return;
+
+                set({
+                    selectedError: errorMessage(
+                        error,
+                        "Unable to load workflow."
+                    ),
+                });
             }
         },
 
@@ -109,12 +150,7 @@ export const useWorkflowStore = create<WorkflowState>(
                 payload
             );
 
-            set((state) => ({
-                selectedWorkflow: workflow,
-                workflows: state.workflows.map((item) =>
-                    item.id === id ? workflow : item
-                ),
-            }));
+            set((state) => replaceWorkflow(state, id, () => workflow));
         },
 
         saveDraft: async (id, definition) => {
@@ -123,25 +159,20 @@ export const useWorkflowStore = create<WorkflowState>(
                 definition
             );
 
-            set((state) => ({
-                selectedWorkflow: workflow,
-                workflows: state.workflows.map((item) =>
-                    item.id === id ? workflow : item
-                ),
-            }));
+            set((state) => replaceWorkflow(state, id, () => workflow));
         },
 
         publishWorkflow: async (id) => {
-            await workflowApi.publish(id);
+            const version = await workflowApi.publish(id);
 
-            const workflow = await workflowApi.get(id);
-
-            set((state) => ({
-                selectedWorkflow: workflow,
-                workflows: state.workflows.map((item) =>
-                    item.id === id ? workflow : item
-                ),
-            }));
+            set((state) =>
+                replaceWorkflow(state, id, (workflow) => ({
+                    ...workflow,
+                    status: "published",
+                    published_version_id: version.id,
+                    published_version: version,
+                }))
+            );
         },
 
         deleteWorkflow: async (id) => {
