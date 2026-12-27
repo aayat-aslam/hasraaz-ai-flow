@@ -1,0 +1,171 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+
+import WorkflowForm from "../components/WorkflowForm";
+import WorkflowStatus from "../components/WorkflowStatus";
+
+import { useWorkflowStore } from "../store/workflowStore";
+import { errorMessage } from "../../../utils/errorMessage";
+
+export default function WorkflowEditPage() {
+    const { id } = useParams<{ id: string }>();
+
+    const {
+        selectedWorkflow,
+        selectedError,
+        fetchWorkflow,
+        updateWorkflow,
+        publishWorkflow,
+    } = useWorkflowStore();
+
+    const [publishing, setPublishing] = useState(false);
+
+    // Stored with its workflow, so it is not shown on another one.
+    const [publishFailure, setPublishFailure] = useState<{
+        id: string;
+        message: string;
+    } | null>(null);
+
+    const publishError =
+        publishFailure?.id === id ? publishFailure?.message : null;
+
+    useEffect(() => {
+        if (id) {
+            void fetchWorkflow(id);
+        }
+    }, [id, fetchWorkflow]);
+
+    if (selectedError) {
+        return (
+            <main className="mx-auto max-w-4xl px-6 py-8">
+                <div
+                    role="alert"
+                    className="rounded-lg bg-brand-red-light p-4 text-brand-red-dark"
+                >
+                    {selectedError}
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-5">
+                    <button
+                        onClick={() => id && fetchWorkflow(id)}
+                        className="rounded-lg bg-brand-blue px-5 py-3 text-sm font-medium text-white hover:bg-brand-blue-dark"
+                    >
+                        Try again
+                    </button>
+
+                    <Link
+                        to="/workflows"
+                        className="text-sm font-medium text-brand-blue"
+                    >
+                        Back to workflows
+                    </Link>
+                </div>
+            </main>
+        );
+    }
+
+    if (!selectedWorkflow || selectedWorkflow.id !== id) {
+        return (
+            <div className="p-10 text-center">
+                Loading workflow...
+            </div>
+        );
+    }
+
+    async function handleSubmit(
+        name: string,
+        description: string
+    ) {
+        if (!id) return;
+
+        await updateWorkflow(id, {
+            name,
+            description,
+        });
+    }
+
+    async function handlePublish() {
+        if (!id) return;
+
+        if (
+            !window.confirm(
+                "Publish this workflow version?"
+            )
+        ) {
+            return;
+        }
+
+        setPublishFailure(null);
+        setPublishing(true);
+
+        try {
+            await publishWorkflow(id);
+        } catch (error) {
+            setPublishFailure({
+                id,
+                message: errorMessage(
+                    error,
+                    "Unable to publish workflow."
+                ),
+            });
+        } finally {
+            setPublishing(false);
+        }
+    }
+
+    return (
+        <main className="mx-auto max-w-4xl px-6 py-8">
+            <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold">
+                        Edit Workflow
+                    </h1>
+
+                    <p className="mt-1 text-gray-500">
+                        Manage workflow information and publication.
+                    </p>
+                </div>
+
+                <WorkflowStatus
+                    status={selectedWorkflow.status}
+                />
+            </div>
+
+            <WorkflowForm
+                key={selectedWorkflow.id}
+                initialName={selectedWorkflow.name}
+                initialDescription={
+                    selectedWorkflow.description ?? ""
+                }
+                submitLabel="Save Changes"
+                onSubmit={handleSubmit}
+            />
+
+            {publishError && (
+                <div
+                    role="alert"
+                    className="mt-6 rounded-lg bg-brand-red-light p-4 text-sm text-brand-red-dark"
+                >
+                    {publishError}
+                </div>
+            )}
+
+            <div className="mt-6 flex flex-wrap gap-3">
+                <button
+                    onClick={handlePublish}
+                    disabled={publishing}
+                    className="rounded-lg bg-brand-green-dark px-5 py-3 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                >
+                    {publishing ? "Publishing..." : "Publish Workflow"}
+                </button>
+
+                <Link
+                    to={`/workflows/${id}/versions`}
+                    className="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-medium"
+                >
+                    Version History
+                </Link>
+            </div>
+        </main>
+    );
+}

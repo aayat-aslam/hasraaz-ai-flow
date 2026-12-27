@@ -12,6 +12,12 @@ import RegisterPage from "./features/auth/RegisterPage";
 
 import DashboardPage from "./pages/DashboardPage";
 
+import WorkflowListPage from "./features/workflows/pages/WorkflowListPage";
+import WorkflowCreatePage from "./features/workflows/pages/WorkflowCreatePage";
+import WorkflowEditPage from "./features/workflows/pages/WorkflowEditPage";
+import WorkflowVersionsPage from "./features/workflows/pages/WorkflowVersionsPage";
+
+import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import { useAuthStore } from "./features/auth/authStore";
@@ -33,12 +39,34 @@ function AppContent() {
         <Route path="/register" element={<RegisterPage />} />
 
         <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
 
-          <Route
-              path="/dashboard"
-              element={<DashboardPage />}
-          />
+            <Route
+                path="/dashboard"
+                element={<DashboardPage />}
+            />
 
+            <Route
+                path="/workflows"
+                element={<WorkflowListPage />}
+            />
+
+            <Route
+                path="/workflows/create"
+                element={<WorkflowCreatePage />}
+            />
+
+            <Route
+                path="/workflows/:id/edit"
+                element={<WorkflowEditPage />}
+            />
+
+            <Route
+                path="/workflows/:id/versions"
+                element={<WorkflowVersionsPage />}
+            />
+
+          </Route>
         </Route>
 
         <Route
