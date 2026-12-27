@@ -1,0 +1,87 @@
+import { api } from "./axios";
+
+import type {
+    Workflow,
+    WorkflowDefinition,
+    WorkflowVersion,
+    PaginatedResponse,
+} from "../features/workflows/types/workflow";
+
+export interface CreateWorkflowPayload {
+    name: string;
+    description?: string;
+}
+
+export const workflowApi = {
+    async list(page = 1) {
+        const response = await api.get<
+            PaginatedResponse<Workflow>
+        >("/workflows", {
+            params: { page },
+        });
+
+        return response.data;
+    },
+
+    async get(id: string) {
+        const response = await api.get<{ data: Workflow }>(
+            `/workflows/${id}`
+        );
+
+        return response.data.data;
+    },
+
+    async create(payload: CreateWorkflowPayload) {
+        const response = await api.post<{ data: Workflow }>(
+            "/workflows",
+            payload
+        );
+
+        return response.data.data;
+    },
+
+    async update(
+        id: string,
+        payload: Partial<CreateWorkflowPayload>
+    ) {
+        const response = await api.patch<{ data: Workflow }>(
+            `/workflows/${id}`,
+            payload
+        );
+
+        return response.data.data;
+    },
+
+    async saveDraft(
+        id: string,
+        definition: WorkflowDefinition
+    ) {
+        const response = await api.put<{ data: Workflow }>(
+            `/workflows/${id}/draft`,
+            { definition }
+        );
+
+        return response.data.data;
+    },
+
+    async publish(id: string) {
+        const response = await api.post<{
+            message: string;
+            data: WorkflowVersion;
+        }>(`/workflows/${id}/publish`);
+
+        return response.data.data;
+    },
+
+    async versions(id: string) {
+        const response = await api.get<
+            PaginatedResponse<WorkflowVersion>
+        >(`/workflows/${id}/versions`);
+
+        return response.data;
+    },
+
+    async delete(id: string) {
+        await api.delete(`/workflows/${id}`);
+    },
+};
