@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Services\AI\Providers;
+
+use App\Contracts\AI\AIProviderInterface;
+use App\Services\AI\DTO\AiRequest;
+use App\Services\AI\DTO\AiResponse;
+use App\Services\AI\ProviderHttp;
+
+class OpenAIProvider implements AIProviderInterface
+{
+    public function __construct(
+        private readonly ProviderHttp $http
+    ) {}
+
+    public function generate(
+        AiRequest $request,
+
+        #[\SensitiveParameter]
+        string $apiKey
+    ): AiResponse {
+        $body = [
+            'model' => $request->model,
+
+            'instructions' => $request->instructions,
+
+            'input' => $request->input,
+
+            'max_output_tokens' =>
+                $request->maxOutputTokens,
+
+            'store' => false,
+        ];
+
+        if ($request->schema !== null) {
+            $body['text'] = [
+                'format' => [
+                    'type' => 'json_schema',
+
+                    'name' => 'workflow_result',
+
+                    'strict' => true,
+
+                    'schema' => $request->schema,
+                ],
+            ];
+        }
+
+        $data = $this->http->post(
+            'https://api.openai.com/v1/responses',
+
+            [
+                'Authorization' => 'Bearer ' . $apiKey,
+            ],
+
+            $body
+        );
+
+        $text = '';
+
+        $refused = false;
+
+        foreach ($data['output'] ?? [] as $item) {
+            if (($item['type'] ?? null) !== 'message') {
+                continue;
+            }
+
+            foreach ($item['content'] ?? [] as $content) {
+                if (($content['type'] ?? null) === 'output_text') {
+                    $text .= $content['text'] ?? '';
+                }
+
+                if (($content['type'] ?? null) === 'refusal') {
+                    $refused = true;
+                }
+            }
+        }
+
+        $usage = $data['usage'] ?? [];
+
+        return new AiResponse(
+            text: $text,
+
+            complete:
+            ($data['status'] ?? null) === 'completed'
+            && !$refused
+            && trim($text) !== '',
+
+            inputTokens:
+            $usage['input_tokens'] ?? null,
+
+            outputTokens:
+            $usage['output_tokens'] ?? null,
+
+            responseId:
+            $data['id'] ?? null,
+
+            cachedInputTokens:
+            $usage['input_tokens_details']['cached_tokens']
+            ?? null
+        );
+    }
+}

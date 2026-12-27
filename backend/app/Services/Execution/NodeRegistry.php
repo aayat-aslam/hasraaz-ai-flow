@@ -9,6 +9,8 @@ use App\Services\Execution\Nodes\TransformRunner;
 use App\Services\Execution\Nodes\OutputRunner;
 use App\Services\Workflow\NodeName;
 use Illuminate\Validation\ValidationException;
+use App\Contracts\Execution\ContextualNodeRunnerInterface;
+use App\Services\AI\AiNodeConfiguration;
 
 class NodeRegistry
 {
@@ -39,7 +41,7 @@ class NodeRegistry
 
     public function register(
         string $type,
-        NodeRunnerInterface $runner
+        NodeRunnerInterface|ContextualNodeRunnerInterface $runner
     ): void {
         $this->runners[$type] = $runner;
     }
@@ -60,7 +62,7 @@ class NodeRegistry
 
     public function resolve(
         string $type
-    ): NodeRunnerInterface {
+    ): NodeRunnerInterface|ContextualNodeRunnerInterface {
         if (!$this->supports($type)) {
             throw new \LogicException(
                 "Unsupported node type: {$type}"
@@ -71,7 +73,8 @@ class NodeRegistry
     }
 
     public function validateExecutable(
-        array $definition
+        array $definition,
+        ?string $organizationId = null
     ): void {
         foreach ($definition['nodes'] as $node) {
             $type = $node['type'];
@@ -106,6 +109,18 @@ class NodeRegistry
                 $this->fail(
                     $node,
                     'Enter a field path such as customer.name, or $ for the whole input.'
+                );
+            }
+            if ($type === 'ai') {
+                if (!$organizationId) {
+                    throw new \LogicException(
+                        'AI validation requires organization context.'
+                    );
+                }
+
+                AiNodeConfiguration::resolveResources(
+                    $node['data'],
+                    $organizationId
                 );
             }
         }

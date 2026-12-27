@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Services\AI\DTO;
+
+final readonly class AiResponse
+{
+    public function __construct(
+        public string $text,
+
+        public bool $complete,
+
+        public ?int $inputTokens,
+
+        public ?int $outputTokens,
+
+        public ?string $responseId = null,
+
+        public ?int $cachedInputTokens = null,
+
+        public ?int $cacheCreationTokens = null,
+    ) {}
+}

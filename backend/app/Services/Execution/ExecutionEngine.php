@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use JsonException;
 use Throwable;
+use App\Contracts\Execution\ContextualNodeRunnerInterface;
 
 class ExecutionEngine
 {
@@ -112,7 +113,8 @@ class ExecutionEngine
             );
 
             $this->registry->validateExecutable(
-                $definition
+                $definition,
+                $locked->organization_id
             );
 
             $execution = WorkflowExecution::create([
@@ -512,11 +514,22 @@ class ExecutionEngine
                 $claim['specification']['type']
             );
 
-            $result = $runner->execute(
-                $claim['specification'],
-                $claim['input'],
-                $claim['node_id']
-            );
+            if ($runner instanceof ContextualNodeRunnerInterface) {
+                $result = $runner->executeWithContext(
+                    $claim['specification'],
+                    $claim['input'],
+                    new ExecutionContext(
+                        executionId: $claim['execution_id'],
+                        nodeExecutionId: $claim['node_id'],
+                        leaseToken: $claim['token']
+                    )
+                );
+            } else {
+                $result = $runner->execute(
+                    $claim['specification'],
+                    $claim['input']
+                );
+            }
 
             if (!$this->withinPayloadLimit($result->value)) {
                 throw new NodeFailedException(
