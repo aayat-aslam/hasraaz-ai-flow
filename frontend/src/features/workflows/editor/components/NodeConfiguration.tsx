@@ -2,7 +2,10 @@ import type {
     WorkflowNode,
 } from "../../types/workflow";
 
+import AiNodeFields from "./AiNodeFields";
+
 interface Props {
+    organizationId: string;
     node: WorkflowNode | null;
     // Only matters on small screens. Large ones always show the panel.
     open: boolean;
@@ -17,6 +20,7 @@ interface Props {
 }
 
 export default function NodeConfiguration({
+                                              organizationId,
                                               node,
                                               open,
                                               readOnly,
@@ -145,17 +149,14 @@ export default function NodeConfiguration({
                 )}
 
                 {node.type === "ai" && (
-                    <>
-                        {select(
-                            "provider",
-                            "AI Provider",
-                            ["openai", "anthropic", "gemini"]
-                        )}
-
-                        {input("model", "Model ID")}
-
-                        {input("prompt", "Prompt", true)}
-                    </>
+                    <AiNodeFields
+                        organizationId={organizationId}
+                        data={data}
+                        readOnly={readOnly}
+                        onChange={(changes, field) =>
+                            onChange({ ...data, ...changes }, field)
+                        }
+                    />
                 )}
 
                 {node.type === "condition" && (

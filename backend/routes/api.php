@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\WorkflowExecutionController;
+use App\Http\Controllers\Api\V1\AiCredentialController;
+use App\Http\Controllers\Api\V1\AiCatalogController;
 
 /*
 |--------------------------------------------------------------------------
@@ -142,6 +144,39 @@ Route::prefix('v1')->group(function () {
                 '/executions/{execution}/cancel',
                 [WorkflowExecutionController::class, 'cancel']
             );
+
+            Route::prefix('ai')->group(function () {
+
+                Route::get(
+                    '/credentials',
+                    [AiCredentialController::class, 'index']
+                );
+
+                Route::post(
+                    '/credentials',
+                    [AiCredentialController::class, 'store']
+                )->middleware('throttle:10,1');
+
+                Route::put(
+                    '/credentials/{credential}/rotate',
+                    [AiCredentialController::class, 'rotate']
+                )->middleware('throttle:10,1');
+
+                Route::delete(
+                    '/credentials/{credential}',
+                    [AiCredentialController::class, 'destroy']
+                );
+
+                Route::get(
+                    '/models',
+                    [AiCatalogController::class, 'models']
+                );
+
+                Route::get(
+                    '/usage',
+                    [AiCatalogController::class, 'usage']
+                );
+            });
 
         });
 

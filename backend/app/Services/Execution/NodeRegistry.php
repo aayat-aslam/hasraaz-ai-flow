@@ -9,6 +9,8 @@ use App\Services\Execution\Nodes\TransformRunner;
 use App\Services\Execution\Nodes\OutputRunner;
 use App\Services\Workflow\NodeName;
 use Illuminate\Validation\ValidationException;
+use App\Contracts\Execution\ContextualNodeRunnerInterface;
+use App\Services\AI\AiNodeConfiguration;
 
 class NodeRegistry
 {
@@ -39,7 +41,7 @@ class NodeRegistry
 
     public function register(
         string $type,
-        NodeRunnerInterface $runner
+        NodeRunnerInterface|ContextualNodeRunnerInterface $runner
     ): void {
         $this->runners[$type] = $runner;
     }
@@ -60,7 +62,7 @@ class NodeRegistry
 
     public function resolve(
         string $type
-    ): NodeRunnerInterface {
+    ): NodeRunnerInterface|ContextualNodeRunnerInterface {
         if (!$this->supports($type)) {
             throw new \LogicException(
                 "Unsupported node type: {$type}"
@@ -71,7 +73,8 @@ class NodeRegistry
     }
 
     public function validateExecutable(
-        array $definition
+        array $definition,
+        string $organizationId
     ): void {
         foreach ($definition['nodes'] as $node) {
             $type = $node['type'];
@@ -108,15 +111,33 @@ class NodeRegistry
                     'Enter a field path such as customer.name, or $ for the whole input.'
                 );
             }
+
+            if ($type === 'ai') {
+                try {
+                    AiNodeConfiguration::resolveResources(
+                        $node['data'],
+                        $organizationId
+                    );
+                } catch (ValidationException $exception) {
+                    $this->fail(
+                        $node,
+                        $exception->validator->errors()->first(),
+                        $exception->validator->errors()->keys()[0]
+                    );
+                }
+            }
         }
     }
 
-    private function fail(array $node, string $message): never
-    {
+    private function fail(
+        array $node,
+        string $message,
+        string $field = 'nodes'
+    ): never {
         $name = NodeName::for($node);
 
         throw ValidationException::withMessages([
-            'nodes' => ["\"{$name}\": {$message}"],
+            $field => ["\"{$name}\": {$message}"],
         ]);
     }
 }

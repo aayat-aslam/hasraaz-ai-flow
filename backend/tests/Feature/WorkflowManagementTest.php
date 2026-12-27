@@ -598,7 +598,7 @@ class WorkflowManagementTest extends TestCase
             'http not https' => [$with('http'), $line, '"Http": The url field must be a valid URL.', ['method' => 'GET', 'url' => 'http://example.com']],
             'transform' => [$with('transform'), $line, '"Transform": The expression field is required.'],
             'transform path' => [$with('transform'), $line, '"Transform": Enter a field path such as customer.name, or $ for the whole input.', ['expression' => 'upper(name)']],
-            'ai not runnable' => [$with('ai'), $line, '"Ai": AI nodes can\'t run yet.', $ai],
+            'ai credential' => [$with('ai'), $line, '"Ai": Choose an AI credential.', $ai],
             'http not runnable' => [$with('http'), $line, '"Http": HTTP nodes can\'t run yet.', ['method' => 'GET', 'url' => 'https://example.com']],
         ];
     }

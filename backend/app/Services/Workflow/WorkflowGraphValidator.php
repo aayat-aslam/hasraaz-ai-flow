@@ -4,6 +4,7 @@ namespace App\Services\Workflow;
 
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use App\Services\AI\AiNodeConfiguration;
 
 class WorkflowGraphValidator
 {
@@ -33,6 +34,30 @@ class WorkflowGraphValidator
             'edges.*.targetHandle' => ['nullable', 'string', 'max:100'],
             'settings' => ['present', 'array'],
         ])->validate();
+
+        foreach ($definition['nodes'] as $node) {
+            if ($node['type'] !== 'ai') {
+                continue;
+            }
+
+            Validator::make([
+                'data' => $node['data'],
+            ], [
+                'data' => [
+                    'present',
+                    'array:label,provider,model,prompt,credential_id,response_format,max_output_tokens,schema_fields',
+                ],
+                'data.label' => 'nullable|string|max:120',
+                'data.provider' => 'nullable|string|max:30',
+                'data.model' => 'nullable|string|max:150',
+                'data.prompt' => 'nullable|string|max:16000',
+                'data.credential_id' => 'nullable|uuid',
+                'data.response_format' => 'nullable|in:text,json',
+                'data.max_output_tokens' => 'nullable|integer|min:1|max:'
+                    . config('ai.max_output_tokens'),
+                'data.schema_fields' => 'nullable|string|max:4000',
+            ])->validate();
+        }
 
         if (strlen(json_encode($definition)) > 524288) {
             $this->fail('definition', 'Workflow is too large.');
@@ -252,6 +277,20 @@ class WorkflowGraphValidator
                         $node,
                         'edges',
                         'Both condition branches must be connected.'
+                    );
+                }
+            }
+
+            if ($node['type'] === 'ai') {
+                try {
+                    AiNodeConfiguration::parse($node['data']);
+                } catch (ValidationException $exception) {
+                    $errors = $exception->validator->errors();
+
+                    $this->failNode(
+                        $node,
+                        $errors->keys()[0],
+                        $errors->first()
                     );
                 }
             }

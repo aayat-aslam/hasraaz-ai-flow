@@ -15,7 +15,22 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(
-            \App\Services\Execution\NodeRegistry::class
+            \App\Services\Execution\NodeRegistry::class,
+
+            function ($app) {
+                $registry = new
+                \App\Services\Execution\NodeRegistry();
+
+                $registry->register(
+                    'ai',
+
+                    $app->make(
+                        \App\Services\Execution\Nodes\AiNodeRunner::class
+                    )
+                );
+
+                return $registry;
+            }
         );
     }
 
