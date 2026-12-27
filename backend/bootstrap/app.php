@@ -20,6 +20,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => CheckPermission::class,
         ]);
 
+        // Workflow input must reach the workflow exactly as it was sent.
+        $keepsInput = fn (Request $request) => $request->is(
+            'api/v1/workflows/*/executions'
+        );
+
+        $middleware->trimStrings(except: [$keepsInput]);
+        $middleware->convertEmptyStringsToNull(except: [$keepsInput]);
+
         // API guests get a 401 instead of a redirect to a login page.
         $middleware->redirectGuestsTo(
             fn (Request $request) => $request->is('api/*')

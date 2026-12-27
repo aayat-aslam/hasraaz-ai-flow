@@ -104,4 +104,15 @@ class WorkflowPolicy
     ): bool {
         return $this->view($user, $workflow);
     }
+
+    public function execute(
+        User $user,
+        Workflow $workflow
+    ): bool {
+        return $this->allowed(
+            $user,
+            'workflows.execute',
+            $workflow
+        );
+    }
 }

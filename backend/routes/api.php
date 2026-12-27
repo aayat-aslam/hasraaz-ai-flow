@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\WorkflowController;
+use App\Http\Controllers\Api\V1\WorkflowExecutionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -116,6 +117,31 @@ Route::prefix('v1')->group(function () {
                 'workflows/{workflow}/versions',
                 [WorkflowController::class, 'versions']
             )->name('workflows.versions');
+
+            Route::post(
+                '/workflows/{workflow}/executions',
+                [WorkflowExecutionController::class, 'start']
+            )->middleware('throttle:30,1');
+
+            Route::get(
+                '/executions',
+                [WorkflowExecutionController::class, 'index']
+            );
+
+            Route::get(
+                '/executions/{execution}',
+                [WorkflowExecutionController::class, 'show']
+            );
+
+            Route::get(
+                '/executions/{execution}/nodes/{node}',
+                [WorkflowExecutionController::class, 'node']
+            );
+
+            Route::post(
+                '/executions/{execution}/cancel',
+                [WorkflowExecutionController::class, 'cancel']
+            );
 
         });
 

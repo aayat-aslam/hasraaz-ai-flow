@@ -3,7 +3,6 @@
 namespace App\Services\Workflow;
 
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class WorkflowGraphValidator
@@ -267,11 +266,7 @@ class WorkflowGraphValidator
         string $field,
         string $message
     ): never {
-        $label = $node['data']['label'] ?? null;
-
-        $name = is_string($label) && trim($label) !== ''
-            ? Str::limit(trim($label), 60)
-            : ucfirst($node['type']);
+        $name = NodeName::for($node);
 
         $this->fail($field, "\"{$name}\": {$message}");
     }
