@@ -526,7 +526,8 @@ function Editor({ workflow }: Props) {
                         fitView
                         fitViewOptions={{ maxZoom: 1 }}
                         snapToGrid
-                        snapGrid={[16, 16]}
+                        // Fine enough to line up any two connection points.
+                        snapGrid={[1, 1]}
                     >
 
                         {selectedNode && !readOnly && !dragging && (
