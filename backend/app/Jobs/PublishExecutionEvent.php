@@ -17,15 +17,16 @@ class PublishExecutionEvent implements ShouldBeUniqueUntilProcessing, ShouldQueu
 
     public int $tries = 1;
 
-    // Longer than the 30 seconds the broadcaster waits for an answer.
-    public int $timeout = 45;
+    // Longer than the broadcaster waits for an answer (client_options in
+    // config/broadcasting.php).
+    public int $timeout = 20;
 
     public int $uniqueFor = 60;
 
     public function __construct(
         public string $executionId
     ) {
-        $this->onQueue('workflow');
+        $this->onQueue('monitoring');
     }
 
     public function uniqueId(): string

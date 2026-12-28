@@ -42,7 +42,10 @@ return [
                 'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
             ],
             'client_options' => [
-                // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                // Together with saving the result, this has to fit in the
+                // PublishExecutionEvent timeout.
+                'connect_timeout' => 5,
+                'timeout' => 10,
             ],
         ],
 
@@ -60,7 +63,10 @@ return [
                 'useTLS' => env('PUSHER_SCHEME', 'https') === 'https',
             ],
             'client_options' => [
-                // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                // Together with saving the result, this has to fit in the
+                // PublishExecutionEvent timeout.
+                'connect_timeout' => 5,
+                'timeout' => 10,
             ],
         ],
 

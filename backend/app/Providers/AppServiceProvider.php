@@ -10,9 +10,12 @@ use App\Services\Connectors\ConnectorNodeRunner;
 use App\Services\Connectors\ConnectorRegistry;
 use App\Services\Execution\NodeRegistry;
 use App\Services\Execution\Nodes\AiNodeRunner;
+use App\Services\Monitoring\OperationalIncidents;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -100,5 +103,22 @@ class AppServiceProvider extends ServiceProvider
                 ),
             ];
         });
+
+        // If this can't be saved either, the job must still end as failed.
+        Queue::failing(fn (JobFailed $event) => rescue(function () use ($event) {
+            $queue = $event->job->getQueue() ?? 'default';
+
+            // The message of an exception can contain a secret.
+            app(OperationalIncidents::class)->record(
+                'queue_failed',
+                sprintf(
+                    '%s failed on the queue "%s" (%s).',
+                    class_basename($event->job->resolveName()),
+                    $queue,
+                    class_basename($event->exception)
+                ),
+                source: $queue
+            );
+        }));
     }
 }

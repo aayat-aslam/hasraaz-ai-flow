@@ -8,8 +8,8 @@ use Illuminate\Support\Str;
 
 /**
  * Counts repeats of the same problem on one row. What makes it the same is
- * its type, organization and workflow. Leave the organization out for a
- * problem of the platform, which customers never see.
+ * its type, organization, workflow and source, such as a queue. Leave the
+ * organization out for a problem of the platform, which customers never see.
  */
 class OperationalIncidents
 {
@@ -20,10 +20,11 @@ class OperationalIncidents
         ?string $workflowId = null,
         ?string $executionId = null,
         string $severity = 'error',
-        ?DateTimeInterface $at = null
+        ?DateTimeInterface $at = null,
+        ?string $source = null
     ): void {
         $at ??= now();
-        $fingerprint = $this->fingerprint($type, $organizationId, $workflowId);
+        $fingerprint = $this->fingerprint($type, $organizationId, $workflowId, $source);
 
         $latest = [
             'last_execution_id' => $executionId,
@@ -83,8 +84,10 @@ class OperationalIncidents
     private function fingerprint(
         string $type,
         ?string $organizationId,
-        ?string $workflowId
+        ?string $workflowId,
+        ?string $source = null
     ): string {
-        return hash('sha256', "{$organizationId}|{$type}|{$workflowId}");
+        return hash('sha256', "{$organizationId}|{$type}|{$workflowId}".
+            ($source === null ? '' : "|{$source}"));
     }
 }

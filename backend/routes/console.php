@@ -4,8 +4,10 @@ use App\Models\AiCall;
 use App\Models\ConnectorCall;
 use App\Models\HttpNodeCall;
 use App\Models\OAuthAttempt;
+use App\Services\Monitoring\OperationalMetrics;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
@@ -20,6 +22,22 @@ Schedule::command('monitoring:dispatch-events')
 Schedule::command('workflow:dispatch-scheduled')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+// The numbers behind the graphs in Horizon.
+Schedule::command('horizon:snapshot')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(5);
+
+// Lets monitoring:health notice when the scheduler stops.
+Schedule::call(function () {
+    Cache::put(
+        OperationalMetrics::HEARTBEAT,
+        now()->timestamp,
+        180
+    );
+})
+    ->name('monitoring:scheduler-heartbeat')
+    ->everyMinute();
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
