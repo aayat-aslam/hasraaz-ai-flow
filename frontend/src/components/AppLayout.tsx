@@ -9,6 +9,11 @@ const links: { to: string; label: string; permission?: string }[] = [
     { to: "/dashboard", label: "Dashboard" },
     { to: "/workflows", label: "Workflows" },
     {
+        to: "/monitoring",
+        label: "Monitoring",
+        permission: "workflows.view",
+    },
+    {
         to: "/integrations",
         label: "Integrations",
         permission: "integrations.view",

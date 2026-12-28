@@ -42,6 +42,11 @@
   --edge-false: #b3322c;
   --logo-text: black;
 
+  /* Told apart by brightness too, for people who can't see the hues. */
+  --chart-succeeded: #4aa528;
+  --chart-failed: #a82a24;
+  --chart-other: #94a3b8;
+
   /* The light that falls on glass, and how much of it shows. */
   --glass-base: white;
   --glass-top: 86%;
@@ -63,6 +68,9 @@
   --edge-true: #69dc42;
   --edge-false: #f0837d;
   --logo-text: white;
+
+  --chart-succeeded: #55b832;
+  --chart-failed: #d9443d;
 
   --glass-base: #111a2e;
   --glass-top: 82%;
