@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
-use App\Models\Role;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class OrganizationTest extends TestCase
 {
@@ -18,15 +19,15 @@ class OrganizationTest extends TestCase
         parent::setUp();
 
         $this->seed(
-            \Database\Seeders\RolePermissionSeeder::class
+            RolePermissionSeeder::class
         );
     }
 
     private function createOrganizationFor(User $user): Organization
     {
         $organization = Organization::create([
-            'name' => 'Company ' . $user->id,
-            'slug' => 'company-' . $user->id,
+            'name' => 'Company '.$user->id,
+            'slug' => 'company-'.$user->id,
             'owner_id' => $user->id,
             'status' => 'active',
         ]);
@@ -51,7 +52,7 @@ class OrganizationTest extends TestCase
         $token = $this->tokenFor($user);
 
         $response = $this
-            ->withHeader('Authorization', 'Bearer ' . $token)
+            ->withHeader('Authorization', 'Bearer '.$token)
             ->withHeader('X-Organization-Id', $organization->id)
             ->getJson('/api/v1/organization');
 
@@ -68,7 +69,7 @@ class OrganizationTest extends TestCase
         $token = $this->tokenFor($userA);
 
         $response = $this
-            ->withHeader('Authorization', 'Bearer ' . $token)
+            ->withHeader('Authorization', 'Bearer '.$token)
             ->withHeader('X-Organization-Id', $organizationB->id)
             ->getJson('/api/v1/organization');
 
@@ -84,7 +85,7 @@ class OrganizationTest extends TestCase
         $token = $this->tokenFor($user);
 
         $response = $this
-            ->withHeader('Authorization', 'Bearer ' . $token)
+            ->withHeader('Authorization', 'Bearer '.$token)
             ->withHeader('X-Organization-Id', $organization->id)
             ->getJson('/api/v1/organization/members');
 

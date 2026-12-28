@@ -44,7 +44,7 @@ class ProviderHttp
             );
         }
 
-        if (!$response->successful()) {
+        if (! $response->successful()) {
             $status = $response->status();
 
             $outcome = in_array(
@@ -62,7 +62,7 @@ class ProviderHttp
 
         $data = $response->json();
 
-        if (!is_array($data)) {
+        if (! is_array($data)) {
             throw new ProviderRequestException(
                 'unknown',
                 'invalid_provider_response'

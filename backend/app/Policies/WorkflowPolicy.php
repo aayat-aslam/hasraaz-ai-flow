@@ -18,8 +18,8 @@ class WorkflowPolicy
         $membership = $attributes->get('organization_membership');
 
         if (
-            !$organization ||
-            !$membership ||
+            ! $organization ||
+            ! $membership ||
             $membership->user_id !== $user->id
         ) {
             return false;

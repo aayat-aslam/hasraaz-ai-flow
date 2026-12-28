@@ -70,7 +70,7 @@ class AutomationNodeRunner implements NodeRunnerInterface
 
                     return new NodeResult(
                         $input,
-                        'case-' . $case['id']
+                        'case-'.$case['id']
                     );
                 }
             }
@@ -97,7 +97,7 @@ class AutomationNodeRunner implements NodeRunnerInterface
                 $data['item_field'] ?? '$'
             );
 
-            if (!$exists) {
+            if (! $exists) {
                 throw new NodeFailedException(
                     'Loop item field is missing.'
                 );
@@ -117,8 +117,7 @@ class AutomationNodeRunner implements NodeRunnerInterface
 
         return array_values(array_filter(
             $items,
-            static fn (mixed $item) =>
-            Predicate::evaluate($item, $data)
+            static fn (mixed $item) => Predicate::evaluate($item, $data)
         ));
     }
 
@@ -132,9 +131,9 @@ class AutomationNodeRunner implements NodeRunnerInterface
         );
 
         if (
-            !$exists
-            || !is_array($collection)
-            || !array_is_list($collection)
+            ! $exists
+            || ! is_array($collection)
+            || ! array_is_list($collection)
         ) {
             throw new NodeFailedException(
                 'Node requires a JSON array.'

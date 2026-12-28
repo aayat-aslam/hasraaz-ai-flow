@@ -19,8 +19,7 @@ class TriggerManager
         private readonly ExecutionEngine $engine,
         private readonly CronSchedule $cron,
         private readonly WebhookSignature $signature
-    ) {
-    }
+    ) {}
 
     public function configure(
         Workflow $workflow,
@@ -60,7 +59,7 @@ class TriggerManager
             $version = $locked->publishedVersion;
 
             abort_if(
-                $locked->status === 'archived' || !$version,
+                $locked->status === 'archived' || ! $version,
                 409,
                 'An active published workflow is required.'
             );
@@ -105,8 +104,7 @@ class TriggerManager
 
                 'secret' => $secret,
 
-                'cron_expression' =>
-                    $kind === 'schedule'
+                'cron_expression' => $kind === 'schedule'
                         ? $expression
                         : null,
 
@@ -242,9 +240,9 @@ class TriggerManager
             $key = Uuid::uuid5(
                 Uuid::NAMESPACE_URL,
                 'hasraaz:webhook:'
-                . $trigger->id
-                . ':'
-                . strtolower($eventId)
+                .$trigger->id
+                .':'
+                .strtolower($eventId)
             )->toString();
 
             $result = $this->engine->start(
@@ -260,7 +258,7 @@ class TriggerManager
                 'webhook'
             );
 
-            if (!$result['replayed']) {
+            if (! $result['replayed']) {
 
                 $trigger->update([
                     'last_run_at' => now(),
@@ -279,9 +277,9 @@ class TriggerManager
                 $this->lockPair($triggerId);
 
             if (
-                !$trigger->enabled
+                ! $trigger->enabled
                 || $trigger->kind !== 'schedule'
-                || !$trigger->next_run_at
+                || ! $trigger->next_run_at
                 || $trigger->next_run_at->isFuture()
             ) {
                 return false;
@@ -292,7 +290,7 @@ class TriggerManager
                 $trigger
             );
 
-            if (!$actor) {
+            if (! $actor) {
 
                 $trigger->update([
                     'enabled' => false,
@@ -310,9 +308,9 @@ class TriggerManager
             $key = Uuid::uuid5(
                 Uuid::NAMESPACE_URL,
                 'hasraaz:schedule:'
-                . $trigger->id
-                . ':'
-                . $scheduledAt
+                .$trigger->id
+                .':'
+                .$scheduledAt
             )->toString();
 
             try {
@@ -351,7 +349,7 @@ class TriggerManager
 
             } catch (HttpExceptionInterface $exception) {
 
-                if (!in_array(
+                if (! in_array(
                     $exception->getStatusCode(),
                     [403, 404, 409, 422],
                     true
@@ -421,7 +419,7 @@ class TriggerManager
         $version = $workflow->publishedVersion;
 
         if (
-            !$version
+            ! $version
             || NodeConfiguration::triggerMode(
                 $version->definition
             ) !== $trigger->kind
@@ -434,8 +432,8 @@ class TriggerManager
         );
 
         if (
-            !$actor
-            || !$actor->hasPermission(
+            ! $actor
+            || ! $actor->hasPermission(
                 'workflows.execute',
                 $workflow->organization_id
             )

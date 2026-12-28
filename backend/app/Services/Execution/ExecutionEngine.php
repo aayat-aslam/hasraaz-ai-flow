@@ -2,13 +2,16 @@
 
 namespace App\Services\Execution;
 
-use App\Models\User;
-use App\Models\Workflow;
-use App\Models\WorkflowExecution;
-use App\Models\NodeExecution;
+use App\Contracts\Execution\ContextualNodeRunnerInterface;
 use App\Exceptions\Execution\NodeFailedException;
 use App\Exceptions\Execution\RetryableNodeException;
 use App\Jobs\RunWorkflowNode;
+use App\Models\NodeExecution;
+use App\Models\User;
+use App\Models\Workflow;
+use App\Models\WorkflowExecution;
+use App\Services\Automation\Mapping;
+use App\Services\Automation\NodeConfiguration;
 use App\Services\Workflow\NodeName;
 use App\Services\Workflow\WorkflowGraphValidator;
 use Illuminate\Support\Facades\DB;
@@ -17,9 +20,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use JsonException;
 use Throwable;
-use App\Contracts\Execution\ContextualNodeRunnerInterface;
-use App\Services\Automation\Mapping;
-use App\Services\Automation\NodeConfiguration;
 
 class ExecutionEngine
 {
@@ -104,7 +104,7 @@ class ExecutionEngine
                 404
             );
 
-            if (!$locked->published_version_id) {
+            if (! $locked->published_version_id) {
                 throw ValidationException::withMessages([
                     'workflow' => [
                         'Publish the workflow before executing it.',
@@ -168,10 +168,9 @@ class ExecutionEngine
 
     private function validateInput(array $input): void
     {
-        $fail = fn (string $message) =>
-            throw ValidationException::withMessages([
-                'input' => [$message],
-            ]);
+        $fail = fn (string $message) => throw ValidationException::withMessages([
+            'input' => [$message],
+        ]);
 
         try {
             json_encode(
@@ -181,12 +180,12 @@ class ExecutionEngine
             );
         } catch (JsonException) {
             $fail(
-                'Input must be valid JSON, at most ' .
-                self::MAX_INPUT_DEPTH . ' levels deep.'
+                'Input must be valid JSON, at most '.
+                self::MAX_INPUT_DEPTH.' levels deep.'
             );
         }
 
-        if (!$this->withinPayloadLimit($input)) {
+        if (! $this->withinPayloadLimit($input)) {
             $fail('Input exceeds 64 KiB.');
         }
 
@@ -202,7 +201,7 @@ class ExecutionEngine
             return str_contains($value, "\0");
         }
 
-        if (!is_array($value)) {
+        if (! is_array($value)) {
             return false;
         }
 
@@ -220,11 +219,11 @@ class ExecutionEngine
 
     private function canonicalize(mixed $value): mixed
     {
-        if (!is_array($value)) {
+        if (! is_array($value)) {
             return $value;
         }
 
-        if (!array_is_list($value)) {
+        if (! array_is_list($value)) {
             ksort($value, SORT_STRING);
         }
 
@@ -239,13 +238,12 @@ class ExecutionEngine
         mixed $value
     ): bool {
         return strlen(
-                json_encode(
-                    $value,
-                    JSON_THROW_ON_ERROR
-                )
-            ) <= self::MAX_PAYLOAD_BYTES;
+            json_encode(
+                $value,
+                JSON_THROW_ON_ERROR
+            )
+        ) <= self::MAX_PAYLOAD_BYTES;
     }
-
 
     private function advanceLocked(
         WorkflowExecution $execution
@@ -294,7 +292,7 @@ class ExecutionEngine
                     continue;
                 }
 
-                if (!$this->resolver->dependenciesSettled(
+                if (! $this->resolver->dependenciesSettled(
                     $incoming,
                     $nodes
                 )) {
@@ -343,22 +341,20 @@ class ExecutionEngine
         DB::afterCommit(fn () => $this->dispatchNodes($ready));
 
         $completed = $nodes->every(
-            fn (NodeExecution $node) =>
-            in_array(
+            fn (NodeExecution $node) => in_array(
                 $node->status,
                 ['succeeded', 'skipped'],
                 true
             )
         );
 
-        if (!$completed) {
+        if (! $completed) {
             return;
         }
 
         $outputNodes = $nodes
             ->filter(
-                fn (NodeExecution $node) =>
-                    $node->node_type === 'output' &&
+                fn (NodeExecution $node) => $node->node_type === 'output' &&
                     $node->status === 'succeeded'
             )
             ->pluck('node_key')
@@ -375,7 +371,6 @@ class ExecutionEngine
             'finished_at' => now(),
         ]);
     }
-
 
     /**
      * Queue nodes straight away. If this fails, the scheduled
@@ -398,7 +393,7 @@ class ExecutionEngine
             ->whereKey($nodeId)
             ->value('execution_id');
 
-        if (!$executionId) {
+        if (! $executionId) {
             return null;
         }
 
@@ -443,7 +438,7 @@ class ExecutionEngine
                 return null;
             }
 
-            if (!in_array(
+            if (! in_array(
                 $node->status,
                 ['ready', 'retry_wait'],
                 true
@@ -481,7 +476,7 @@ class ExecutionEngine
                 forceMap: $node->node_type === 'merge'
             );
 
-            if (!$this->withinPayloadLimit($input)) {
+            if (! $this->withinPayloadLimit($input)) {
                 $this->retryOrFailLocked(
                     $execution,
                     $node,
@@ -516,8 +511,7 @@ class ExecutionEngine
             $execution->update([
                 'status' => 'running',
 
-                'started_at' =>
-                    $execution->started_at ?? now(),
+                'started_at' => $execution->started_at ?? now(),
             ]);
 
             return [
@@ -535,7 +529,7 @@ class ExecutionEngine
     {
         $claim = $this->claim($nodeId);
 
-        if (!$claim) {
+        if (! $claim) {
             return;
         }
 
@@ -550,7 +544,7 @@ class ExecutionEngine
             );
 
             // Mapping can copy a large field more than once.
-            if (!$this->withinPayloadLimit($input)) {
+            if (! $this->withinPayloadLimit($input)) {
                 throw new NodeFailedException(
                     'Mapped node input exceeds 64 KiB.'
                 );
@@ -582,7 +576,7 @@ class ExecutionEngine
                 $result->branch
             );
 
-            if (!$this->withinPayloadLimit($result->value)) {
+            if (! $this->withinPayloadLimit($result->value)) {
                 throw new NodeFailedException(
                     'Node output exceeds 64 KiB.'
                 );
@@ -666,7 +660,7 @@ class ExecutionEngine
                 ->whereKey($claim['node_id'])
                 ->firstOrFail();
 
-            if (!$this->ownsLease($node, $claim['token'])) {
+            if (! $this->ownsLease($node, $claim['token'])) {
                 return;
             }
 
@@ -692,7 +686,6 @@ class ExecutionEngine
 
         }, 3);
     }
-
 
     private function completeFailure(
         array $claim,
@@ -721,11 +714,11 @@ class ExecutionEngine
                 ->whereKey($claim['node_id'])
                 ->firstOrFail();
 
-            if (!$this->ownsLease($node, $claim['token'])) {
+            if (! $this->ownsLease($node, $claim['token'])) {
                 return;
             }
 
-            if (!$countsAsAttempt) {
+            if (! $countsAsAttempt) {
                 $node->attempts = max(0, $node->attempts - 1);
             }
 
@@ -813,13 +806,11 @@ class ExecutionEngine
             ->where('status', 'running')
             ->get()
             ->reject(
-                fn (NodeExecution $node) =>
-                    $this->registry->safeToRepeat($node->node_type)
+                fn (NodeExecution $node) => $this->registry->safeToRepeat($node->node_type)
             )
             ->each(
                 fn (NodeExecution $node) => $node->update([
-                    'error_message' =>
-                        'Stopped while running. Its action may already have happened.',
+                    'error_message' => 'Stopped while running. Its action may already have happened.',
                 ])
             );
 
@@ -872,4 +863,3 @@ class ExecutionEngine
         }, 3);
     }
 }
-

@@ -26,8 +26,7 @@ class OpenAIProvider implements AIProviderInterface
 
             'input' => $request->input,
 
-            'max_output_tokens' =>
-                $request->maxOutputTokens,
+            'max_output_tokens' => $request->maxOutputTokens,
 
             'store' => false,
         ];
@@ -50,7 +49,7 @@ class OpenAIProvider implements AIProviderInterface
             'https://api.openai.com/v1/responses',
 
             [
-                'Authorization' => 'Bearer ' . $apiKey,
+                'Authorization' => 'Bearer '.$apiKey,
             ],
 
             $body
@@ -81,22 +80,17 @@ class OpenAIProvider implements AIProviderInterface
         return new AiResponse(
             text: $text,
 
-            complete:
-            ($data['status'] ?? null) === 'completed'
-            && !$refused
+            complete: ($data['status'] ?? null) === 'completed'
+            && ! $refused
             && trim($text) !== '',
 
-            inputTokens:
-            $usage['input_tokens'] ?? null,
+            inputTokens: $usage['input_tokens'] ?? null,
 
-            outputTokens:
-            $usage['output_tokens'] ?? null,
+            outputTokens: $usage['output_tokens'] ?? null,
 
-            responseId:
-            $data['id'] ?? null,
+            responseId: $data['id'] ?? null,
 
-            cachedInputTokens:
-            $usage['input_tokens_details']['cached_tokens']
+            cachedInputTokens: $usage['input_tokens_details']['cached_tokens']
             ?? null,
 
             incompleteReason: match (true) {

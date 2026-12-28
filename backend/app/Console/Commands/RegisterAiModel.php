@@ -45,7 +45,7 @@ class RegisterAiModel extends Command
             ],
             'name' => 'required|string|max:150',
             'max_output' => 'required|integer|min:1|max:'
-                . config('ai.max_output_tokens'),
+                .config('ai.max_output_tokens'),
             'input_price' => 'nullable|integer|min:0|max:1000000000',
             'output_price' => 'nullable|integer|min:0|max:1000000000',
         ])->validate();
@@ -56,19 +56,15 @@ class RegisterAiModel extends Command
         ], [
             'name' => $data['name'],
 
-            'supports_structured_output' =>
-                (bool) $this->option('structured'),
+            'supports_structured_output' => (bool) $this->option('structured'),
 
-            'max_output_tokens' =>
-                $data['max_output'],
+            'max_output_tokens' => $data['max_output'],
 
-            'input_price_micros_per_million' =>
-                $data['input_price'] ?? null,
+            'input_price_micros_per_million' => $data['input_price'] ?? null,
 
-            'output_price_micros_per_million' =>
-                $data['output_price'] ?? null,
+            'output_price_micros_per_million' => $data['output_price'] ?? null,
 
-            'enabled' => !$this->option('disable'),
+            'enabled' => ! $this->option('disable'),
         ]);
 
         $this->info('AI model catalog updated.');

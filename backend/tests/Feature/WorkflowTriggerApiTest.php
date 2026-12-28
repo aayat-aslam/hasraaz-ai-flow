@@ -23,6 +23,7 @@ class WorkflowTriggerApiTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private Organization $organization;
 
     protected function setUp(): void
@@ -72,7 +73,7 @@ class WorkflowTriggerApiTest extends TestCase
         $this->postJson($path, ['a' => 1])->assertUnauthorized();
         $this->post($path, ['a' => 1])->assertStatus(415);
         $this->send($path, $secret, 'not json')->assertUnprocessable();
-        $this->send('/api/v1/webhooks/workflows/' . Str::uuid(), $secret)
+        $this->send('/api/v1/webhooks/workflows/'.Str::uuid(), $secret)
             ->assertNotFound();
         $this->send('/api/v1/webhooks/workflows/1', $secret)->assertNotFound();
 
@@ -81,7 +82,7 @@ class WorkflowTriggerApiTest extends TestCase
 
     public function test_webhooks_are_rate_limited(): void
     {
-        $path = '/api/v1/webhooks/workflows/' . Str::uuid();
+        $path = '/api/v1/webhooks/workflows/'.Str::uuid();
 
         for ($i = 0; $i < 60; $i++) {
             $this->postJson($path)->assertNotFound();

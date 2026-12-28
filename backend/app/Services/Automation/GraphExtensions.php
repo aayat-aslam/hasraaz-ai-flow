@@ -70,7 +70,7 @@ class GraphExtensions
                 ) as $case
             ) {
                 $requiredHandles[] =
-                    'case-' . $case['id'];
+                    'case-'.$case['id'];
             }
 
             $usedHandles = [];
@@ -83,7 +83,7 @@ class GraphExtensions
 
                 $handle = $edge['sourceHandle'] ?? null;
 
-                if (!in_array(
+                if (! in_array(
                     $handle,
                     $requiredHandles,
                     true
@@ -99,7 +99,7 @@ class GraphExtensions
 
             foreach ($requiredHandles as $handle) {
 
-                if (!in_array(
+                if (! in_array(
                     $handle,
                     $usedHandles,
                     true

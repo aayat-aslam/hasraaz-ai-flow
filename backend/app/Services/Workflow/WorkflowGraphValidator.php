@@ -2,12 +2,12 @@
 
 namespace App\Services\Workflow;
 
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 use App\Services\AI\AiNodeConfiguration;
 use App\Services\Automation\GraphExtensions;
 use App\Services\Automation\Predicate;
 use App\Services\Automation\Triggers\CronSchedule;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class WorkflowGraphValidator
 {
@@ -18,7 +18,7 @@ class WorkflowGraphValidator
         Validator::make($definition, [
             'nodes' => ['present', 'array', 'list', 'max:200'],
             'nodes.*.id' => ['required', 'string', 'max:100', 'distinct:strict'],
-            'nodes.*.type' => ['required', 'in:' . implode(',', self::NODE_TYPES)],
+            'nodes.*.type' => ['required', 'in:'.implode(',', self::NODE_TYPES)],
             'nodes.*.position.x' => ['required', 'numeric'],
             'nodes.*.position.y' => ['required', 'numeric'],
             'nodes.*.data' => ['present', 'array'],
@@ -50,7 +50,7 @@ class WorkflowGraphValidator
                 'data.credential_id' => 'nullable|uuid',
                 'data.response_format' => 'nullable|in:text,json',
                 'data.max_output_tokens' => 'nullable|integer|min:1|max:'
-                    . config('ai.max_output_tokens'),
+                    .config('ai.max_output_tokens'),
                 'data.schema_fields' => 'nullable|string|max:4000',
                 'data.input_mapping' => 'nullable|string|max:4096',
                 'data.output_mapping' => 'nullable|string|max:4096',
@@ -70,7 +70,7 @@ class WorkflowGraphValidator
             $source = $nodes->get($edge['source']);
             $target = $nodes->get($edge['target']);
 
-            if (!$source || !$target) {
+            if (! $source || ! $target) {
                 $this->fail('edges', 'Connection contains an unknown node.');
             }
 
@@ -82,7 +82,7 @@ class WorkflowGraphValidator
                 $this->fail('edges', 'Invalid trigger or output connection.');
             }
 
-            if (!GraphExtensions::validSourceHandle(
+            if (! GraphExtensions::validSourceHandle(
                 $source['type'],
                 $edge['sourceHandle'] ?? null
             )) {
@@ -93,7 +93,7 @@ class WorkflowGraphValidator
                 );
             }
 
-            if (!in_array($edge['targetHandle'] ?? null, [null, 'in'], true)) {
+            if (! in_array($edge['targetHandle'] ?? null, [null, 'in'], true)) {
                 $this->fail('edges', 'Invalid input port.');
             }
 
@@ -134,7 +134,7 @@ class WorkflowGraphValidator
 
         $visited = 0;
 
-        while (!empty($queue)) {
+        while (! empty($queue)) {
             $current = array_shift($queue);
 
             $visited++;
@@ -153,7 +153,8 @@ class WorkflowGraphValidator
         }
     }
 
-    public function validateForPublishing(array $definition): void {
+    public function validateForPublishing(array $definition): void
+    {
         $this->validateStructure($definition);
 
         $nodes = collect($definition['nodes']);
@@ -164,7 +165,7 @@ class WorkflowGraphValidator
             $this->fail('nodes', 'Exactly one trigger is required.');
         }
 
-        if (!$nodes->contains('type', 'output')) {
+        if (! $nodes->contains('type', 'output')) {
             $this->fail('nodes', 'At least one output is required.');
         }
 
@@ -173,7 +174,7 @@ class WorkflowGraphValidator
         $visited = [];
         $queue = [$triggers[0]['id']];
 
-        while (!empty($queue)) {
+        while (! empty($queue)) {
             $current = array_shift($queue);
 
             if (isset($visited[$current])) {
@@ -189,7 +190,7 @@ class WorkflowGraphValidator
 
         if (count($visited) !== $nodes->count()) {
             $unreachable = $nodes->first(
-                fn ($node) => !isset($visited[$node['id']])
+                fn ($node) => ! isset($visited[$node['id']])
             );
 
             $this->failNode(
@@ -225,7 +226,7 @@ class WorkflowGraphValidator
                 // GraphExtensions checks the rules of rules_json.
                 'condition' => ($node['data']['rules_json'] ?? '') !== '' ? [] : [
                     'field' => 'required|string|max:200',
-                    'operator' => 'required|in:' . implode(',', Predicate::OPERATORS),
+                    'operator' => 'required|in:'.implode(',', Predicate::OPERATORS),
                     'value' => 'nullable|string|max:2000',
                 ],
 
@@ -259,7 +260,7 @@ class WorkflowGraphValidator
             ) {
                 try {
                     // The same check as when the schedule is enabled.
-                    (new CronSchedule())->next($node['data']['cron'], now());
+                    (new CronSchedule)->next($node['data']['cron'], now());
                 } catch (ValidationException $exception) {
                     $this->failNode(
                         $node,
@@ -274,8 +275,8 @@ class WorkflowGraphValidator
                     ->pluck('sourceHandle');
 
                 if (
-                    !$handles->contains('true') ||
-                    !$handles->contains('false')
+                    ! $handles->contains('true') ||
+                    ! $handles->contains('false')
                 ) {
                     $this->failNode(
                         $node,

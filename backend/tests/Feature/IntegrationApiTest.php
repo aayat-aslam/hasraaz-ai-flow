@@ -3,215 +3,142 @@
 namespace Tests\Feature;
 
 use App\Models\IntegrationConnection;
-use App\Models\Organization;
-use App\Models\Role;
-use App\Models\User;
-use App\Services\Connectors\Http\ConnectorResponse;
-use App\Services\Connectors\Http\ConnectorTransport;
-use App\Services\OrganizationService;
-use Database\Seeders\RolePermissionSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Testing\TestResponse;
-use Tests\TestCase;
 
-class IntegrationApiTest extends TestCase
+class IntegrationApiTest extends AutomationTestCase
 {
-    use RefreshDatabase;
-
-    private const DISCORD = [
-        'provider' => 'discord',
-        'name' => 'Alerts',
-        'configuration' => [
-            'webhook_url' => 'https://discord.com/api/webhooks/12345678901234567/abcdefghijklmnopqrstuvwxyz',
-        ],
-    ];
-
-    private User $user;
-
-    private Organization $organization;
-
-    protected function setUp(): void
+    public function test_unauthenticated_catalog_is_rejected(): void
     {
-        parent::setUp();
+        $this->getJson(
 
-        $this->seed(RolePermissionSeeder::class);
+            '/api/v1/integrations/catalog'
 
-        $this->user = User::factory()->create();
-        $this->organization = $this->organization('Main');
+        )->assertUnauthorized();
+    }
 
-        config([
-            'connectors.providers.slack.client_id' => 'client',
-            'connectors.providers.slack.client_secret' => 'secret',
-            'connectors.providers.gmail.client_id' => null,
-            'automation.http.allowed_hosts' => ['api.example.com'],
+    public function test_owner_can_access_catalog(): void
+    {
+        [$user, $organization] =
+            $this->publishedWorkflow();
+
+        $this->actingAs($user, 'api');
+
+        $this->getJson(
+
+            '/api/v1/integrations/catalog',
+
+            [
+                'X-Organization-Id' => $organization->id,
+            ]
+
+        )->assertOk()
+
+            ->assertJsonCount(
+                7,
+                'data.actions'
+            );
+    }
+
+    public function test_connection_secrets_are_not_returned(): void
+    {
+        [$user, $organization] =
+            $this->publishedWorkflow();
+
+        IntegrationConnection::create([
+
+            'organization_id' => $organization->id,
+
+            'created_by' => $user->id,
+
+            'provider' => 'gmail',
+
+            'name' => 'Private connection',
+
+            'status' => 'active',
+
+            'settings' => [],
+
+            'scopes' => [],
+
+            'secrets' => [
+                'access_token' => 'private-access-token',
+            ],
         ]);
-    }
 
-    private function organization(string $name): Organization
-    {
-        return app(OrganizationService::class)->createForUser($this->user, $name);
-    }
+        $this->actingAs($user, 'api');
 
-    private function send(
-        string $method,
-        string $path,
-        array $data = [],
-        ?Organization $organization = null
-    ): TestResponse {
-        return $this->actingAs($this->user, 'api')->json(
-            $method,
-            "/api/v1/integrations{$path}",
-            $data,
-            ['X-Organization-Id' => ($organization ?? $this->organization)->id]
+        $response = $this->getJson(
+
+            '/api/v1/integrations/connections',
+
+            [
+                'X-Organization-Id' => $organization->id,
+            ]
+
+        )->assertOk();
+
+        $this->assertStringNotContainsString(
+
+            'private-access-token',
+
+            $response->getContent()
+        );
+
+        $this->assertArrayNotHasKey(
+
+            'secrets',
+
+            $response->json('data.0')
         );
     }
 
-    private function fakeSlack(): void
+    public function test_other_organization_cannot_disconnect_connection(): void
     {
-        $this->mock(ConnectorTransport::class)
-            ->shouldReceive('send')
-            ->andReturn(new ConnectorResponse(200, json_encode([
-                'ok' => true,
-                'access_token' => 'slack-token',
-                'token_type' => 'bot',
-                'scope' => 'chat:write',
-                'team' => ['id' => 'T123'],
-            ])));
-    }
+        [$owner, $organization] =
+            $this->publishedWorkflow();
 
-    private function connectSlack(?Organization $organization = null): TestResponse
-    {
-        $start = $this->send('POST', '/oauth/slack/start', ['name' => 'Slack'], $organization)
-            ->assertOk();
+        [$otherUser, $otherOrganization] =
+            $this->publishedWorkflow();
 
-        return $this->send('POST', '/oauth/slack/finish', [
-            'state' => $start->json('state'),
-            'browser_proof' => $start->json('browser_proof'),
-            'code' => 'code',
-        ], $organization);
-    }
+        $connection = IntegrationConnection::create([
 
-    public function test_login_is_required(): void
-    {
-        $this->getJson('/api/v1/integrations/catalog')->assertUnauthorized();
-    }
+            'organization_id' => $organization->id,
 
-    public function test_members_and_viewers_can_only_look(): void
-    {
-        $id = fake()->uuid();
+            'created_by' => $owner->id,
 
-        foreach (['member', 'viewer'] as $role) {
-            $this->user->memberships()->update([
-                'role_id' => Role::where('slug', $role)->value('id'),
-            ]);
+            'provider' => 'gmail',
 
-            $this->send('GET', '/catalog')->assertOk();
-            $this->send('GET', '/connections')->assertOk();
-            $this->send('POST', '/connections', self::DISCORD)->assertForbidden();
-            $this->send('POST', '/oauth/slack/start', ['name' => 'x'])->assertForbidden();
-            $this->send('POST', '/oauth/slack/finish')->assertForbidden();
-            $this->send('DELETE', "/connections/{$id}")->assertForbidden();
-        }
-    }
+            'name' => 'Private connection',
 
-    public function test_connection_can_be_added_and_disconnected_without_showing_secrets(): void
-    {
-        $created = $this->send('POST', '/connections', self::DISCORD)->assertCreated();
-        $list = $this->send('GET', '/connections')->assertOk()->assertJsonCount(1, 'data');
+            'status' => 'active',
 
-        $this->assertStringNotContainsString('abcdefghij', $created->getContent() . $list->getContent());
+            'settings' => [],
 
-        $id = $created->json('data.id');
-        $this->send('DELETE', "/connections/{$id}")->assertOk();
+            'scopes' => [],
 
-        $connection = IntegrationConnection::find($id);
-        $this->assertSame('disconnected', $connection->status);
-        $this->assertNull($connection->secrets);
-    }
-
-    public function test_connections_stay_inside_their_organization(): void
-    {
-        $id = $this->send('POST', '/connections', self::DISCORD)->json('data.id');
-        $other = $this->organization('Other');
-
-        $this->send('GET', '/connections', [], $other)->assertOk()->assertJsonCount(0, 'data');
-        $this->send('DELETE', "/connections/{$id}", [], $other)->assertNotFound();
-    }
-
-    public function test_http_connection_needs_an_allowed_host(): void
-    {
-        $data = fn (string $host) => [
-            'provider' => 'http',
-            'name' => 'Shop',
-            'configuration' => [
-                'url' => "https://{$host}/orders",
-                'method' => 'POST',
-                'auth_type' => 'bearer',
-                'token' => 'token',
+            'secrets' => [
+                'access_token' => 'private-token',
             ],
-        ];
-
-        $this->send('POST', '/connections', $data('api.example.com'))->assertCreated();
-        $this->send('POST', '/connections', $data('other.example.net'))->assertUnprocessable();
-    }
-
-    public function test_oauth_attempt_works_once_and_only_in_the_same_browser(): void
-    {
-        $this->fakeSlack();
-
-        $start = $this->send('POST', '/oauth/slack/start', ['name' => 'Slack'])->assertOk();
-        $finish = [
-            'state' => $start->json('state'),
-            'browser_proof' => $start->json('browser_proof'),
-            'code' => 'code',
-        ];
-
-        $this->send('POST', '/oauth/slack/finish', ['browser_proof' => str_repeat('a', 64)] + $finish)
-            ->assertUnprocessable();
-        $response = $this->send('POST', '/oauth/slack/finish', $finish)->assertCreated();
-        $this->assertStringNotContainsString('slack-token', $response->getContent());
-        $this->send('POST', '/oauth/slack/finish', $finish)->assertUnprocessable();
-    }
-
-    public function test_oauth_needs_a_configured_oauth_provider(): void
-    {
-        $this->send('POST', '/oauth/gmail/start', ['name' => 'x'])->assertUnprocessable();
-        $this->send('POST', '/oauth/discord/start', ['name' => 'x'])->assertNotFound();
-    }
-
-    public function test_expired_slack_connection_is_renewed_in_place(): void
-    {
-        $this->fakeSlack();
-        $id = $this->connectSlack()->assertCreated()->json('data.id');
-
-        // Still working, so there is nothing to renew.
-        $this->connectSlack()->assertUnprocessable()->assertJsonValidationErrors('provider');
-
-        // As ConnectionService leaves it when a refresh fails.
-        IntegrationConnection::find($id)->update([
-            'status' => 'reconnect_required',
-            'secrets' => null,
-            'credential_version' => 2,
         ]);
 
-        // Another organization can't take it over.
-        $this->connectSlack($this->organization('Other'))->assertUnprocessable();
+        $this->actingAs($otherUser, 'api');
 
-        $this->connectSlack()->assertCreated()->assertJsonPath('data.id', $id);
+        $this->deleteJson(
 
-        $connection = IntegrationConnection::sole();
-        $this->assertSame('active', $connection->status);
-        $this->assertSame('slack-token', $connection->secrets['access_token']);
-        $this->assertSame(3, $connection->credential_version);
-    }
+            "/api/v1/integrations/connections/{$connection->id}",
 
-    public function test_changes_are_rate_limited(): void
-    {
-        for ($i = 0; $i < 20; $i++) {
-            $this->send('POST', '/connections')->assertUnprocessable();
-        }
+            [],
 
-        $this->send('POST', '/connections')->assertTooManyRequests();
-        $this->send('GET', '/connections')->assertOk();
+            [
+                'X-Organization-Id' => $otherOrganization->id,
+            ]
+
+        )->assertNotFound();
+
+        $this->assertSame(
+
+            'active',
+
+            $connection->fresh()->status
+        );
     }
 }

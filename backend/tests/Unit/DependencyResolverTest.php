@@ -11,7 +11,7 @@ class DependencyResolverTest extends TestCase
 {
     public function test_a_single_parent_is_unwrapped_unless_a_map_is_forced(): void
     {
-        $resolver = new DependencyResolver();
+        $resolver = new DependencyResolver;
 
         $definition = ['edges' => [
             ['source' => 'a', 'target' => 'm'],
@@ -33,7 +33,7 @@ class DependencyResolverTest extends TestCase
         ]);
 
         $input = fn (bool ...$forceMap) => $resolver->resolveInput(
-            new WorkflowExecution(),
+            new WorkflowExecution,
             $definition,
             'm',
             $nodes,

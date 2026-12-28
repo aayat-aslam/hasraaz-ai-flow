@@ -77,6 +77,6 @@ class Workflow extends Model
 
     public function trigger(): HasOne
     {
-        return $this->hasOne(\App\Models\WorkflowTrigger::class);
+        return $this->hasOne(WorkflowTrigger::class);
     }
 }

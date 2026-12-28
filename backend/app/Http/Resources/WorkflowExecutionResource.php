@@ -16,8 +16,7 @@ class WorkflowExecutionResource extends JsonResource
 
             'workflow_id' => $this->workflow_id,
 
-            'workflow_version_id' =>
-                $this->workflow_version_id,
+            'workflow_version_id' => $this->workflow_version_id,
 
             'version_number' => $this->version_number,
 

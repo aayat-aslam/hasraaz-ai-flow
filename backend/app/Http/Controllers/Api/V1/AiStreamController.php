@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\AiCall;
-use App\Models\WorkflowExecution;
 use App\Models\Organization;
+use App\Models\WorkflowExecution;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Sleep;
@@ -45,11 +45,11 @@ class AiStreamController extends Controller
                 }
 
                 if (
-                    !$user->hasPermission(
+                    ! $user->hasPermission(
                         'workflows.view',
                         $organization->id
                     )
-                    || !Organization::query()
+                    || ! Organization::query()
                         ->whereKey($organization->id)
                         ->where('status', 'active')
                         ->exists()
@@ -59,7 +59,7 @@ class AiStreamController extends Controller
 
                 $currentRun = $run->fresh();
 
-                if (!$currentRun) {
+                if (! $currentRun) {
                     break;
                 }
 

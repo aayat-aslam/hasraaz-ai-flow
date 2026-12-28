@@ -39,11 +39,9 @@ return [
 
             'client_secret' => env('GOOGLE_CONNECTOR_CLIENT_SECRET'),
 
-            'authorize_url' =>
-                'https://accounts.google.com/o/oauth2/v2/auth',
+            'authorize_url' => 'https://accounts.google.com/o/oauth2/v2/auth',
 
-            'token_url' =>
-                'https://oauth2.googleapis.com/token',
+            'token_url' => 'https://oauth2.googleapis.com/token',
 
             'token_host' => 'oauth2.googleapis.com',
 
@@ -65,11 +63,9 @@ return [
 
             'client_secret' => env('GOOGLE_CONNECTOR_CLIENT_SECRET'),
 
-            'authorize_url' =>
-                'https://accounts.google.com/o/oauth2/v2/auth',
+            'authorize_url' => 'https://accounts.google.com/o/oauth2/v2/auth',
 
-            'token_url' =>
-                'https://oauth2.googleapis.com/token',
+            'token_url' => 'https://oauth2.googleapis.com/token',
 
             'token_host' => 'oauth2.googleapis.com',
 
@@ -91,11 +87,9 @@ return [
 
             'client_secret' => env('SLACK_CONNECTOR_CLIENT_SECRET'),
 
-            'authorize_url' =>
-                'https://slack.com/oauth/v2/authorize',
+            'authorize_url' => 'https://slack.com/oauth/v2/authorize',
 
-            'token_url' =>
-                'https://slack.com/api/oauth.v2.access',
+            'token_url' => 'https://slack.com/api/oauth.v2.access',
 
             'token_host' => 'slack.com',
 
@@ -120,11 +114,9 @@ return [
                 'MICROSOFT_CONNECTOR_CLIENT_SECRET'
             ),
 
-            'authorize_url' =>
-                'https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize',
+            'authorize_url' => 'https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize',
 
-            'token_url' =>
-                'https://login.microsoftonline.com/organizations/oauth2/v2.0/token',
+            'token_url' => 'https://login.microsoftonline.com/organizations/oauth2/v2.0/token',
 
             'token_host' => 'login.microsoftonline.com',
 

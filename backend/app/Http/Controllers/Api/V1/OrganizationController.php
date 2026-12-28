@@ -3,9 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Organization\CreateOrganizationRequest;
 use App\Http\Requests\Organization\AddMemberRequest;
-use App\Models\Organization;
+use App\Http\Requests\Organization\CreateOrganizationRequest;
 use App\Models\OrganizationMember;
 use App\Models\Role;
 use App\Models\User;
@@ -13,8 +12,8 @@ use App\Services\OrganizationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class OrganizationController extends Controller
 {
@@ -167,21 +166,19 @@ class OrganizationController extends Controller
             ->where('status', 'active')
             ->first();
 
-        if (!$membership) {
+        if (! $membership) {
             return response()->json([
                 'message' => 'Organization access denied.',
             ], 403);
         }
 
         $user->update([
-            'current_organization_id' =>
-                $membership->organization_id,
+            'current_organization_id' => $membership->organization_id,
         ]);
 
         return response()->json([
             'message' => 'Organization switched successfully.',
-            'current_organization_id' =>
-                $membership->organization_id,
+            'current_organization_id' => $membership->organization_id,
         ]);
     }
 }

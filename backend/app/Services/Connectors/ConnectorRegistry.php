@@ -15,8 +15,7 @@ class ConnectorRegistry
     public function __construct()
     {
         foreach (
-            array_keys(BuiltInAction::ACTIONS)
-            as $action
+            array_keys(BuiltInAction::ACTIONS) as $action
         ) {
             $this->register(
                 new BuiltInAction($action)
@@ -42,7 +41,7 @@ class ConnectorRegistry
     public function resolve(
         string $key
     ): ConnectorActionInterface {
-        if (!isset($this->actions[$key])) {
+        if (! isset($this->actions[$key])) {
 
             throw ValidationException::withMessages([
                 'definition' => [
@@ -85,8 +84,7 @@ class ConnectorRegistry
         $providers = [];
 
         foreach (
-            config('connectors.providers', [])
-            as $id => $provider
+            config('connectors.providers', []) as $id => $provider
         ) {
             $providers[] = [
 
@@ -96,8 +94,7 @@ class ConnectorRegistry
 
                 'auth' => $provider['auth'],
 
-                'available' =>
-                    $provider['auth'] !== 'oauth'
+                'available' => $provider['auth'] !== 'oauth'
                     || app(OAuthClient::class)
                         ->configured($id),
             ];

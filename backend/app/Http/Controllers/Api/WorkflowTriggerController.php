@@ -14,8 +14,7 @@ class WorkflowTriggerController extends Controller
 {
     public function __construct(
         private readonly TriggerManager $manager
-    ) {
-    }
+    ) {}
 
     public function show(
         Request $request,
@@ -139,28 +138,23 @@ class WorkflowTriggerController extends Controller
 
             'version_id' => $trigger->version_id,
 
-            'requires_reconfiguration' =>
-                $trigger->version_id !==
+            'requires_reconfiguration' => $trigger->version_id !==
                 $workflow->published_version_id,
 
-            'cron_expression' =>
-                $trigger->cron_expression,
+            'cron_expression' => $trigger->cron_expression,
 
-            'next_run_at' =>
-                $trigger->next_run_at?->toIso8601String(),
+            'next_run_at' => $trigger->next_run_at?->toIso8601String(),
 
-            'last_run_at' =>
-                $trigger->last_run_at?->toIso8601String(),
+            'last_run_at' => $trigger->last_run_at?->toIso8601String(),
 
             'last_error' => $trigger->last_error,
 
-            'webhook_path' =>
-                $trigger->kind === 'webhook'
+            'webhook_path' => $trigger->kind === 'webhook'
                     ? route(
-                    'workflow.webhook',
-                    ['triggerId' => $trigger->id],
-                    false
-                )
+                        'workflow.webhook',
+                        ['triggerId' => $trigger->id],
+                        false
+                    )
                     : null,
         ];
     }

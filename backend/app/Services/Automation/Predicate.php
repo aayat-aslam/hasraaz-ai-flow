@@ -28,7 +28,7 @@ class Predicate
 
         if ($raw !== '') {
 
-            if (!is_string($raw) || strlen($raw) > 8192) {
+            if (! is_string($raw) || strlen($raw) > 8192) {
                 self::invalid();
             }
 
@@ -53,7 +53,7 @@ class Predicate
             if ($valueJson !== '') {
 
                 if (
-                    !is_string($valueJson)
+                    ! is_string($valueJson)
                     || strlen($valueJson) > 4096
                 ) {
                     self::invalid();
@@ -76,7 +76,7 @@ class Predicate
                 $valueJson === ''
                 && in_array($data['operator'] ?? null, self::NUMERIC, true)
             ) {
-                if (!is_numeric($value)) {
+                if (! is_numeric($value)) {
                     self::invalid('Enter a number to compare with.');
                 }
 
@@ -93,8 +93,8 @@ class Predicate
         }
 
         if (
-            !is_array($rules)
-            || !array_is_list($rules)
+            ! is_array($rules)
+            || ! array_is_list($rules)
             || count($rules) < 1
             || count($rules) > 10
         ) {
@@ -104,9 +104,9 @@ class Predicate
         foreach ($rules as $rule) {
 
             if (
-                !is_array($rule)
-                || !is_string($rule['field'] ?? null)
-                || !in_array(
+                ! is_array($rule)
+                || ! is_string($rule['field'] ?? null)
+                || ! in_array(
                     $rule['operator'] ?? null,
                     self::OPERATORS,
                     true
@@ -115,32 +115,32 @@ class Predicate
                 self::invalid();
             }
 
-            if (!FieldPath::valid($rule['field'])) {
+            if (! FieldPath::valid($rule['field'])) {
                 self::invalid(
                     'Enter a field path such as customer.name, or $ for the whole input.'
                 );
             }
 
             if (
-                !in_array(
+                ! in_array(
                     $rule['operator'],
                     ['exists', 'not_exists'],
                     true
                 )
-                && !array_key_exists('value', $rule)
+                && ! array_key_exists('value', $rule)
             ) {
                 self::invalid();
             }
 
             $value = $rule['value'] ?? null;
 
-            if ($value !== null && !is_scalar($value)) {
+            if ($value !== null && ! is_scalar($value)) {
                 self::invalid();
             }
         }
 
         if (
-            !in_array(
+            ! in_array(
                 $data['rules_mode'] ?? 'all',
                 ['all', 'any'],
                 true
@@ -164,7 +164,7 @@ class Predicate
 
             $matches = self::matches($input, $rule);
 
-            if ($mode === 'all' && !$matches) {
+            if ($mode === 'all' && ! $matches) {
                 return false;
             }
 
@@ -192,10 +192,10 @@ class Predicate
         }
 
         if ($operator === 'not_exists') {
-            return !$exists;
+            return ! $exists;
         }
 
-        if (!$exists) {
+        if (! $exists) {
             return false;
         }
 
@@ -209,7 +209,7 @@ class Predicate
                 true
             )
         ) {
-            if (!is_scalar($actual)) {
+            if (! is_scalar($actual)) {
                 return false;
             }
 
@@ -219,8 +219,8 @@ class Predicate
 
         if (in_array($operator, self::NUMERIC, true)) {
             if (
-                (!is_int($actual) && !is_float($actual))
-                || (!is_int($expected) && !is_float($expected))
+                (! is_int($actual) && ! is_float($actual))
+                || (! is_int($expected) && ! is_float($expected))
             ) {
                 return false;
             }
@@ -241,11 +241,9 @@ class Predicate
 
             'contains' => match (true) {
 
-                is_array($actual) =>
-                in_array($expected, $actual, true),
+                is_array($actual) => in_array($expected, $actual, true),
 
-                is_string($actual) && is_string($expected) =>
-                str_contains($actual, $expected),
+                is_string($actual) && is_string($expected) => str_contains($actual, $expected),
 
                 default => false,
             },
@@ -263,8 +261,7 @@ class Predicate
 
     private static function invalid(
         string $message = 'Invalid conditional rule.'
-    ): never
-    {
+    ): never {
         throw ValidationException::withMessages([
             'definition' => [$message],
         ]);

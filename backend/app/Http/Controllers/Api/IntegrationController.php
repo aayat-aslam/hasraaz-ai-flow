@@ -20,8 +20,7 @@ class IntegrationController extends Controller
 
         private readonly OAuthFlow $oauth,
 
-    ) {
-    }
+    ) {}
 
     public function catalog(
         Request $request
@@ -59,8 +58,7 @@ class IntegrationController extends Controller
             ->get()
 
             ->map(
-                fn (IntegrationConnection $connection) =>
-                $this->serialize($connection)
+                fn (IntegrationConnection $connection) => $this->serialize($connection)
             );
 
         return response()->json([
@@ -236,8 +234,7 @@ class IntegrationController extends Controller
 
         return response()->json([
 
-            'message' =>
-                'Integration disconnected locally.',
+            'message' => 'Integration disconnected locally.',
         ]);
     }
 
@@ -284,11 +281,9 @@ class IntegrationController extends Controller
 
             'scopes' => $connection->scopes,
 
-            'expires_at' =>
-                $connection->expires_at?->toIso8601String(),
+            'expires_at' => $connection->expires_at?->toIso8601String(),
 
-            'created_at' =>
-                $connection->created_at?->toIso8601String(),
+            'created_at' => $connection->created_at?->toIso8601String(),
         ];
     }
 }

@@ -1,13 +1,13 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Schedule;
 use App\Models\AiCall;
-use Illuminate\Support\Facades\DB;
+use App\Models\ConnectorCall;
 use App\Models\HttpNodeCall;
 use App\Models\OAuthAttempt;
-use App\Models\ConnectorCall;
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('workflow:dispatch')
     ->everyFiveSeconds()
@@ -110,8 +110,7 @@ Schedule::call(function () {
 
             'status' => 'unknown',
 
-            'error_code' =>
-                'abandoned_connector_request',
+            'error_code' => 'abandoned_connector_request',
 
             'finished_at' => now(),
 

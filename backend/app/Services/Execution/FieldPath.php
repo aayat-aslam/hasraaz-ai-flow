@@ -19,7 +19,7 @@ class FieldPath
         mixed $input,
         string $path
     ): array {
-        if (!self::valid($path)) {
+        if (! self::valid($path)) {
             throw new InvalidArgumentException(
                 'Invalid field path.'
             );
@@ -33,8 +33,8 @@ class FieldPath
 
         foreach (explode('.', $path) as $segment) {
             if (
-                !is_array($current) ||
-                !array_key_exists($segment, $current)
+                ! is_array($current) ||
+                ! array_key_exists($segment, $current)
             ) {
                 return [false, null];
             }

@@ -56,8 +56,7 @@ class AiCredentialController extends Controller
 
         return response()->json([
             'data' => $credentials->map(
-                fn ($credential) =>
-                $this->metadata($credential)
+                fn ($credential) => $this->metadata($credential)
             ),
         ]);
     }

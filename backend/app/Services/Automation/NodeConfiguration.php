@@ -3,11 +3,11 @@
 namespace App\Services\Automation;
 
 use App\Services\Automation\Http\UrlPolicy;
+use App\Services\Connectors\ConnectorConfiguration;
 use App\Services\Execution\FieldPath;
 use App\Services\Workflow\NodeName;
 use Illuminate\Validation\ValidationException;
 use JsonException;
-use App\Services\Connectors\ConnectorConfiguration;
 
 class NodeConfiguration
 {
@@ -39,7 +39,7 @@ class NodeConfiguration
 
             case 'trigger':
 
-                if (!in_array(
+                if (! in_array(
                     $data['mode'] ?? 'manual',
                     ['manual', 'webhook', 'schedule'],
                     true
@@ -107,8 +107,7 @@ class NodeConfiguration
     {
         $triggers = array_values(array_filter(
             $definition['nodes'] ?? [],
-            static fn (array $node) =>
-                ($node['type'] ?? null) === 'trigger'
+            static fn (array $node) => ($node['type'] ?? null) === 'trigger'
         ));
 
         if (count($triggers) !== 1) {
@@ -124,7 +123,7 @@ class NodeConfiguration
     {
         $raw = $data['cases_json'] ?? '';
 
-        if (!is_string($raw) || strlen($raw) > 8192) {
+        if (! is_string($raw) || strlen($raw) > 8192) {
             self::invalid('Invalid switch cases.');
         }
 
@@ -140,8 +139,8 @@ class NodeConfiguration
         }
 
         if (
-            !is_array($cases)
-            || !array_is_list($cases)
+            ! is_array($cases)
+            || ! array_is_list($cases)
             || count($cases) < 1
             || count($cases) > 8
         ) {
@@ -154,20 +153,20 @@ class NodeConfiguration
         foreach ($cases as $case) {
 
             if (
-                !is_array($case)
-                || !is_string($case['id'] ?? null)
-                || !preg_match(
+                ! is_array($case)
+                || ! is_string($case['id'] ?? null)
+                || ! preg_match(
                     '/^[a-zA-Z0-9_-]{1,32}$/D',
                     $case['id']
                 )
-                || !array_key_exists('value', $case)
+                || ! array_key_exists('value', $case)
             ) {
                 self::invalid('Invalid switch case.');
             }
 
             if (
                 $case['value'] !== null
-                && !is_scalar($case['value'])
+                && ! is_scalar($case['value'])
             ) {
                 self::invalid('Switch values must be scalar.');
             }
@@ -212,9 +211,9 @@ class NodeConfiguration
         $url = $data['url'] ?? '';
 
         if (
-            !is_string($method)
-            || !is_string($url)
-            || !in_array(
+            ! is_string($method)
+            || ! is_string($url)
+            || ! in_array(
                 $method,
                 ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
                 true
@@ -234,7 +233,7 @@ class NodeConfiguration
 
     private static function path(mixed $value): void
     {
-        if (!is_string($value) || !FieldPath::valid($value)) {
+        if (! is_string($value) || ! FieldPath::valid($value)) {
             self::invalid('Invalid field path.');
         }
     }
@@ -244,7 +243,7 @@ class NodeConfiguration
         int $min,
         int $max
     ): int {
-        if (!is_int($value) && !is_string($value)) {
+        if (! is_int($value) && ! is_string($value)) {
             self::invalid('Invalid numeric configuration.');
         }
 

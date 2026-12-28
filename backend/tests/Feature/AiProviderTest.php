@@ -32,31 +32,29 @@ class AiProviderTest extends TestCase
         Http::preventStrayRequests();
 
         Http::fake([
-            'https://api.openai.com/v1/responses' =>
-                Http::response([
-                    'id' => 'response-test',
-                    'status' => 'completed',
+            'https://api.openai.com/v1/responses' => Http::response([
+                'id' => 'response-test',
+                'status' => 'completed',
 
-                    'output' => [
-                        [
-                            'type' => 'message',
+                'output' => [
+                    [
+                        'type' => 'message',
 
-                            'content' => [
-                                [
-                                    'type' => 'output_text',
+                        'content' => [
+                            [
+                                'type' => 'output_text',
 
-                                    'text' =>
-                                        '{"category":"sales"}',
-                                ],
+                                'text' => '{"category":"sales"}',
                             ],
                         ],
                     ],
+                ],
 
-                    'usage' => [
-                        'input_tokens' => 100,
-                        'output_tokens' => 20,
-                    ],
-                ], 200),
+                'usage' => [
+                    'input_tokens' => 100,
+                    'output_tokens' => 20,
+                ],
+            ], 200),
         ]);
 
         $result = app(AiProviderRegistry::class)
@@ -80,28 +78,26 @@ class AiProviderTest extends TestCase
         Http::preventStrayRequests();
 
         Http::fake([
-            'https://api.anthropic.com/v1/messages' =>
-                Http::response([
-                    'id' => 'message-test',
+            'https://api.anthropic.com/v1/messages' => Http::response([
+                'id' => 'message-test',
 
-                    'stop_reason' => 'end_turn',
+                'stop_reason' => 'end_turn',
 
-                    'content' => [
-                        [
-                            'type' => 'text',
+                'content' => [
+                    [
+                        'type' => 'text',
 
-                            'text' =>
-                                '{"category":"sales"}',
-                        ],
+                        'text' => '{"category":"sales"}',
                     ],
+                ],
 
-                    'usage' => [
-                        'input_tokens' => 100,
-                        'output_tokens' => 20,
-                        'cache_read_input_tokens' => 10,
-                        'cache_creation_input_tokens' => 5,
-                    ],
-                ], 200),
+                'usage' => [
+                    'input_tokens' => 100,
+                    'output_tokens' => 20,
+                    'cache_read_input_tokens' => 10,
+                    'cache_creation_input_tokens' => 5,
+                ],
+            ], 200),
         ]);
 
         $result = app(AiProviderRegistry::class)
@@ -125,32 +121,30 @@ class AiProviderTest extends TestCase
         Http::preventStrayRequests();
 
         Http::fake([
-            'https://generativelanguage.googleapis.com/*' =>
-                Http::response([
-                    'responseId' => 'gemini-test',
+            'https://generativelanguage.googleapis.com/*' => Http::response([
+                'responseId' => 'gemini-test',
 
-                    'candidates' => [
-                        [
-                            'finishReason' => 'STOP',
+                'candidates' => [
+                    [
+                        'finishReason' => 'STOP',
 
-                            'content' => [
-                                'parts' => [
-                                    [
-                                        'text' =>
-                                            '{"category":"sales"}',
-                                    ],
+                        'content' => [
+                            'parts' => [
+                                [
+                                    'text' => '{"category":"sales"}',
                                 ],
                             ],
                         ],
                     ],
+                ],
 
-                    'usageMetadata' => [
-                        'promptTokenCount' => 100,
-                        'candidatesTokenCount' => 20,
-                        'thoughtsTokenCount' => 10,
-                        'totalTokenCount' => 130,
-                    ],
-                ], 200),
+                'usageMetadata' => [
+                    'promptTokenCount' => 100,
+                    'candidatesTokenCount' => 20,
+                    'thoughtsTokenCount' => 10,
+                    'totalTokenCount' => 130,
+                ],
+            ], 200),
         ]);
 
         $result = app(AiProviderRegistry::class)

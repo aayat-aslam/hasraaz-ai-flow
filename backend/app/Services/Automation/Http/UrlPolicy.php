@@ -17,7 +17,7 @@ class UrlPolicy
             $this->reject();
         }
 
-        if (!preg_match(
+        if (! preg_match(
             '~\Ahttps://([a-zA-Z0-9.-]+)(?::443)?(?:[/?].*)?\z~D',
             $url,
             $matches
@@ -25,7 +25,7 @@ class UrlPolicy
             $this->reject();
         }
 
-        if (!filter_var($url, FILTER_VALIDATE_URL)) {
+        if (! filter_var($url, FILTER_VALIDATE_URL)) {
             $this->reject();
         }
 
@@ -33,7 +33,7 @@ class UrlPolicy
 
         if (
             strlen($host) > 253
-            || !str_contains($host, '.')
+            || ! str_contains($host, '.')
             || str_ends_with($host, '.')
             || filter_var($host, FILTER_VALIDATE_IP)
         ) {
@@ -42,7 +42,7 @@ class UrlPolicy
 
         foreach (explode('.', $host) as $label) {
 
-            if (!preg_match(
+            if (! preg_match(
                 '/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/D',
                 $label
             )) {
@@ -53,7 +53,7 @@ class UrlPolicy
         $permittedHosts = $allowedHosts
             ?? config('automation.http.allowed_hosts', []);
 
-        if (!in_array(
+        if (! in_array(
             $host,
             $permittedHosts,
             true
@@ -84,7 +84,7 @@ class UrlPolicy
 
             $ip = $record['ip'] ?? '';
 
-            if (!$this->isPublicIpv4($ip)) {
+            if (! $this->isPublicIpv4($ip)) {
                 throw new NodeFailedException(
                     'Destination resolved to a prohibited address.'
                 );
@@ -104,7 +104,7 @@ class UrlPolicy
 
     public function isPublicIpv4(string $ip): bool
     {
-        if (!filter_var(
+        if (! filter_var(
             $ip,
             FILTER_VALIDATE_IP,
             FILTER_FLAG_IPV4 | FILTER_FLAG_GLOBAL_RANGE

@@ -42,8 +42,7 @@ class DispatchScheduledWorkflows extends Command
                     'Scheduled workflow dispatch failed.',
                     [
                         'trigger_id' => $id,
-                        'exception_type' =>
-                            get_class($exception),
+                        'exception_type' => get_class($exception),
                     ]
                 );
             }

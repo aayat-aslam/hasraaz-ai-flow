@@ -15,7 +15,7 @@ class ResolveCurrentOrganization
     ): Response {
         $organizationId = $request->header('X-Organization-Id');
 
-        if (!$organizationId) {
+        if (! $organizationId) {
             return response()->json([
                 'message' => 'Organization ID is required.',
             ], 400);
@@ -27,7 +27,7 @@ class ResolveCurrentOrganization
             ->where('user_id', $request->user()->id)
             ->first();
 
-        if (!$membership) {
+        if (! $membership) {
             return response()->json([
                 'message' => 'You do not have access to this organization.',
             ], 403);

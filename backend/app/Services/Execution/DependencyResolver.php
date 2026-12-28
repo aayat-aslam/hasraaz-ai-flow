@@ -14,8 +14,7 @@ class DependencyResolver
         return array_values(
             array_filter(
                 $definition['edges'],
-                fn ($edge) =>
-                    $edge['target'] === $nodeKey
+                fn ($edge) => $edge['target'] === $nodeKey
             )
         );
     }
@@ -30,8 +29,8 @@ class DependencyResolver
             );
 
             if (
-                !$parent ||
-                !in_array(
+                ! $parent ||
+                ! in_array(
                     $parent->status,
                     ['succeeded', 'skipped'],
                     true
@@ -55,7 +54,7 @@ class DependencyResolver
                 $edge['source']
             );
 
-            if (!$parent || $parent->status !== 'succeeded') {
+            if (! $parent || $parent->status !== 'succeeded') {
                 continue;
             }
 
@@ -90,7 +89,7 @@ class DependencyResolver
             $nodeKey
         );
 
-        if (!$incoming) {
+        if (! $incoming) {
             return $execution->input_data;
         }
 

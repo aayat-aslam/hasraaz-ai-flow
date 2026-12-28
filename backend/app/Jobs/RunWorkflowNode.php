@@ -3,13 +3,11 @@
 namespace App\Jobs;
 
 use App\Services\Execution\ExecutionEngine;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-class RunWorkflowNode implements
-    ShouldQueue,
-    ShouldBeUniqueUntilProcessing
+class RunWorkflowNode implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
 

@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use Closure;
 use App\Models\Organization;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -18,7 +18,7 @@ class ResolveOrganization
 
         $user = Auth::guard('api')->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'message' => 'Unauthenticated.',
             ], 401);
@@ -27,13 +27,13 @@ class ResolveOrganization
         $organizationId = $request->header('X-Organization-Id')
             ?? $user->current_organization_id;
 
-        if (!$organizationId) {
+        if (! $organizationId) {
             return response()->json([
                 'message' => 'No active organization selected.',
             ], 422);
         }
 
-        if (!Str::isUuid($organizationId)) {
+        if (! Str::isUuid($organizationId)) {
             return response()->json([
                 'message' => 'Invalid organization ID.',
             ], 422);
@@ -44,7 +44,7 @@ class ResolveOrganization
             ->where('status', 'active')
             ->first();
 
-        if (!$membership) {
+        if (! $membership) {
             return response()->json([
                 'message' => 'You do not have access to this organization.',
             ], 403);
@@ -55,7 +55,7 @@ class ResolveOrganization
             ->where('status', 'active')
             ->first();
 
-        if (!$organization) {
+        if (! $organization) {
             return response()->json([
                 'message' => 'Organization is unavailable.',
             ], 403);

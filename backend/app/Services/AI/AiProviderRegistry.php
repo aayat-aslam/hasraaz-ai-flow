@@ -3,9 +3,9 @@
 namespace App\Services\AI;
 
 use App\Contracts\AI\AIProviderInterface;
-use App\Services\AI\Providers\OpenAIProvider;
 use App\Services\AI\Providers\AnthropicProvider;
 use App\Services\AI\Providers\GeminiProvider;
+use App\Services\AI\Providers\OpenAIProvider;
 use InvalidArgumentException;
 
 class AiProviderRegistry

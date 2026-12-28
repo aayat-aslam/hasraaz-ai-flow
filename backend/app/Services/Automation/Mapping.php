@@ -16,7 +16,7 @@ class Mapping
         }
 
         if (
-            !is_string($configuration)
+            ! is_string($configuration)
             || strlen($configuration) > 4096
         ) {
             self::invalid();
@@ -33,7 +33,7 @@ class Mapping
             self::invalid();
         }
 
-        if (!$decoded instanceof \stdClass) {
+        if (! $decoded instanceof \stdClass) {
             self::invalid();
         }
 
@@ -48,9 +48,9 @@ class Mapping
 
         foreach ($mapping as $key => $path) {
             if (
-                !preg_match('/^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/D', $key)
-                || !is_string($path)
-                || !FieldPath::valid($path)
+                ! preg_match('/^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/D', $key)
+                || ! is_string($path)
+                || ! FieldPath::valid($path)
             ) {
                 self::invalid();
             }
@@ -78,7 +78,7 @@ class Mapping
                 $path
             );
 
-            if (!$exists) {
+            if (! $exists) {
                 throw new NodeFailedException(
                     "Mapping field \"{$path}\" is missing."
                 );

@@ -1,17 +1,16 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\Api\IntegrationController;
+use App\Http\Controllers\Api\V1\AiCatalogController;
+use App\Http\Controllers\Api\V1\AiCredentialController;
+use App\Http\Controllers\Api\V1\AiStreamController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\WorkflowExecutionController;
-use App\Http\Controllers\Api\V1\AiCredentialController;
-use App\Http\Controllers\Api\V1\AiCatalogController;
-use App\Http\Controllers\Api\V1\AiStreamController;
-use App\Http\Controllers\Api\WorkflowTriggerController;
 use App\Http\Controllers\Api\WebhookController;
-use App\Http\Controllers\Api\IntegrationController;
+use App\Http\Controllers\Api\WorkflowTriggerController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -31,18 +30,18 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/register', [
             AuthController::class,
-            'register'
+            'register',
         ])->middleware('throttle:5,1');
 
         Route::post('/login', [
             AuthController::class,
-            'login'
+            'login',
         ])->middleware('throttle:5,1');
 
         // Outside auth:api so an expired token can still be refreshed.
         Route::post('/refresh', [
             AuthController::class,
-            'refresh'
+            'refresh',
         ]);
 
     });
@@ -83,17 +82,17 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/organizations', [
             OrganizationController::class,
-            'index'
+            'index',
         ]);
 
         Route::post('/organizations', [
             OrganizationController::class,
-            'store'
+            'store',
         ]);
 
         Route::post('/organizations/switch', [
             OrganizationController::class,
-            'switch'
+            'switch',
         ]);
 
         /*
@@ -109,17 +108,17 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/organization', [
                 OrganizationController::class,
-                'show'
+                'show',
             ])->middleware('permission:organization.view');
 
             Route::get('/organization/members', [
                 OrganizationController::class,
-                'members'
+                'members',
             ])->middleware('permission:members.view');
 
             Route::post('/organization/members', [
                 OrganizationController::class,
-                'addMember'
+                'addMember',
             ])->middleware('permission:members.manage');
 
             Route::apiResource('workflows', WorkflowController::class);

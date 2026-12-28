@@ -2,13 +2,19 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
 use App\Models\Workflow;
 use App\Policies\WorkflowPolicy;
-use Illuminate\Support\Facades\Gate;
+use App\Services\Automation\AutomationNodeRunner;
+use App\Services\Automation\Http\HttpRequestRunner;
+use App\Services\Connectors\ConnectorNodeRunner;
+use App\Services\Connectors\ConnectorRegistry;
+use App\Services\Execution\NodeRegistry;
+use App\Services\Execution\Nodes\AiNodeRunner;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -18,26 +24,25 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(
-            \App\Services\Connectors\ConnectorRegistry::class
+            ConnectorRegistry::class
         );
 
         $this->app->singleton(
-            \App\Services\Execution\NodeRegistry::class,
+            NodeRegistry::class,
 
             function ($app) {
-                $registry = new
-                \App\Services\Execution\NodeRegistry();
+                $registry = new NodeRegistry;
 
                 $registry->register(
                     'ai',
 
                     $app->make(
-                        \App\Services\Execution\Nodes\AiNodeRunner::class
+                        AiNodeRunner::class
                     )
                 );
 
                 $automationRunner = $app->make(
-                    \App\Services\Automation\AutomationNodeRunner::class
+                    AutomationNodeRunner::class
                 );
 
                 foreach ([
@@ -58,7 +63,7 @@ class AppServiceProvider extends ServiceProvider
                     'http',
 
                     $app->make(
-                        \App\Services\Automation\Http\HttpRequestRunner::class
+                        HttpRequestRunner::class
                     )
                 );
 
@@ -66,7 +71,7 @@ class AppServiceProvider extends ServiceProvider
                     'connector',
 
                     $app->make(
-                        \App\Services\Connectors\ConnectorNodeRunner::class
+                        ConnectorNodeRunner::class
                     )
                 );
 
@@ -86,11 +91,11 @@ class AppServiceProvider extends ServiceProvider
             return [
 
                 Limit::perMinute(60)->by(
-                    'webhook-ip:' . $request->ip()
+                    'webhook-ip:'.$request->ip()
                 ),
 
                 Limit::perMinute(120)->by(
-                    'webhook-trigger:' .
+                    'webhook-trigger:'.
                     $request->route('triggerId')
                 ),
             ];

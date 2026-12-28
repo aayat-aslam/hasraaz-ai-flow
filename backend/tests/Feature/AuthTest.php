@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Database\Seeders\RolePermissionSeeder;
 use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class AuthTest extends TestCase
 {
@@ -106,7 +106,7 @@ class AuthTest extends TestCase
 
         $this->withHeader(
             'Authorization',
-            'Bearer ' . $token
+            'Bearer '.$token
         )
             ->getJson('/api/v1/auth/me')
             ->assertOk()
@@ -170,7 +170,7 @@ class AuthTest extends TestCase
 
         $this->withHeader(
             'Authorization',
-            'Bearer ' . $token
+            'Bearer '.$token
         )
             ->postJson('/api/v1/auth/logout')
             ->assertOk();

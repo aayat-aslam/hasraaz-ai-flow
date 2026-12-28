@@ -47,11 +47,9 @@ class AnthropicProvider implements AIProviderInterface
             'https://api.anthropic.com/v1/messages',
 
             [
-                'Authorization' =>
-                    'Bearer ' . $apiKey,
+                'Authorization' => 'Bearer '.$apiKey,
 
-                'anthropic-version' =>
-                    config('ai.anthropic_version'),
+                'anthropic-version' => config('ai.anthropic_version'),
             ],
 
             $body
@@ -82,17 +80,14 @@ class AnthropicProvider implements AIProviderInterface
         return new AiResponse(
             text: $text,
 
-            complete:
-            ($data['stop_reason'] ?? null) === 'end_turn'
+            complete: ($data['stop_reason'] ?? null) === 'end_turn'
             && trim($text) !== '',
 
             inputTokens: $inputTokens,
 
-            outputTokens:
-            $usage['output_tokens'] ?? null,
+            outputTokens: $usage['output_tokens'] ?? null,
 
-            responseId:
-            $data['id'] ?? null,
+            responseId: $data['id'] ?? null,
 
             cachedInputTokens: $cacheRead,
 

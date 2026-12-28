@@ -3,8 +3,8 @@
 namespace Tests\Unit;
 
 use App\Services\AI\StructuredSchema;
-use PHPUnit\Framework\TestCase;
 use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
 
 class StructuredSchemaTest extends TestCase
 {

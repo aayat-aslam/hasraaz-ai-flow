@@ -16,7 +16,7 @@ class OutputRunner implements NodeRunnerInterface
     ): NodeResult {
         $field = $node['data']['field'] ?? null;
 
-        if (!$field) {
+        if (! $field) {
             return new NodeResult($input);
         }
 
@@ -25,7 +25,7 @@ class OutputRunner implements NodeRunnerInterface
             $field
         );
 
-        if (!$exists) {
+        if (! $exists) {
             throw new NodeFailedException(
                 "The field \"{$field}\" was not found in the node's input."
             );

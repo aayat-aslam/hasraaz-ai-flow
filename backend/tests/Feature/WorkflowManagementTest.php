@@ -22,7 +22,9 @@ class WorkflowManagementTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private Organization $organization;
+
     private string $token;
 
     protected function setUp(): void
@@ -71,7 +73,7 @@ class WorkflowManagementTest extends TestCase
     private function api()
     {
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->token,
+            'Authorization' => 'Bearer '.$this->token,
             'X-Organization-Id' => $this->organization->id,
             'Accept' => 'application/json',
         ]);
