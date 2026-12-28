@@ -35,7 +35,7 @@ function WorkflowNode({
     return (
         <div className="relative flex items-center gap-2 border border-slate-200 bg-linear-to-b from-white to-slate-100 text-slate-800 rounded-xl p-2 pr-3 text-sm font-medium whitespace-nowrap">
             <BlockSide colour={`var(--color-brand-${tone})`} />
-            <IconTile icon={icon} tone={tone} raised />
+            <IconTile icon={icon} tone={tone} />
             {label}
         </div>
     );
@@ -100,7 +100,7 @@ export default function AuthBanner() {
                 <ul className="hidden lg:grid grid-cols-2 gap-x-6 gap-y-3 mt-6 text-sm">
                     {features.map(({ icon, label, tone }) => (
                         <li key={label} className="flex items-center gap-2">
-                            <IconTile icon={icon} tone={tone} raised />
+                            <IconTile icon={icon} tone={tone} />
                             {label}
                         </li>
                     ))}

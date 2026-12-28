@@ -36,7 +36,7 @@ export default function AppLayout() {
     );
 
     return (
-        <div className="min-h-screen bg-slate-100">
+        <div className="min-h-screen">
 
             <header className="bg-white border-b border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
 

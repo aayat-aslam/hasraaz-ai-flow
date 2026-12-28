@@ -151,7 +151,7 @@ export default function RegisterPage() {
 
             </form>
 
-            <p className="text-center text-sm text-gray-500 mt-6">
+            <p className="text-center text-sm text-gray-700 mt-6">
                 Already have an account?{" "}
                 <Link
                     to="/login"

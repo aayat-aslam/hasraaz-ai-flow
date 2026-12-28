@@ -33,7 +33,7 @@ export default function IconInput({
 
             <div className="relative">
                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                    <IconTile icon={icon} tone={tone} raised />
+                    <IconTile icon={icon} tone={tone} />
                 </span>
 
                 <input

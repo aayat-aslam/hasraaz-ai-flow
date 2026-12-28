@@ -8,4 +8,6 @@ const BUTTON =
 
 export const PRIMARY_BUTTON = `${BUTTON} shadow-[0_4px_0_#0a1766,0_6px_8px_rgb(0_0_0/0.25)]`;
 
+export const PUBLISH_BUTTON = `${BUTTON} shadow-[0_4px_0_#153a08,0_6px_8px_rgb(0_0_0/0.25)]`;
+
 export const PLAIN_BUTTON = `${BUTTON} shadow-[0_3px_0_#cbd5e1,0_5px_7px_rgb(0_0_0/0.12)]`;

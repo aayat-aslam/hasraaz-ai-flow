@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 
-import BlockSide from "../../../components/BlockSide";
+import GlassCard from "../../../components/GlassCard";
 import { TILE_SHADOW } from "../../../utils/depth";
 import {
     providerColours,
@@ -53,7 +53,7 @@ export default function ProviderOverview({
     onAddKey,
 }: Props) {
     return (
-        <section aria-label="Provider status" className="isolate grid gap-6 md:grid-cols-3">
+        <section aria-label="Provider status" className="grid gap-6 md:grid-cols-3">
             {providers.map((provider) => {
                 const connections = credentials.filter(
                     (item) => item.provider === provider && item.enabled
@@ -67,13 +67,13 @@ export default function ProviderOverview({
                 );
 
                 return (
-                    <article
+                    <GlassCard
+                        as="article"
                         key={provider}
                         aria-label={providerNames[provider]}
-                        className="group relative flex flex-col rounded-xl border border-slate-200 bg-linear-to-b from-white to-slate-100 p-5"
+                        colour={providerColours[provider]}
+                        className="flex flex-col p-5"
                     >
-                        <BlockSide colour={providerColours[provider]} />
-
                         <div className="flex items-center gap-3">
                             <span
                                 className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white"
@@ -101,7 +101,7 @@ export default function ProviderOverview({
                             {count(available, "model")}
                         </p>
 
-                        <p className="mt-1 text-sm text-gray-500">{text}</p>
+                        <p className="mt-1 text-sm text-gray-700">{text}</p>
 
                         {onAddKey && (
                             <button
@@ -114,7 +114,7 @@ export default function ProviderOverview({
                                 Add key
                             </button>
                         )}
-                    </article>
+                    </GlassCard>
                 );
             })}
         </section>

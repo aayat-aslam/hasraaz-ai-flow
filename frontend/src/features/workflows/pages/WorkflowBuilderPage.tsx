@@ -7,6 +7,8 @@ import {
 
 import { workflowApi } from "../../../api/workflowApi";
 
+import Loader from "../../../components/Loader";
+
 import { errorMessage } from "../../../utils/errorMessage";
 
 import { useAuthStore } from "../../auth/authStore";
@@ -76,9 +78,10 @@ function BuilderLoader({
 
     if (!workflow) {
         return (
-            <div className="p-10 text-center">
-                Loading workflow editor...
-            </div>
+            <Loader
+                label="Loading workflow editor..."
+                className="min-h-screen"
+            />
         );
     }
 

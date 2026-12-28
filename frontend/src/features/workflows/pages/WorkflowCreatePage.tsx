@@ -27,7 +27,7 @@ export default function WorkflowCreatePage() {
                 Create Workflow
             </h1>
 
-            <p className="mb-7 text-gray-500">
+            <p className="mb-7 text-gray-600">
                 Start by giving your workflow a name.
             </p>
 

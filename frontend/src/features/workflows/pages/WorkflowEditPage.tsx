@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import Loader from "../../../components/Loader";
 import WorkflowForm from "../components/WorkflowForm";
 import WorkflowStatus from "../components/WorkflowStatus";
 
 import { useWorkflowStore } from "../store/workflowStore";
+import {
+    PLAIN_BUTTON,
+    PRIMARY_BUTTON,
+    PUBLISH_BUTTON,
+} from "../../../utils/depth";
 import { errorMessage } from "../../../utils/errorMessage";
 
 export default function WorkflowEditPage() {
@@ -48,7 +54,7 @@ export default function WorkflowEditPage() {
                 <div className="mt-5 flex flex-wrap items-center gap-5">
                     <button
                         onClick={() => id && fetchWorkflow(id)}
-                        className="rounded-lg bg-brand-blue px-5 py-3 text-sm font-medium text-white hover:bg-brand-blue-dark"
+                        className={`rounded-lg bg-brand-blue px-5 py-3 text-sm font-medium text-white hover:bg-brand-blue-dark ${PRIMARY_BUTTON}`}
                     >
                         Try again
                     </button>
@@ -66,9 +72,7 @@ export default function WorkflowEditPage() {
 
     if (!selectedWorkflow || selectedWorkflow.id !== id) {
         return (
-            <div className="p-10 text-center">
-                Loading workflow...
-            </div>
+            <Loader label="Loading workflow..." className="py-24" />
         );
     }
 
@@ -121,7 +125,7 @@ export default function WorkflowEditPage() {
                         Edit Workflow
                     </h1>
 
-                    <p className="mt-1 text-gray-500">
+                    <p className="mt-1 text-gray-600">
                         Manage workflow information and publication.
                     </p>
                 </div>
@@ -150,24 +154,24 @@ export default function WorkflowEditPage() {
                 </div>
             )}
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-4">
                 <button
                     onClick={handlePublish}
                     disabled={publishing}
-                    className="rounded-lg bg-brand-green-dark px-5 py-3 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                    className={`rounded-lg bg-brand-green-dark px-5 py-3 text-sm font-medium text-white hover:brightness-90 disabled:opacity-50 ${PUBLISH_BUTTON}`}
                 >
                     {publishing ? "Publishing..." : "Publish Workflow"}
                 </button>
 
                 <Link
                     to={`/workflows/${id}/versions`}
-                    className="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-medium"
+                    className={`rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-medium ${PLAIN_BUTTON}`}
                 >
                     Version History
                 </Link>
                 <Link
                     to={`/workflows/${id}/builder`}
-                    className="rounded-lg bg-brand-blue px-5 py-3 text-sm font-medium text-white"
+                    className={`rounded-lg bg-brand-blue px-5 py-3 text-sm font-medium text-white hover:bg-brand-blue-dark ${PRIMARY_BUTTON}`}
                 >
                     Open Workflow Builder
                 </Link>

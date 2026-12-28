@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { workflowApi } from "../../../api/workflowApi";
+import GlassCard from "../../../components/GlassCard";
+import Loader from "../../../components/Loader";
 import Pagination from "../../../components/Pagination";
 import { errorMessage } from "../../../utils/errorMessage";
 
@@ -79,7 +81,7 @@ export default function WorkflowVersionsPage() {
             </div>
 
             {loading ? (
-                <p>Loading versions...</p>
+                <Loader label="Loading versions..." />
             ) : error ? (
                 <div
                     role="alert"
@@ -92,11 +94,18 @@ export default function WorkflowVersionsPage() {
                     No published versions yet.
                 </p>
             ) : (
-                <div className="space-y-4">
-                    {versions.map((version) => (
-                        <div
+                <div className="space-y-6">
+                    {versions.map((version, index) => (
+                        <GlassCard
                             key={version.id}
-                            className="rounded-xl border border-slate-200 bg-white p-5"
+                            // Green for the newest version, the one that
+                            // runs. Older ones are grey.
+                            colour={
+                                page === 1 && index === 0
+                                    ? "var(--color-brand-green)"
+                                    : "#94a3b8"
+                            }
+                            className="p-5"
                         >
                             <div className="flex items-center justify-between">
                                 <h2 className="font-semibold">
@@ -108,17 +117,17 @@ export default function WorkflowVersionsPage() {
                 </span>
                             </div>
 
-                            <p className="mt-2 text-xs text-gray-500">
+                            <p className="mt-2 text-xs text-gray-700">
                                 Published:{" "}
                                 {new Date(
                                     version.published_at
                                 ).toLocaleString()}
                             </p>
 
-                            <p className="mt-3 break-all text-xs text-gray-400">
+                            <p className="mt-3 break-all text-xs text-gray-700">
                                 SHA-256: {version.checksum}
                             </p>
-                        </div>
+                        </GlassCard>
                     ))}
                 </div>
             )}

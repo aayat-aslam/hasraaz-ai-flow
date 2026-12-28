@@ -23,20 +23,18 @@ interface IconTileProps {
     icon: LucideIcon;
     tone: Tone;
     size?: keyof typeof sizes;
-    raised?: boolean;
 }
 
 export default function IconTile({
     icon: Icon,
     tone,
     size = "sm",
-    raised = false,
 }: IconTileProps) {
     return (
         <span
             aria-hidden="true"
             className={`flex items-center justify-center shrink-0 ${sizes[size].tile} ${tones[tone]}`}
-            style={raised ? { boxShadow: TILE_SHADOW } : undefined}
+            style={{ boxShadow: TILE_SHADOW }}
         >
             <Icon className={sizes[size].icon} />
         </span>

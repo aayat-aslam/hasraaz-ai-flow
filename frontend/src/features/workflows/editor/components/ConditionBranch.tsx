@@ -38,10 +38,10 @@ export default function ConditionBranch({
 
     return (
         // Reaches the card's edge, where the connection point belongs.
-        <div className="relative -mr-4 flex gap-1.5 py-0.5 pr-4">
+        <div className="relative -mr-[17px] flex gap-1.5 py-0.5 pr-[17px]">
             <span
                 className={`shrink-0 font-semibold ${
-                    met ? "text-brand-green-dark" : "text-brand-red-dark"
+                    met ? "text-brand-green-dark" : "text-[#8f241f]"
                 }`}
             >
                 {met ? "then" : "else"}
@@ -49,7 +49,7 @@ export default function ConditionBranch({
 
             <span
                 title={targets || undefined}
-                className={`truncate ${targets ? "" : "text-gray-500"}`}
+                className={`truncate ${targets ? "" : "text-gray-700"}`}
             >
                 {targets || "not connected"}
             </span>

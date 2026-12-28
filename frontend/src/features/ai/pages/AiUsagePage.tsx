@@ -3,6 +3,7 @@ import { ChartNoAxesColumn } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { aiApi } from "../../../api/aiApi";
+import Loader from "../../../components/Loader";
 import Pagination from "../../../components/Pagination";
 import { PLAIN_BUTTON } from "../../../utils/depth";
 import { useAuthStore } from "../../auth/authStore";
@@ -68,7 +69,7 @@ function UsageHistory({
                 <div>
                     <h1 className="text-2xl font-bold">AI Usage History</h1>
 
-                    <p className="mt-1 text-gray-500">
+                    <p className="mt-1 text-gray-600">
                         See what your workflows&apos; AI calls use and cost.
                     </p>
                 </div>
@@ -93,13 +94,13 @@ function UsageHistory({
             {summary && summary.calls > 0 && <UsageSummary summary={summary} />}
 
             <section>
-                {loading && <p className="text-gray-500">Loading...</p>}
+                {loading && <Loader />}
 
                 {!loading && !failed && rows.length > 0 && (
                     <>
                         <h2 className="text-lg font-semibold">Calls</h2>
 
-                        <p className="mt-1 mb-4 text-sm text-gray-500">
+                        <p className="mt-1 mb-4 text-sm text-gray-600">
                             Costs are estimates in US dollars, based on the
                             model&apos;s price when the call was made. Your
                             provider&apos;s bill may differ.
@@ -129,13 +130,12 @@ function UsageHistory({
 
                 <div className="flex flex-wrap items-center justify-between gap-x-6">
                     {!loading && rows.length > 0 && (
-                        <p className="mt-6 text-sm text-gray-500">
+                        <p className="mt-6 text-sm text-gray-600">
                             {result?.range}
                         </p>
                     )}
 
                     <Pagination
-                        raised
                         page={page}
                         lastPage={lastPage}
                         onChange={setPage}
