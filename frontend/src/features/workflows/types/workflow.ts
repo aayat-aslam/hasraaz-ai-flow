@@ -14,7 +14,8 @@ export type WorkflowNodeType =
     | 'loop'
     | 'merge'
     | 'filter'
-    | 'delay';
+    | 'delay'
+    | 'connector';
 
 export interface WorkflowNode {
     id: string;

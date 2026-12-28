@@ -5,6 +5,12 @@ import { describeNode } from "./nodeLogic";
 
 const ai = { model: "gpt", credential_id: "key", prompt: "Say hi" };
 
+const connector = {
+    connector_action: "google_sheets.append_rows",
+    connection_id: "id",
+    parameters_json: "{}",
+};
+
 const complete: [WorkflowNodeType, Record<string, unknown>, string][] = [
     ["trigger", {}, "Start when someone runs it"],
     ["trigger", { mode: "schedule", cron: "0 9 * * *" }, "Start on schedule 0 9 * * *"],
@@ -26,6 +32,7 @@ const complete: [WorkflowNodeType, Record<string, unknown>, string][] = [
     ["filter", { collection_field: "rows", rules_json: "[{}]" }, "Keep items in rows if its rule matches"],
     ["filter", { collection_field: "rows", rules_json: "[{},{}]", rules_mode: "all" }, "Keep items in rows if all 2 rules match"],
     ["delay", { seconds: "30" }, "Wait 30 seconds"],
+    ["connector", connector, "Run google sheets: append rows"],
 ];
 
 it.each(complete)("describes a %s node %j", (type, data, text) => {
@@ -52,6 +59,9 @@ const unfinished: [WorkflowNodeType, Record<string, unknown>, string][] = [
     ["filter", { collection_field: "$", rules_json: "{}" }, "Fix the filter rules"],
     ["delay", { seconds: "0" }, "Enter 1 to 3600 seconds"],
     ["delay", { seconds: "3601" }, "Enter 1 to 3600 seconds"],
+    ["connector", { ...connector, connector_action: "" }, "Choose an action"],
+    ["connector", { ...connector, connection_id: "" }, "Choose a connection"],
+    ["connector", { ...connector, parameters_json: "[]" }, "Fix the action parameters"],
 ];
 
 it.each(unfinished)("says what a %s node %j still needs", (type, data, text) => {

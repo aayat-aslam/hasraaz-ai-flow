@@ -33,6 +33,12 @@ import AiUsagePage from
 import WorkflowTriggerPage from
         "./features/automation/pages/WorkflowTriggerPage";
 
+import IntegrationMarketplacePage from
+        "./features/integrations/pages/IntegrationMarketplacePage";
+
+import OAuthCallbackPage from
+        "./features/integrations/pages/OAuthCallbackPage";
+
 function AppContent() {
   const fetchUser = useAuthStore(
       (state) => state.fetchUser
@@ -96,6 +102,16 @@ function AppContent() {
             <Route
                 path="/ai/usage"
                 element={<AiUsagePage />}
+            />
+
+            <Route
+                path="/integrations"
+                element={<IntegrationMarketplacePage />}
+            />
+
+            <Route
+                path="/integrations/oauth/callback/:provider"
+                element={<OAuthCallbackPage />}
             />
 
           </Route>

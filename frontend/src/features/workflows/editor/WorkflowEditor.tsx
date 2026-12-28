@@ -76,6 +76,7 @@ const nodeTypes = {
     merge: WorkflowNodeCard,
     filter: WorkflowNodeCard,
     delay: WorkflowNodeCard,
+    connector: WorkflowNodeCard,
 };
 
 // React Flow styles its built-in "output" type, which would draw a second box

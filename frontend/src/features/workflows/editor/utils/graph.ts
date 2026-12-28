@@ -59,6 +59,17 @@ export const NODE_REGISTRY = {
         defaults: {},
     },
     ...AUTOMATION_NODES,
+
+    connector: {
+        label: "Integration",
+        description: "Execute a connected application action",
+        color: "#0284c7",
+        defaults: {
+            connector_action: "",
+            connection_id: "",
+            parameters_json: "{}",
+        },
+    },
 };
 
 // The API rejects anything larger.
