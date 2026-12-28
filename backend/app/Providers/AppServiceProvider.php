@@ -18,6 +18,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(
+            \App\Services\Connectors\ConnectorRegistry::class
+        );
+
+        $this->app->singleton(
             \App\Services\Execution\NodeRegistry::class,
 
             function ($app) {
@@ -55,6 +59,14 @@ class AppServiceProvider extends ServiceProvider
 
                     $app->make(
                         \App\Services\Automation\Http\HttpRequestRunner::class
+                    )
+                );
+
+                $registry->register(
+                    'connector',
+
+                    $app->make(
+                        \App\Services\Connectors\ConnectorNodeRunner::class
                     )
                 );
 

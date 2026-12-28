@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Schedule;
 use App\Models\AiCall;
 use Illuminate\Support\Facades\DB;
 use App\Models\HttpNodeCall;
+use App\Models\OAuthAttempt;
+use App\Models\ConnectorCall;
 
 Schedule::command('workflow:dispatch')
     ->everyFiveSeconds()
@@ -74,3 +76,49 @@ Schedule::call(function () {
     ->name('workflow:http-reconcile')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+Schedule::call(function () {
+
+    OAuthAttempt::query()
+
+        ->where(
+            'expires_at',
+            '<=',
+            now()
+        )
+
+        ->delete();
+
+})
+    ->name('connectors:cleanup-oauth')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+Schedule::call(function () {
+
+    ConnectorCall::query()
+
+        ->where('status', 'started')
+
+        ->where(
+            'created_at',
+            '<=',
+            now()->subMinutes(2)
+        )
+
+        ->update([
+
+            'status' => 'unknown',
+
+            'error_code' =>
+                'abandoned_connector_request',
+
+            'finished_at' => now(),
+
+            'updated_at' => now(),
+        ]);
+
+})
+    ->name('connectors:reconcile')
+    ->everyMinute()
+    ->withoutOverlapping();

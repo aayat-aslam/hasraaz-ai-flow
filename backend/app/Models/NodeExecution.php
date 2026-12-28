@@ -46,4 +46,11 @@ class NodeExecution extends Model
     {
         return $this->hasOne(\App\Models\HttpNodeCall::class);
     }
+
+    public function connectorCall(): HasOne
+    {
+        return $this->hasOne(
+            \App\Models\ConnectorCall::class
+        );
+    }
 }

@@ -51,6 +51,8 @@ class DemoDataTest extends TestCase
         $this->assertSame(['cancelled', 'failed', 'running', 'succeeded'], $statuses('workflow_executions'));
         $this->assertSame(['completed', 'failed', 'rejected', 'started', 'unknown'], $statuses('ai_calls'));
 
+        $this->assertSame(['completed', 'failed', 'unknown'], $statuses('connector_calls'));
+
         $this->assertSame(
             ['invalid_or_incomplete_output', 'output_limit_reached'],
             DB::table('ai_calls')->where('status', 'failed')

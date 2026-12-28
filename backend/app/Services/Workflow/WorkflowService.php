@@ -4,6 +4,7 @@ namespace App\Services\Workflow;
 
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
+use App\Services\Connectors\ConnectorConfiguration;
 use App\Services\Execution\NodeRegistry;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -130,6 +131,16 @@ class WorkflowService
                 $definition,
                 $lockedWorkflow->organization_id
             );
+
+            // The connection must be active and belong to this organization.
+            foreach ($definition['nodes'] as $node) {
+                if ($node['type'] === 'connector') {
+                    ConnectorConfiguration::resolve(
+                        $node,
+                        $lockedWorkflow->organization_id
+                    );
+                }
+            }
 
             $lastVersion = WorkflowVersion::query()
                 ->where('workflow_id', $lockedWorkflow->id)

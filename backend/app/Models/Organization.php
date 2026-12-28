@@ -52,4 +52,11 @@ class Organization extends Model
             ])
             ->withTimestamps();
     }
+
+    public function integrationConnections():HasMany
+    {
+        return $this->hasMany(
+            \App\Models\IntegrationConnection::class
+        );
+    }
 }

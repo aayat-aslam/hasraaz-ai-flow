@@ -119,6 +119,25 @@ class NodeRegistry
                     );
                 }
             }
+
+            if ($type === 'connector') {
+
+                if (!$organizationId) {
+
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'definition' => [
+                            'Connector requires an organization.',
+                        ],
+                    ]);
+                }
+
+                \App\Services\Connectors\ConnectorConfiguration::resolve(
+
+                    $node,
+
+                    $organizationId
+                );
+            }
         }
     }
 

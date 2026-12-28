@@ -7,6 +7,7 @@ use App\Services\Execution\FieldPath;
 use App\Services\Workflow\NodeName;
 use Illuminate\Validation\ValidationException;
 use JsonException;
+use App\Services\Connectors\ConnectorConfiguration;
 
 class NodeConfiguration
 {
@@ -91,6 +92,12 @@ class NodeConfiguration
             case 'http':
 
                 self::http($data);
+
+                break;
+
+            case 'connector':
+
+                ConnectorConfiguration::parse($node);
 
                 break;
         }

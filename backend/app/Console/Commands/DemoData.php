@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Models\AiCredential;
 use App\Models\AiModel;
+use App\Models\IntegrationConnection;
+use App\Models\OAuthAttempt;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
@@ -11,6 +13,9 @@ use App\Models\Workflow;
 use App\Models\WorkflowExecution;
 use App\Services\Automation\Http\HttpTransport;
 use App\Services\Automation\Triggers\TriggerManager;
+use App\Services\Connectors\Http\ConnectorRequest;
+use App\Services\Connectors\Http\ConnectorResponse;
+use App\Services\Connectors\Http\ConnectorTransport;
 use App\Services\Execution\ExecutionEngine;
 use App\Services\Execution\NodeRegistry;
 use App\Services\OrganizationService;
@@ -114,6 +119,7 @@ class DemoData extends Command
         Http::preventStrayRequests();
         Http::fake(fn (Request $request) => $this->respond($request));
         $this->fakeHttpNodes();
+        $this->fakeConnectors();
 
         try {
             $account ? $this->createUsageFor($account) : $this->create();
@@ -404,9 +410,72 @@ class DemoData extends Command
             $this->runWorkflow($orders, $owner, ['scheduled_at' => now()->toIso8601String()], days: $days, answer: compact('status'), trigger: 'schedule');
         }
 
+        $this->connectors($company, $owner, $start, $result);
+
         $this->showAsRunning($this->runWorkflow($summary, $member, ['product' => 'Desk lamp'], days: 0, answer: [
             'answer' => 'A lamp.', 'input' => 1, 'output' => 1, 'latency' => 1,
         ]));
+    }
+
+    private function connectors(
+        Organization $company,
+        User $owner,
+        array $start,
+        array $result
+    ): void {
+        $this->at(days: 15);
+
+        $connect = fn (string $provider, string $name, array $extra = []) =>
+            IntegrationConnection::create($extra + [
+                'organization_id' => $company->id,
+                'created_by' => $owner->id,
+                'provider' => $provider,
+                'name' => $name,
+                'status' => 'active',
+                'secrets' => ['access_token' => self::API_KEY],
+                'settings' => [],
+                'scopes' => config("connectors.providers.{$provider}.scopes"),
+            ]);
+
+        $slack = $connect('slack', 'Team Slack');
+        $connect('gmail', 'Support mailbox', [
+            'status' => 'reconnect_required', 'secrets' => null,
+        ]);
+
+        // Already used and expired, so it can't be used to sign in.
+        OAuthAttempt::create([
+            'organization_id' => $company->id,
+            'user_id' => $owner->id,
+            'provider' => 'slack',
+            'connection_name' => 'Team Slack',
+            'state_hash' => hash('sha256', Str::random(40)),
+            'proof_hash' => hash('sha256', Str::random(40)),
+            'expires_at' => now()->addMinutes(10),
+            'consumed_at' => now(),
+        ]);
+
+        $alert = $this->workflow($company, $owner, 'Slack order alert', [
+            $start,
+            ['alert', 'connector', [
+                'label' => 'Tell the team',
+                'connector_action' => 'slack.send_message',
+                'connection_id' => $slack->id,
+                'parameters_json' => '{"channel_id":"C0123456789"}',
+            ]],
+            $result,
+        ], description: 'Posts a message in Slack for a new order.');
+        $this->publish($alert, $owner);
+
+        $sent = ['ok' => true, 'channel' => 'C0123456789', 'ts' => '1766900000.000100'];
+
+        foreach ([
+            [200, $sent, 11],
+            [200, ['ok' => false, 'error' => 'channel_not_found'], 6],
+            [503, [], 4],
+            [200, $sent, 2],
+        ] as [$status, $body, $days]) {
+            $this->runWorkflow($alert, $owner, ['text' => 'New order: 59 USD'], days: $days, answer: compact('status', 'body'));
+        }
     }
 
     private function join(
@@ -647,6 +716,28 @@ class DemoData extends Command
         app()->forgetInstance(NodeRegistry::class);
     }
 
+    /**
+     * Connectors have their own transport too.
+     */
+    private function fakeConnectors(): void
+    {
+        $answer = fn () => $this->answer;
+
+        app()->instance(ConnectorTransport::class, new class($answer) extends ConnectorTransport
+        {
+            public function __construct(private readonly Closure $answer) {}
+
+            public function send(ConnectorRequest $request): ConnectorResponse
+            {
+                ['status' => $status, 'body' => $body] = ($this->answer)();
+
+                return new ConnectorResponse($status, json_encode($body));
+            }
+        });
+
+        app()->forgetInstance(NodeRegistry::class);
+    }
+
     private function respond(Request $request)
     {
         $answer = $this->answer;
@@ -762,6 +853,9 @@ class DemoData extends Command
 
             DB::table('ai_calls')->whereIn('execution_id', $executions)->delete();
             DB::table('http_node_calls')->whereIn('execution_id', $executions)->delete();
+            DB::table('connector_calls')->whereIn('execution_id', $executions)->delete();
+            DB::table('integration_connections')->whereIn('organization_id', $organizations)->delete();
+            DB::table('oauth_attempts')->whereIn('organization_id', $organizations)->delete();
             DB::table('workflow_triggers')->whereIn('workflow_id', $workflows)->delete();
             DB::table('node_executions')->whereIn('execution_id', $executions)->delete();
             DB::table('workflow_executions')->whereIn('id', $executions)->delete();
