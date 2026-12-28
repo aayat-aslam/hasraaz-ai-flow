@@ -42,6 +42,11 @@
   --edge-false: #b3322c;
   --logo-text: black;
 
+  /* Told apart by brightness too, for people who can't see the hues. */
+  --chart-succeeded: #4aa528;
+  --chart-failed: #a82a24;
+  --chart-other: #94a3b8;
+
   /* The light that falls on glass, and how much of it shows. */
   --glass-base: white;
   --glass-top: 86%;
@@ -63,6 +68,9 @@
   --edge-true: #69dc42;
   --edge-false: #f0837d;
   --logo-text: white;
+
+  --chart-succeeded: #55b832;
+  --chart-failed: #d9443d;
 
   --glass-base: #111a2e;
   --glass-top: 82%;
@@ -212,6 +220,38 @@ body,
   .glass-front {
     background: var(--glass-base);
   }
+}
+
+/* The bar at the top: glass, with the logo's colours along its lower edge. */
+.nav-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--glass-base) 80%, transparent);
+  backdrop-filter: blur(14px) saturate(1.7);
+  box-shadow:
+    inset 0 2px 2px rgb(255 255 255 / calc(0.95 * var(--glass-light))),
+    0 4px 16px rgb(15 23 42 / 0.12);
+}
+
+.nav-bar::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-brand-blue), var(--color-brand-red), var(--color-brand-amber), var(--color-brand-green));
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nav-bar::before {
+    background: var(--glass-base);
+  }
+}
+
+/* What is jumped to must not end up under the bar. */
+html:has(.nav-bar) {
+  scroll-padding-top: 6rem;
 }
 
 /* A table row tinted with --row. Pointed at, it deepens and a gleam crosses it. */

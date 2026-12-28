@@ -105,6 +105,8 @@ class WorkflowExecutionController extends Controller
 
         $executions = WorkflowExecution::query()
 
+            ->with('workflow:id,name')
+
             ->where(
                 'organization_id',
                 $this->organizationId($request)

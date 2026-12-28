@@ -39,6 +39,12 @@ import IntegrationMarketplacePage from
 import OAuthCallbackPage from
         "./features/integrations/pages/OAuthCallbackPage";
 
+import ExecutionMonitorPage from
+        "./features/monitoring/pages/ExecutionMonitorPage";
+
+import MonitoringDashboardPage from
+        "./features/monitoring/pages/MonitoringDashboardPage";
+
 function AppContent() {
   const fetchUser = useAuthStore(
       (state) => state.fetchUser
@@ -112,6 +118,16 @@ function AppContent() {
             <Route
                 path="/integrations/oauth/callback/:provider"
                 element={<OAuthCallbackPage />}
+            />
+
+            <Route
+                path="/monitoring"
+                element={<MonitoringDashboardPage />}
+            />
+
+            <Route
+                path="/executions/:id/monitor"
+                element={<ExecutionMonitorPage />}
             />
 
           </Route>

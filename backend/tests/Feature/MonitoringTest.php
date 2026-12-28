@@ -231,6 +231,17 @@ class MonitoringTest extends AutomationTestCase
         $this->assertStringNotContainsString('lease', $response->content());
     }
 
+    public function test_the_list_of_runs_names_their_workflow(): void
+    {
+        $this->start();
+        // Archived workflows keep their name.
+        $this->workflow->delete();
+
+        $this->api('executions')
+            ->assertOk()
+            ->assertJsonPath('data.0.workflow_name', 'Automation workflow');
+    }
+
     public function test_events_can_be_read_in_parts(): void
     {
         $path = "executions/{$this->start()->id}/events";
