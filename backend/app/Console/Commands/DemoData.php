@@ -13,6 +13,8 @@ use App\Models\Workflow;
 use App\Models\WorkflowExecution;
 use App\Services\Automation\Http\HttpTransport;
 use App\Services\Automation\Triggers\TriggerManager;
+use App\Services\Billing\BillingAccounts;
+use App\Services\Billing\BillingUsage;
 use App\Services\Connectors\Http\ConnectorRequest;
 use App\Services\Connectors\Http\ConnectorResponse;
 use App\Services\Connectors\Http\ConnectorTransport;
@@ -122,6 +124,31 @@ class DemoData extends Command
         $this->fakeHttpNodes();
         $this->fakeConnectors();
 
+        // Made-up runs must not use up what the plan includes.
+        $this->laravel->instance(
+            BillingUsage::class,
+            new class(app(BillingAccounts::class)) extends BillingUsage
+            {
+                public function reserveExecution(string $org): void {}
+
+                public function reserveAi(
+                    string $org,
+                    string $nodeExecutionId,
+                    int $estimatedInputTokens,
+                    int $maxOutputTokens,
+                    ?int $inputPriceMicros,
+                    ?int $outputPriceMicros
+                ): void {}
+
+                public function settleAi(
+                    string $org,
+                    string $nodeExecutionId,
+                    ?int $actualInputTokens,
+                    ?int $actualOutputTokens
+                ): void {}
+            }
+        );
+
         try {
             $account ? $this->createUsageFor($account) : $this->create();
         } catch (Throwable $exception) {
@@ -130,6 +157,7 @@ class DemoData extends Command
             throw $exception;
         } finally {
             Carbon::setTestNow();
+            $this->laravel->forgetInstance(BillingUsage::class);
         }
 
         if ($account) {
@@ -199,6 +227,15 @@ class DemoData extends Command
         $this->workflowsAndRuns($company, $users, $keys);
         $this->incidents($company);
         $this->frameworkTables($owner);
+
+        // The organizations are a month old, so their trial would be over.
+        Carbon::setTestNow();
+        DB::table('billing_accounts')
+            ->whereIn('organization_id', [$company->id, $agency->id])
+            ->update([
+                'trial_started_at' => now(),
+                'trial_ends_at' => now()->addDays((int) config('billing.trial_days')),
+            ]);
     }
 
     /**
@@ -926,6 +963,14 @@ class DemoData extends Command
                 ->whereNotIn('id', DB::table('ai_calls')->select('credential_id'))
                 ->delete();
             DB::table('ai_rate_windows')->whereIn('organization_id', $organizations)->delete();
+            // In this order, because they refer to each other.
+            foreach ([
+                'billing_ai_reservations', 'billing_usage_months',
+                'billing_invoices', 'billing_subscriptions', 'billing_accounts',
+            ] as $table) {
+                DB::table($table)->whereIn('organization_id', $organizations)->delete();
+            }
+
             DB::table('organization_members')->whereIn('organization_id', $organizations)->delete();
             DB::table('users')->whereIn('current_organization_id', $organizations)
                 ->update(['current_organization_id' => null]);

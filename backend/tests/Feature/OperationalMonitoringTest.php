@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Jobs\PublishExecutionEvent;
 use App\Jobs\RunWorkflowNode;
+use App\Jobs\SyncBillingSubscription;
 use App\Models\User;
 use App\Services\Monitoring\OperationalIncidents;
 use App\Services\Monitoring\OperationalMetrics;
@@ -110,7 +111,7 @@ class OperationalMonitoringTest extends TestCase
             $supervisors = collect($plan->toSupervisorOptions()[$environment] ?? $plan->toSupervisorOptions()['*'])
                 ->keyBy('queue');
 
-            foreach ([new RunWorkflowNode('n'), new PublishExecutionEvent('e')] as $job) {
+            foreach ([new RunWorkflowNode('n'), new PublishExecutionEvent('e'), new SyncBillingSubscription('b')] as $job) {
                 $this->assertGreaterThanOrEqual($job->timeout, $supervisors[$job->queue]->timeout);
                 $this->assertLessThan(
                     config('queue.connections.redis.retry_after'),

@@ -119,6 +119,7 @@ return [
     'waits' => [
         'redis:workflow' => 60,
         'redis:monitoring' => 60,
+        'redis:billing' => 60,
     ],
 
     /*
@@ -245,6 +246,21 @@ return [
             'maxJobs' => 1000,
             'maxTime' => 3600,
         ],
+
+        'supervisor-billing' => [
+            'connection' => 'redis',
+            'queue' => ['billing'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 3,
+            'maxTime' => 3600,
+            'maxJobs' => 500,
+            'memory' => 128,
+            'tries' => 1,
+            // Longer than SyncBillingSubscription, below retry_after.
+            'timeout' => 65,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
@@ -256,6 +272,12 @@ return [
             'supervisor-monitoring' => [
                 'maxProcesses' => 3,
             ],
+
+            'supervisor-billing' => [
+                'maxProcesses' => 3,
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 3,
+            ],
         ],
 
         'local' => [
@@ -264,6 +286,10 @@ return [
             ],
 
             'supervisor-monitoring' => [
+                'maxProcesses' => 1,
+            ],
+
+            'supervisor-billing' => [
                 'maxProcesses' => 1,
             ],
         ],
@@ -275,6 +301,10 @@ return [
             ],
 
             'supervisor-monitoring' => [
+                'maxProcesses' => 1,
+            ],
+
+            'supervisor-billing' => [
                 'maxProcesses' => 1,
             ],
         ],

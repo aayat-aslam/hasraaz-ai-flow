@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Billing\BillingAccounts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -22,6 +23,10 @@ class OrganizationService
                 'owner_id' => $user->id,
                 'status' => 'active',
             ]);
+
+            // Starts the free trial.
+            app(BillingAccounts::class)
+                ->lock((string) $organization->id);
 
             $ownerRole = Role::where('slug', 'owner')->firstOrFail();
 

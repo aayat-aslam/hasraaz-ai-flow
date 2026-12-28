@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Workflow;
+use App\Policies\OrganizationBillingPolicy;
 use App\Policies\WorkflowPolicy;
 use App\Services\Automation\AutomationNodeRunner;
 use App\Services\Automation\Http\HttpRequestRunner;
@@ -120,5 +121,15 @@ class AppServiceProvider extends ServiceProvider
                 source: $queue
             );
         }));
+
+        Gate::define(
+            'billing.view',
+            [OrganizationBillingPolicy::class, 'view']
+        );
+
+        Gate::define(
+            'billing.manage',
+            [OrganizationBillingPolicy::class, 'manage']
+        );
     }
 }

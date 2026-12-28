@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\V1\AiCatalogController;
 use App\Http\Controllers\Api\V1\AiCredentialController;
 use App\Http\Controllers\Api\V1\AiStreamController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BillingController;
+use App\Http\Controllers\Api\V1\BillingWebhookController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\WorkflowExecutionController;
@@ -56,6 +58,20 @@ Route::prefix('v1')->group(function () {
         ->whereUuid('triggerId')
         ->middleware('throttle:workflow-webhooks')
         ->name('workflow.webhook');
+
+    // Called by the payment providers, which sign each request.
+    Route::prefix('webhooks/billing')->group(function () {
+
+        Route::post(
+            '/stripe',
+            [BillingWebhookController::class, 'stripe']
+        );
+
+        Route::post(
+            '/razorpay',
+            [BillingWebhookController::class, 'razorpay']
+        );
+    });
 
     /*
     |--------------------------------------------------------------------------
@@ -274,6 +290,34 @@ Route::prefix('v1')->group(function () {
                 '/monitoring/dashboard',
                 [MonitoringController::class, 'dashboard']
             );
+
+            Route::prefix('billing')->group(function () {
+
+                Route::get(
+                    '/plans',
+                    [BillingController::class, 'plans']
+                );
+
+                Route::get(
+                    '/',
+                    [BillingController::class, 'show']
+                );
+
+                Route::get(
+                    '/invoices',
+                    [BillingController::class, 'invoices']
+                );
+
+                Route::post(
+                    '/checkout',
+                    [BillingController::class, 'checkout']
+                )->middleware('throttle:10,1,billing');
+
+                Route::post(
+                    '/cancel',
+                    [BillingController::class, 'cancel']
+                )->middleware('throttle:10,1,billing');
+            });
 
         });
 

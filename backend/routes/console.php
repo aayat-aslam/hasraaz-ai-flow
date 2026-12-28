@@ -143,3 +143,7 @@ Schedule::call(function () {
     ->name('connectors:reconcile')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('billing:dispatch')
+    ->everyFifteenSeconds()
+    ->withoutOverlapping(1);
