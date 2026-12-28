@@ -60,6 +60,20 @@ function AppContent() {
     fetchUser();
   }, [fetchUser]);
 
+  // Another tab switched the organization. This one would go on showing the old
+  // one, but save to the new one.
+  useEffect(() => {
+    const onStorage = ({ key, oldValue, newValue }: StorageEvent) => {
+      if (key === "current_organization_id" && oldValue && newValue) {
+        window.location.assign("/dashboard");
+      }
+    };
+
+    window.addEventListener("storage", onStorage);
+
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   const theme = useAuthStore((state) => state.user?.theme);
 
   useLayoutEffect(() => {

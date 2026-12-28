@@ -92,7 +92,7 @@ export default function PlanCard({
                 </p>
             ) : plan.code === "trial" ? (
                 <p className="text-sm text-gray-700">
-                    One trial per organization
+                    Only for your first organization
                 </p>
             ) : plan.providers.length === 0 ? (
                 <p className="text-sm text-gray-700">Not available yet</p>

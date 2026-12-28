@@ -26,20 +26,43 @@ class BillingAccounts
             $organization->created_at
         )->utc();
 
+        $account = fn () => DB::table('billing_accounts')
+            ->where('organization_id', $organizationId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($existing = $account()) {
+            return $existing;
+        }
+
         DB::table('billing_accounts')->insertOrIgnore([
             'organization_id' => $organizationId,
             'trial_started_at' => $start,
-            'trial_ends_at' => $start->addDays(
-                (int) config('billing.trial_days')
-            ),
+            // Without a trial it is over as soon as it starts.
+            'trial_ends_at' => $this->hadTrial($organization)
+                ? $start
+                : $start->addDays((int) config('billing.trial_days')),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
+        return $account();
+    }
+
+    /** One trial per owner, or new organizations would never have to pay. */
+    private function hadTrial(object $organization): bool
+    {
         return DB::table('billing_accounts')
-            ->where('organization_id', $organizationId)
-            ->lockForUpdate()
-            ->first();
+            ->join(
+                'organizations',
+                'organizations.id',
+                '=',
+                'billing_accounts.organization_id'
+            )
+            ->where('organizations.owner_id', $organization->owner_id)
+            ->where('organizations.id', '!=', $organization->id)
+            ->whereColumn('trial_ends_at', '>', 'trial_started_at')
+            ->exists();
     }
 
     public function currentSubscription(

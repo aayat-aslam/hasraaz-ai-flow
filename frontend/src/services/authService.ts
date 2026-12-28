@@ -51,6 +51,10 @@ export const authService = {
         return api.post("/auth/refresh");
     },
 
+    async createOrganization(name: string) {
+        await api.post("/organizations", { name });
+    },
+
     async switchOrganization(organizationId: string) {
         return api.post("/organizations/switch", {
             organization_id: organizationId,

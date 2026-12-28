@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class OrganizationTest extends TestCase
@@ -159,5 +160,121 @@ class OrganizationTest extends TestCase
             'role_id' => Role::where('slug', 'member')->value('id'),
             'status' => 'active',
         ]);
+    }
+
+    private function create(User $user, string $name = 'Second Company'): TestResponse
+    {
+        return $this->actingAs($user, 'api')
+            ->postJson('/api/v1/organizations', ['name' => $name]);
+    }
+
+    private function entitlement(User $user, string $organizationId): ?string
+    {
+        return $this->actingAs($user, 'api')
+            ->withHeader('X-Organization-Id', $organizationId)
+            ->getJson('/api/v1/billing')
+            ->json('data.entitlement.status');
+    }
+
+    public function test_user_can_create_an_organization(): void
+    {
+        $user = User::factory()->create();
+
+        $id = $this->create($user, 'My Company')
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'My Company')
+            ->json('data.id');
+
+        $this->assertSame($id, $user->fresh()->current_organization_id);
+        $this->assertDatabaseHas('organization_members', [
+            'organization_id' => $id,
+            'user_id' => $user->id,
+            'role_id' => Role::where('slug', 'owner')->value('id'),
+            'status' => 'active',
+        ]);
+        $this->assertSame('trialing', $this->entitlement($user, $id));
+    }
+
+    public function test_only_the_first_own_organization_gets_a_trial(): void
+    {
+        $user = User::factory()->create();
+
+        $first = $this->create($user)->json('data.id');
+        $second = $this->create($user)->assertCreated()->json('data.id');
+
+        $this->assertSame('trialing', $this->entitlement($user, $first));
+        $this->assertSame('inactive', $this->entitlement($user, $second));
+
+        // Not even when the first trial is over.
+        $this->travel(15)->days();
+        $third = $this->create($user)->assertCreated()->json('data.id');
+        $this->assertSame('inactive', $this->entitlement($user, $third));
+    }
+
+    public function test_being_a_member_elsewhere_does_not_use_up_the_trial(): void
+    {
+        $owner = User::factory()->create();
+        $user = User::factory()->create();
+        $company = $this->create($owner)->json('data.id');
+
+        OrganizationMember::create([
+            'organization_id' => $company,
+            'user_id' => $user->id,
+            'role_id' => Role::where('slug', 'member')->value('id'),
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        $own = $this->create($user)->json('data.id');
+
+        $this->assertSame('trialing', $this->entitlement($user, $own));
+    }
+
+    public function test_an_organization_needs_a_name_that_fits(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (['', '   ', str_repeat('a', 256)] as $name) {
+            $this->create($user, $name)->assertJsonValidationErrorFor('name');
+        }
+
+        $this->create($user, str_repeat('a', 255))->assertCreated();
+        $this->assertDatabaseCount('organizations', 1);
+    }
+
+    public function test_creating_organizations_needs_a_login_and_has_a_limit(): void
+    {
+        $this->postJson('/api/v1/organizations', ['name' => 'Company'])
+            ->assertUnauthorized();
+
+        $user = User::factory()->create();
+
+        foreach (range(1, 10) as $_) {
+            $this->create($user, '')->assertUnprocessable();
+        }
+
+        $this->create($user)->assertTooManyRequests();
+    }
+
+    public function test_the_list_shows_only_active_memberships(): void
+    {
+        $user = User::factory()->create();
+        $id = $this->create($user)->json('data.id');
+        $left = $this->createOrganizationFor(User::factory()->create());
+
+        OrganizationMember::create([
+            'organization_id' => $left->id,
+            'user_id' => $user->id,
+            'role_id' => Role::where('slug', 'member')->value('id'),
+            'status' => 'inactive',
+            'joined_at' => now(),
+        ]);
+
+        $this->actingAs($user, 'api')
+            ->getJson('/api/v1/organizations')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $id)
+            ->assertJsonPath('data.0.role', 'owner');
     }
 }

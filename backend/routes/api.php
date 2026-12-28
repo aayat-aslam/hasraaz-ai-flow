@@ -105,7 +105,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/organizations', [
             OrganizationController::class,
             'store',
-        ]);
+        ])->middleware('throttle:10,1,organizations');
 
         Route::post('/organizations/switch', [
             OrganizationController::class,

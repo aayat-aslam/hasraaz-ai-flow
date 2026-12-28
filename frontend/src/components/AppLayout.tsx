@@ -20,6 +20,7 @@ import { useAuthStore } from "../features/auth/authStore";
 import ThemeToggle from "../features/theme/ThemeToggle";
 import { PLAIN_BUTTON, TILE_SHADOW } from "../utils/depth";
 import Logo from "./Logo";
+import OrganizationMenu from "./OrganizationMenu";
 
 // A link with a permission is only shown to roles that have it.
 const links: {
@@ -116,13 +117,13 @@ export default function AppLayout() {
         <div className="min-h-screen">
 
             <header ref={header} className="nav-bar sticky top-0 z-30">
-                <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
+                <div className="flex items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
                     <Link
                         to="/dashboard"
                         onClick={() => setOpen(false)}
                         className="shrink-0 rounded-lg"
                     >
-                        <Logo className="h-11 w-auto" />
+                        <Logo className="h-9 w-auto max-[359px]:h-8 sm:h-11" />
                     </Link>
 
                     <nav
@@ -158,16 +159,18 @@ export default function AppLayout() {
                         ))}
                     </nav>
 
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+                        <OrganizationMenu />
+
                         <ThemeToggle
-                            className={`border-slate-300 bg-white p-2.5 ${PLAIN_BUTTON}`}
+                            className={`border-slate-300 bg-white p-2 sm:p-2.5 ${PLAIN_BUTTON}`}
                         />
 
                         <button
                             type="button"
                             title="Logout"
                             onClick={logout}
-                            className={`flex items-center gap-2 rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:px-3.5 xl:max-2xl:px-2.5 ${PLAIN_BUTTON}`}
+                            className={`flex items-center gap-2 rounded-lg border border-slate-300 bg-white p-2 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:p-2.5 sm:px-3.5 xl:max-2xl:px-2.5 ${PLAIN_BUTTON}`}
                         >
                             <LogOut aria-hidden="true" size={18} />
                             {/* Between these sizes the links need the room. */}
@@ -183,7 +186,7 @@ export default function AppLayout() {
                             aria-expanded={open}
                             aria-controls="main-menu"
                             onClick={() => setOpen(!open)}
-                            className={`flex rounded-lg border border-slate-300 bg-white p-2.5 text-slate-700 hover:bg-slate-100 xl:hidden ${PLAIN_BUTTON}`}
+                            className={`flex rounded-lg border border-slate-300 bg-white p-2 text-slate-700 hover:bg-slate-100 sm:p-2.5 xl:hidden ${PLAIN_BUTTON}`}
                         >
                             {open ? (
                                 <X aria-hidden="true" size={18} />

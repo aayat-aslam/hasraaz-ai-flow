@@ -19,6 +19,16 @@ interface User {
     }>;
 }
 
+/** Names the organization for requests that don't do so themselves. */
+function rememberOrganization(user: User) {
+    const organizationId =
+        user.current_organization_id ?? user.organizations[0]?.id;
+
+    if (organizationId) {
+        localStorage.setItem("current_organization_id", organizationId);
+    }
+}
+
 interface AuthState {
     user: User | null;
     loading: boolean;
@@ -38,6 +48,11 @@ interface AuthState {
     fetchUser: () => Promise<void>;
 
     logout: () => Promise<void>;
+
+    switchOrganization: (organizationId: string) => Promise<void>;
+
+    /** Also switches to the new one. */
+    createOrganization: (name: string) => Promise<void>;
 
     /** Shows at once, and goes back if it could not be saved. */
     setTheme: (theme: Theme) => Promise<void>;
@@ -62,16 +77,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         const user = await authService.me();
 
-        const organizationId =
-            user.current_organization_id ??
-            user.organizations[0]?.id;
-
-        if (organizationId) {
-            localStorage.setItem(
-                "current_organization_id",
-                organizationId
-            );
-        }
+        rememberOrganization(user);
 
         set({
             user,
@@ -120,6 +126,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         try {
             const user = await authService.me();
 
+            // It may have been switched on another device.
+            rememberOrganization(user);
+
             set({
                 user,
                 authenticated: true,
@@ -156,6 +165,34 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 authenticated: false,
                 loading: false,
             });
+        }
+    },
+
+    switchOrganization: async (organizationId) => {
+        await authService.switchOrganization(organizationId);
+
+        const { user } = get();
+
+        if (!user) return;
+
+        const changed = { ...user, current_organization_id: organizationId };
+
+        rememberOrganization(changed);
+        set({ user: changed });
+    },
+
+    createOrganization: async (name) => {
+        await authService.createOrganization(name);
+
+        try {
+            const user = await authService.me();
+
+            rememberOrganization(user);
+            set({ user });
+        } catch {
+            // It exists, so this is no reason to create it again. Asks to
+            // load everything again instead.
+            set({ user: null, authenticated: false, connectionError: true });
         }
     },
 
