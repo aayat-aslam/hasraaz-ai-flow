@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\IntegrationController;
+use App\Http\Controllers\Api\MonitoringController;
 use App\Http\Controllers\Api\V1\AiCatalogController;
 use App\Http\Controllers\Api\V1\AiCredentialController;
 use App\Http\Controllers\Api\V1\AiStreamController;
@@ -258,6 +259,21 @@ Route::prefix('v1')->group(function () {
                 '/executions/{execution}/ai-stream',
                 [AiStreamController::class, 'show']
             )->middleware('throttle:20,1,ai-stream');
+
+            Route::get(
+                '/executions/{execution}/monitor',
+                [MonitoringController::class, 'show']
+            )->whereUuid('execution');
+
+            Route::get(
+                '/executions/{execution}/events',
+                [MonitoringController::class, 'events']
+            )->whereUuid('execution');
+
+            Route::get(
+                '/monitoring/dashboard',
+                [MonitoringController::class, 'dashboard']
+            );
 
         });
 

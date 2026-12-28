@@ -18,6 +18,7 @@ use App\Services\Connectors\Http\ConnectorResponse;
 use App\Services\Connectors\Http\ConnectorTransport;
 use App\Services\Execution\ExecutionEngine;
 use App\Services\Execution\NodeRegistry;
+use App\Services\Monitoring\OperationalIncidents;
 use App\Services\OrganizationService;
 use App\Services\Workflow\WorkflowService;
 use Closure;
@@ -196,6 +197,7 @@ class DemoData extends Command
             ->update(['enabled' => false, 'api_key' => null]);
 
         $this->workflowsAndRuns($company, $users, $keys);
+        $this->incidents($company);
         $this->frameworkTables($owner);
     }
 
@@ -373,6 +375,7 @@ class DemoData extends Command
         // Waiting to try again after a rate limit, then cancelled.
         $waiting = $this->runWorkflow($reply, $owner, $question('Are you open today?'), days: 2, answer: ['status' => 429, 'latency' => 240]);
         app(ExecutionEngine::class)->cancel($waiting);
+        $this->settleEvents($waiting);
 
         foreach ([['Sara Khan', 'Northwind', 9], ['Tom Lee', 'Contoso', 2]] as [$name, $companyName, $days]) {
             $this->runWorkflow($lead, $owner, ['email' => "Hi, I am {$name} from {$companyName}."], days: $days, answer: [
@@ -592,6 +595,8 @@ class DemoData extends Command
             $trigger
         )['execution']->fresh();
 
+        $this->settleEvents($execution);
+
         // The made-up answer came at once, so add the time it would take.
         if ($latency = $answer['latency'] ?? null) {
             $done = now()->addMilliseconds($latency);
@@ -607,9 +612,46 @@ class DemoData extends Command
             if ($execution->finished_at) {
                 $execution->update(['finished_at' => $done]);
             }
+
+            DB::table('execution_events')->where('execution_id', $execution->id)
+                ->where('id', '>', $this->aiStarted($execution))
+                ->update(['occurred_at' => $done]);
         }
 
         return $execution;
+    }
+
+    /**
+     * The database wrote the new events with the real time. Give them the made
+     * up one, and don't leave them for the worker to send.
+     */
+    private function settleEvents(WorkflowExecution $execution): void
+    {
+        $new = DB::table('execution_events')
+            ->join('execution_event_deliveries', 'event_id', '=', 'execution_events.id')
+            ->where('execution_id', $execution->id)
+            ->where('status', 'pending')
+            ->pluck('execution_events.id');
+
+        DB::table('execution_events')->whereIn('id', $new)
+            ->update(['occurred_at' => now()]);
+        DB::table('execution_event_deliveries')->whereIn('event_id', $new)
+            ->update([
+                'status' => 'delivered', 'attempts' => 1,
+                'available_at' => now(), 'delivered_at' => now(),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+    }
+
+    /** The event after which everything waited for the AI answer. */
+    private function aiStarted(WorkflowExecution $execution): int
+    {
+        return (int) DB::table('execution_events')
+            ->where('execution_id', $execution->id)
+            ->where('event_type', 'node.running')
+            ->whereIn('node_execution_id', $execution->nodes()
+                ->where('node_type', 'ai')->select('id'))
+            ->min('id');
     }
 
     /**
@@ -638,6 +680,24 @@ class DemoData extends Command
             'estimated_cost_micros' => null, 'result_payload' => null,
             'latency_ms' => null, 'finished_at' => null,
         ]);
+
+        // As if the answer never came.
+        DB::table('execution_events')->where('execution_id', $execution->id)
+            ->where('id', '>', $this->aiStarted($execution))->delete();
+    }
+
+    /** The app does this while sending events, which the demo skips. */
+    private function incidents($organization): void
+    {
+        $failed = WorkflowExecution::where('organization_id', $organization->id)
+            ->where('status', 'failed')->orderBy('finished_at')->get();
+
+        foreach ($failed as $run) {
+            app(OperationalIncidents::class)->record(
+                'execution_failed', $run->error_message, $organization->id,
+                $run->workflow_id, $run->id, at: $run->finished_at
+            );
+        }
     }
 
     /**
