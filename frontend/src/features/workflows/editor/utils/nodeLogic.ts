@@ -31,6 +31,20 @@ function countRules(json: string): number {
     }
 }
 
+function isJsonObject(json: string): boolean {
+    try {
+        const parsed: unknown = JSON.parse(json);
+
+        return (
+            typeof parsed === "object" &&
+            parsed !== null &&
+            !Array.isArray(parsed)
+        );
+    } catch {
+        return false;
+    }
+}
+
 /** What a node does with its current settings, in plain words. */
 export function describeNode(
     type: WorkflowNodeType,
@@ -184,6 +198,23 @@ export function describeNode(
 
             return {
                 text: `Wait ${seconds} ${+seconds === 1 ? "second" : "seconds"}`,
+            };
+        }
+
+        case "connector": {
+            const action = value("connector_action");
+
+            if (!action) return incomplete("Choose an action");
+            if (!value("connection_id")) {
+                return incomplete("Choose a connection");
+            }
+            if (!isJsonObject(value("parameters_json") || "{}")) {
+                return incomplete("Fix the action parameters");
+            }
+
+            // For example "google_sheets.append_rows".
+            return {
+                text: `Run ${action.replace(".", ": ").replaceAll("_", " ")}`,
             };
         }
     }

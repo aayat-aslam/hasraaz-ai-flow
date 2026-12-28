@@ -7,6 +7,7 @@ import {
     GitBranch,
     Globe,
     Merge,
+    Plug,
     Repeat,
     Split,
     Zap,
@@ -24,4 +25,5 @@ export const nodeIcons = {
     merge: Merge,
     filter: Funnel,
     delay: Clock,
+    connector: Plug,
 };

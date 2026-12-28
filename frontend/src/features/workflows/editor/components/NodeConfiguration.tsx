@@ -2,11 +2,11 @@ import type {
     WorkflowNode,
 } from "../../types/workflow";
 
-import AiNodeSettings from
-        "../../../ai/components/AiNodeSettings";
+import AiNodeSettings from "../../../ai/components/AiNodeSettings";
 
 import AutomationNodeSettings from "./AutomationNodeSettings";
 import FieldPathInput from "./FieldPathInput";
+import ConnectorNodeSettings from '../../../integrations/components/ConnectorNodeSettings';
 
 interface Props {
     organizationId: string;
@@ -137,6 +137,13 @@ export default function NodeConfiguration({
                             "Optional. The field to return. Leave empty to return the whole input."
                         )}
                     </>
+                )}
+
+                {node.type === 'connector' && (
+                    <ConnectorNodeSettings
+                        data={node.data}
+                        update={update}
+                    />
                 )}
 
                 <fieldset disabled={readOnly}>
