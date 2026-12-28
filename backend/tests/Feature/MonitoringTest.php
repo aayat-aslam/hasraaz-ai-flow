@@ -31,6 +31,9 @@ class MonitoringTest extends AutomationTestCase
     {
         parent::setUp();
 
+        // Nothing may reach a WebSocket server.
+        Event::fake([ExecutionChanged::class]);
+
         // Late enough on a fixed day that nothing crosses midnight.
         $this->travelTo(now()->setTime(12, 0));
 
@@ -93,7 +96,6 @@ class MonitoringTest extends AutomationTestCase
     public function test_waiting_events_of_a_run_are_sent_as_one_message(): void
     {
         $execution = $this->start();
-        Event::fake([ExecutionChanged::class]);
 
         $this->artisan('monitoring:dispatch-events')->assertSuccessful();
         $this->artisan('monitoring:dispatch-events')->assertSuccessful();

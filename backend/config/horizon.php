@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HorizonOperatorAccess;
 use Illuminate\Support\Str;
 
 return [
@@ -83,7 +84,26 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => [
+        'web',
+        HorizonOperatorAccess::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Platform Operator
+    |--------------------------------------------------------------------------
+    |
+    | Horizon shows the jobs of every organization, so it has a login of its
+    | own that no account of the app can replace. Without both values nobody
+    | gets in. In production it is only served over HTTPS.
+    |
+    */
+
+    'operator' => [
+        'username' => env('HORIZON_OPERATOR_USERNAME'),
+        'password_hash' => env('HORIZON_OPERATOR_PASSWORD_HASH'),
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -98,7 +118,7 @@ return [
 
     'waits' => [
         'redis:workflow' => 60,
-        'redis:default' => 60,
+        'redis:monitoring' => 60,
     ],
 
     /*
@@ -198,36 +218,64 @@ return [
     */
 
     'defaults' => [
-        'supervisor-1' => [
+        'supervisor-workflow' => [
             'connection' => 'redis',
-            // Workflow nodes and live updates use "workflow".
-            'queue' => ['workflow', 'default'],
-            'balance' => 'auto',
-            'autoScalingStrategy' => 'time',
-            'maxProcesses' => 1,
-            'maxTime' => 0,
-            'maxJobs' => 0,
+            'queue' => ['workflow'],
+            'balance' => 'simple',
+            'maxProcesses' => 4,
+            'memory' => 256,
+            'tries' => 1,
+            // As long as the longest job, RunWorkflowNode, or a restart would
+            // stop it halfway. Must stay below the queue's retry_after.
+            'timeout' => 75,
+            'maxJobs' => 500,
+            'maxTime' => 3600,
+        ],
+
+        // Live updates, so they don't wait behind slow nodes.
+        'supervisor-monitoring' => [
+            'connection' => 'redis',
+            'queue' => ['monitoring'],
+            'balance' => 'simple',
+            'maxProcesses' => 2,
             'memory' => 128,
             'tries' => 1,
-            // As long as the longest job, RunWorkflowNode. Must stay below
-            // the queue's retry_after.
-            'timeout' => 75,
-            'nice' => 0,
+            // As long as PublishExecutionEvent.
+            'timeout' => 20,
+            'maxJobs' => 1000,
+            'maxTime' => 3600,
         ],
     ],
 
     'environments' => [
         'production' => [
-            'supervisor-1' => [
-                'maxProcesses' => 10,
-                'balanceMaxShift' => 1,
-                'balanceCooldown' => 3,
+            'supervisor-workflow' => [
+                'maxProcesses' => 8,
+            ],
+
+            'supervisor-monitoring' => [
+                'maxProcesses' => 3,
             ],
         ],
 
         'local' => [
-            'supervisor-1' => [
-                'maxProcesses' => 3,
+            'supervisor-workflow' => [
+                'maxProcesses' => 2,
+            ],
+
+            'supervisor-monitoring' => [
+                'maxProcesses' => 1,
+            ],
+        ],
+
+        // Any other, such as staging.
+        '*' => [
+            'supervisor-workflow' => [
+                'maxProcesses' => 2,
+            ],
+
+            'supervisor-monitoring' => [
+                'maxProcesses' => 1,
             ],
         ],
     ],
