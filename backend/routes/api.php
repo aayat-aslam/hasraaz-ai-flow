@@ -68,6 +68,8 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/me', [AuthController::class, 'me']);
 
+            Route::patch('/me', [AuthController::class, 'update']);
+
             Route::post('/logout', [AuthController::class, 'logout']);
 
         });

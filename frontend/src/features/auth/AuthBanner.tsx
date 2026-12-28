@@ -45,14 +45,14 @@ function WorkflowIllustration() {
     return (
         <div
             aria-hidden="true"
-            className="isolate hidden lg:flex flex-col items-center bg-white/10 bg-[radial-gradient(rgb(255_255_255/0.22)_1px,transparent_1px)] bg-size-[18px_18px] border border-white/20 rounded-2xl p-6 shadow-[inset_0_2px_8px_rgb(0_0_0/0.25)]"
+            className="isolate hidden lg:flex flex-col items-center bg-[white]/10 bg-[radial-gradient(rgb(255_255_255/0.22)_1px,transparent_1px)] bg-size-[18px_18px] border border-white/20 rounded-2xl p-6 shadow-[inset_0_2px_8px_rgb(0_0_0/0.25)]"
         >
             <WorkflowNode icon={Webhook} label="New enquiry" tone="green" />
-            <div className="w-px h-5 bg-white/60" />
+            <div className="w-px h-5 bg-[white]/60" />
             <WorkflowNode icon={Bot} label="AI reads the message" tone="amber" />
-            <div className="w-px h-5 bg-white/60" />
+            <div className="w-px h-5 bg-[white]/60" />
             <WorkflowNode icon={GitBranch} label="Is it a sales lead?" tone="red" />
-            <div className="w-px h-4 bg-white/60" />
+            <div className="w-px h-4 bg-[white]/60" />
 
             <div className="grid grid-cols-2 w-full max-w-sm">
                 <div className="flex flex-col items-center">
@@ -73,7 +73,7 @@ function WorkflowIllustration() {
 
 export default function AuthBanner() {
     return (
-        <aside className="bg-linear-to-br from-brand-blue to-brand-blue-dark text-white flex flex-col justify-center px-6 py-8 lg:px-12">
+        <aside className="bg-linear-to-br from-(--color-brand-blue) to-(--color-brand-blue-dark) text-white flex flex-col justify-center px-6 py-8 lg:px-12">
             <div className="@container w-full max-w-2xl mx-auto">
 
                 {/* Scales with the banner width so it stays on one line. */}

@@ -1,7 +1,8 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 
 import { useAuthStore } from "../features/auth/authStore";
-import logo from "../assets/hasraaz_logo.png";
+import ThemeToggle from "../features/theme/ThemeToggle";
+import Logo from "./Logo";
 
 // A link with a permission is only shown to roles that have it.
 const links: { to: string; label: string; permission?: string }[] = [
@@ -41,11 +42,7 @@ export default function AppLayout() {
             <header className="bg-white border-b border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
 
                 <Link to="/dashboard">
-                    <img
-                        src={logo}
-                        alt="Hasraaz AI Flow"
-                        className="h-12 w-auto"
-                    />
+                    <Logo className="h-12 w-auto" />
                 </Link>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -66,6 +63,8 @@ export default function AppLayout() {
                             </NavLink>
                         ))}
                     </nav>
+
+                    <ThemeToggle />
 
                     <button
                         onClick={logout}

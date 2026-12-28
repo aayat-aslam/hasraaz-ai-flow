@@ -2,11 +2,13 @@ import { isAxiosError } from "axios";
 import { create } from "zustand";
 
 import { authService } from "../../services/authService";
+import type { Theme } from "../theme/theme";
 
 interface User {
     id: number;
     name: string;
     email: string;
+    theme: Theme;
     current_organization_id: string | null;
     organizations: Array<{
         id: string;
@@ -36,9 +38,12 @@ interface AuthState {
     fetchUser: () => Promise<void>;
 
     logout: () => Promise<void>;
+
+    /** Shows at once, and goes back if it could not be saved. */
+    setTheme: (theme: Theme) => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
     user: null,
     loading: true,
     authenticated: false,
@@ -151,6 +156,28 @@ export const useAuthStore = create<AuthState>((set) => ({
                 authenticated: false,
                 loading: false,
             });
+        }
+    },
+
+    setTheme: async (theme) => {
+        const before = get().user;
+
+        if (!before) return;
+
+        const show = (value: Theme) =>
+            set(({ user }) =>
+                // Someone else may have logged in meanwhile.
+                user?.id === before.id ? { user: { ...user, theme: value } } : {}
+            );
+
+        show(theme);
+
+        try {
+            await authService.updateTheme(theme);
+        } catch (error) {
+            show(before.theme);
+
+            throw error;
         }
     },
 }));

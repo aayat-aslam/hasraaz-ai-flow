@@ -11,6 +11,104 @@
   --color-brand-green: #69dc42;
   --color-brand-green-dark: #27690f;
   --color-brand-green-light: #ecfbe6;
+
+  /* The same as --color-*, but on their own, so the dark theme can change a
+     text without changing the button that has the same colour. */
+  --background-color-white: var(--color-white);
+  --background-color-brand-blue: var(--color-brand-blue);
+  --background-color-brand-blue-dark: var(--color-brand-blue-dark);
+  --text-color-black: var(--color-black);
+  --text-color-slate-500: var(--color-slate-500);
+  --text-color-brand-blue: var(--color-brand-blue);
+  --text-color-brand-blue-dark: var(--color-brand-blue-dark);
+  --text-color-brand-red-dark: var(--color-brand-red-dark);
+  --text-color-brand-green-dark: var(--color-brand-green-dark);
+  --border-color-brand-blue: var(--color-brand-blue);
+  --border-color-brand-red-dark: var(--color-brand-red-dark);
+  --outline-color-brand-blue: var(--color-brand-blue);
+  --ring-color-brand-blue: var(--color-brand-blue);
+}
+
+@custom-variant dark (&:where([data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+
+  --page: var(--color-slate-100);
+  --canvas: var(--color-slate-50);
+  --canvas-dots: #8f9bd0;
+  --edge: #64748b;
+  --edge-true: #27690f;
+  --edge-false: #b3322c;
+  --logo-text: black;
+
+  /* The light that falls on glass, and how much of it shows. */
+  --glass-base: white;
+  --glass-top: 86%;
+  --glass-middle: 62%;
+  --glass-bottom: 76%;
+  --glass-light: 1;
+}
+
+/* The dark theme. Classes such as bg-white and text-gray-700 follow it by
+   themselves, so pages need no dark styles of their own: bg-white is the
+   colour of a surface. For real white, use bg-[white]. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page: #0b1120;
+  --canvas: #0b1120;
+  --canvas-dots: #4b5675;
+  --edge: #94a3b8;
+  --edge-true: #69dc42;
+  --edge-false: #f0837d;
+  --logo-text: white;
+
+  --glass-base: #111a2e;
+  --glass-top: 82%;
+  --glass-middle: 72%;
+  --glass-bottom: 78%;
+  --glass-light: 0.16;
+
+  /* The underside of a block is lighter, or it would disappear. */
+  --shade: 82%;
+
+  --background-color-white: #162036;
+  --background-color-brand-blue: #3a4ee6;
+  --background-color-brand-blue-dark: #2c3fd1;
+
+  --color-gray-50: #1d2942;
+  --color-gray-100: #243149;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #a3b0c4;
+  --color-gray-600: #b6c1d2;
+  --color-gray-700: #cbd5e1;
+  --color-gray-900: #f1f5f9;
+
+  --color-slate-50: #111a2e;
+  --color-slate-100: #243149;
+  --color-slate-200: #334155;
+  --color-slate-300: #475569;
+  --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+
+  --color-amber-100: #4a3812;
+  --color-amber-900: #fcd78f;
+  --color-brand-red-light: #45201f;
+  --color-brand-green-light: #1c3a14;
+
+  --text-color-black: #f1f5f9;
+  --text-color-slate-500: #a3b0c4;
+  --text-color-brand-blue: #a9b6ff;
+  --text-color-brand-blue-dark: #cdd5ff;
+  --text-color-brand-red-dark: #ffaaa4;
+  --text-color-brand-green-dark: #a2ea8a;
+
+  --border-color-brand-blue: #7c8dff;
+  --border-color-brand-red-dark: #f0837d;
+  --outline-color-brand-blue: #7c8dff;
+  --ring-color-brand-blue: #7c8dff;
 }
 
 * {
@@ -22,7 +120,8 @@ body {
   min-width: 320px;
   min-height: 100vh;
   font-family: Inter, system-ui, sans-serif;
-  background-color: var(--color-slate-100);
+  color: var(--text-color-black);
+  background-color: var(--page);
   background-attachment: fixed;
 }
 
@@ -39,29 +138,38 @@ body,
     radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--color-brand-green) calc(var(--logo-tint) * 1.2), transparent), transparent 60%);
 }
 
-.workflow-canvas {
-  --canvas-dots: #8f9bd0;
+[data-theme="dark"] :is(body, .logo-tint) {
+  --logo-tint: 14%;
 }
 
-/* Only the canvas has a dark mode. */
-@media (prefers-color-scheme: dark) {
-  .workflow-canvas {
-    --logo-tint: 18%;
-    --canvas-dots: #6b7280;
-  }
+/* React Flow would follow the computer's setting instead of the theme. */
+:root .workflow-canvas {
+  color-scheme: inherit;
+}
+
+[data-theme="dark"] .workflow-canvas {
+  --xy-controls-button-background-color: var(--background-color-white);
+  --xy-controls-button-background-color-hover: var(--color-slate-100);
+  --xy-controls-button-border-color: var(--color-slate-200);
+  --xy-minimap-background-color: var(--background-color-white);
 }
 
 /* The front of a glass card. --glass is the card's colour. */
 .glass-front {
-  border: 1px solid rgb(255 255 255 / 0.85);
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.62) 50%, rgb(255 255 255 / 0.76));
+  border: 1px solid rgb(255 255 255 / calc(0.85 * var(--glass-light)));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--glass-base) var(--glass-top), transparent),
+    color-mix(in srgb, var(--glass-base) var(--glass-middle), transparent) 50%,
+    color-mix(in srgb, var(--glass-base) var(--glass-bottom), transparent)
+  );
   backdrop-filter: blur(8px) saturate(1.7);
 
   /* Light catches the upper edges, and the colour gathers in the lower ones. */
   box-shadow:
-    inset 0 2px 2px rgb(255 255 255 / 0.95),
-    inset 2px 0 2px rgb(255 255 255 / 0.7),
-    inset -1px -1px 2px rgb(255 255 255 / 0.8),
+    inset 0 2px 2px rgb(255 255 255 / calc(0.95 * var(--glass-light))),
+    inset 2px 0 2px rgb(255 255 255 / calc(0.7 * var(--glass-light))),
+    inset -1px -1px 2px rgb(255 255 255 / calc(0.8 * var(--glass-light))),
     inset 0 -14px 18px -10px color-mix(in srgb, var(--glass) 55%, transparent);
 }
 
@@ -76,8 +184,8 @@ body,
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(70% 90% at 18% 0%, rgb(255 255 255 / 0.85), transparent),
-    radial-gradient(45% 70% at 92% 100%, rgb(255 255 255 / 0.6), transparent);
+    radial-gradient(70% 90% at 18% 0%, rgb(255 255 255 / calc(0.85 * var(--glass-light))), transparent),
+    radial-gradient(45% 70% at 92% 100%, rgb(255 255 255 / calc(0.6 * var(--glass-light))), transparent);
 }
 
 /* A gleam that crosses the glass when it is pointed at. */
@@ -85,7 +193,7 @@ body,
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.8) 50%, transparent 65%);
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / calc(0.8 * var(--glass-light))) 50%, transparent 65%);
   translate: -100%;
 }
 
@@ -102,14 +210,14 @@ body,
 
 @media (prefers-reduced-transparency: reduce) {
   .glass-front {
-    background: white;
+    background: var(--glass-base);
   }
 }
 
 /* A table row tinted with --row. Pointed at, it deepens and a gleam crosses it. */
 .glass-row {
   background:
-    linear-gradient(110deg, transparent 45%, rgb(255 255 255 / 0.7) 50%, transparent 55%) 100% 0 / 300% 100% no-repeat,
+    linear-gradient(110deg, transparent 45%, rgb(255 255 255 / calc(0.7 * var(--glass-light))) 50%, transparent 55%) 100% 0 / 300% 100% no-repeat,
     color-mix(in srgb, var(--row) var(--row-tint, 14%), transparent);
 }
 

@@ -31,9 +31,6 @@ const RESTING =
 
 const DRAGGED = "shadow-[-12px_24px_30px_rgb(0_0_0/0.45)]";
 
-// On a dark canvas the underside is lighter, or it would disappear.
-const SHADE = "[--shade:58%] dark:[--shade:82%]";
-
 // Large enough to grab, and grows when pointed at or ready to be connected.
 const HANDLE =
     "size-3! border-2! border-white! transition-[scale] hover:scale-150 [&.connectingto.valid]:scale-150 [&.connectingto.valid]:bg-brand-blue!";
@@ -68,7 +65,7 @@ export default function WorkflowNodeCard({
         <GlassCard
             colour={definition.color}
             shadow={dragging ? DRAGGED : RESTING}
-            className={`w-[210px] rounded-xl p-[17px] text-black ${SHADE} ${
+            className={`w-[210px] rounded-xl p-[17px] text-black ${
                 // An outline, as the sides would cover a ring.
                 selected ? "outline-2 outline-brand-blue" : ""
             }`}

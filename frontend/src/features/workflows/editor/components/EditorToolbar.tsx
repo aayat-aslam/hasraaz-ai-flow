@@ -8,6 +8,7 @@ import {
     Download,
 } from "lucide-react";
 
+import ThemeToggle from "../../../theme/ThemeToggle";
 import type { WorkflowSync } from "../hooks/useWorkflowAutosave";
 
 export type Panel = "library" | "settings";
@@ -126,6 +127,8 @@ export default function EditorToolbar({
                 >
                     <Redo2 size={18} />
                 </button>
+
+                <ThemeToggle className="border-slate-200 p-2" />
 
                 <button
                     title="Export JSON"

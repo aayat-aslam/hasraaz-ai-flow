@@ -5,10 +5,10 @@ import { TILE_SHADOW } from "../utils/depth";
 // Logo colours, and slate for anything inactive. Amber and green are light, so they take a dark icon.
 const tones = {
     blue: "bg-brand-blue text-white",
-    white: "bg-white text-brand-blue",
-    amber: "bg-brand-amber text-slate-900",
+    white: "bg-[white] text-[#162ec7]",
+    amber: "bg-brand-amber text-[#0f172a]",
     red: "bg-brand-red text-white",
-    green: "bg-brand-green text-slate-900",
+    green: "bg-brand-green text-[#0f172a]",
     slate: "bg-slate-500 text-white",
 };
 

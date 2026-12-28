@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import logo from "../../assets/hasraaz_logo.png";
 import GlassCard from "../../components/GlassCard";
+import Logo from "../../components/Logo";
 import AuthBanner from "./AuthBanner";
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
 
 export default function AuthLayout({ title, subtitle, children }: Props) {
     return (
-        <div className="min-h-screen bg-slate-100 flex flex-col lg:grid lg:grid-cols-2">
+        <div className="min-h-screen bg-(--page) flex flex-col lg:grid lg:grid-cols-2">
             <AuthBanner />
 
             <main className="logo-tint flex-1 flex items-center justify-center p-6">
@@ -21,11 +21,7 @@ export default function AuthLayout({ title, subtitle, children }: Props) {
                     className="w-full max-w-md p-6 sm:p-8"
                 >
                     <div className="text-center mb-8">
-                        <img
-                            src={logo}
-                            alt="Hasraaz AI Flow"
-                            className="h-20 w-auto mx-auto"
-                        />
+                        <Logo className="h-20 w-auto mx-auto" />
 
                         <h1 className="text-2xl font-bold mt-6">{title}</h1>
 

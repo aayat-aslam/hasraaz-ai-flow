@@ -5,6 +5,11 @@
     <link rel="icon" type="image/png" href="/hasraaz_icon.png" />
     <link rel="apple-touch-icon" href="/hasraaz_icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Before the first paint, so a dark page does not flash white. -->
+    <script>
+      document.documentElement.dataset.theme =
+        localStorage.getItem("theme") === "dark" ? "dark" : "light";
+    </script>
     <title>Hasraaz AI Flow</title>
   </head>
   <body>
