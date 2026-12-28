@@ -22,6 +22,141 @@ body {
   min-width: 320px;
   min-height: 100vh;
   font-family: Inter, system-ui, sans-serif;
+  background-color: var(--color-slate-100);
+  background-attachment: fixed;
+}
+
+/* The logo's four colours, each in the same corner as in the logo. Kept soft,
+   so whatever is on top stays easy to read. */
+body,
+.logo-tint {
+  --logo-tint: 20%;
+
+  background-image:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--color-brand-blue) var(--logo-tint), transparent), transparent 60%),
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--color-brand-amber) calc(var(--logo-tint) * 1.5), transparent), transparent 60%),
+    radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--color-brand-red) var(--logo-tint), transparent), transparent 60%),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--color-brand-green) calc(var(--logo-tint) * 1.2), transparent), transparent 60%);
+}
+
+.workflow-canvas {
+  --canvas-dots: #8f9bd0;
+}
+
+/* Only the canvas has a dark mode. */
+@media (prefers-color-scheme: dark) {
+  .workflow-canvas {
+    --logo-tint: 18%;
+    --canvas-dots: #6b7280;
+  }
+}
+
+/* The front of a glass card. --glass is the card's colour. */
+.glass-front {
+  border: 1px solid rgb(255 255 255 / 0.85);
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.62) 50%, rgb(255 255 255 / 0.76));
+  backdrop-filter: blur(8px) saturate(1.7);
+
+  /* Light catches the upper edges, and the colour gathers in the lower ones. */
+  box-shadow:
+    inset 0 2px 2px rgb(255 255 255 / 0.95),
+    inset 2px 0 2px rgb(255 255 255 / 0.7),
+    inset -1px -1px 2px rgb(255 255 255 / 0.8),
+    inset 0 -14px 18px -10px color-mix(in srgb, var(--glass) 55%, transparent);
+}
+
+/* A canvas can hold 200 nodes, too many to blur while it moves. */
+.workflow-canvas .glass-front {
+  backdrop-filter: none;
+}
+
+/* Light pooling in the upper left and, fainter, in the lower right. */
+.glass-front::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 90% at 18% 0%, rgb(255 255 255 / 0.85), transparent),
+    radial-gradient(45% 70% at 92% 100%, rgb(255 255 255 / 0.6), transparent);
+}
+
+/* A gleam that crosses the glass when it is pointed at. */
+.glass-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.8) 50%, transparent 65%);
+  translate: -100%;
+}
+
+.group:hover > .glass-front::after {
+  translate: 100%;
+  transition: translate 0.9s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-front::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-front {
+    background: white;
+  }
+}
+
+/* A table row tinted with --row. Pointed at, it deepens and a gleam crosses it. */
+.glass-row {
+  background:
+    linear-gradient(110deg, transparent 45%, rgb(255 255 255 / 0.7) 50%, transparent 55%) 100% 0 / 300% 100% no-repeat,
+    color-mix(in srgb, var(--row) var(--row-tint, 14%), transparent);
+}
+
+.glass-row:hover {
+  --row-tint: 28%;
+
+  background-position: 0 0;
+  transition: background-position 0.9s ease-out, background-color 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-row {
+    background-image: none;
+  }
+}
+
+/* Waits a moment, so quick loads don't flash it. */
+.loader {
+  animation: loader-in 0.2s 0.15s both;
+}
+
+.loader-piece {
+  animation: loader-piece 1.2s ease-in-out infinite;
+}
+
+@keyframes loader-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Every piece is drawn in the upper left, so outwards is always up and left. */
+@keyframes loader-piece {
+  0%, 50%, 100% {
+    opacity: 0.45;
+  }
+
+  25% {
+    opacity: 1;
+    translate: -28px -28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-piece {
+    animation: none;
+  }
 }
 
 /* The dashes on a selected node's connections. */

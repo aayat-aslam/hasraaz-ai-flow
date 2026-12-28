@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom";
+import Loader from "./Loader";
 import { useAuthStore } from "../features/auth/authStore";
 
 export default function ProtectedRoute() {
@@ -20,9 +21,7 @@ export default function ProtectedRoute() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                Loading...
-            </div>
+            <Loader className="min-h-screen" />
         );
     }
 

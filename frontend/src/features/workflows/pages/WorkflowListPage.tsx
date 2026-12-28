@@ -4,6 +4,7 @@ import { Plus, Workflow as WorkflowIcon } from "lucide-react";
 
 import { useWorkflowStore } from "../store/workflowStore";
 import WorkflowCard from "../components/WorkflowCard";
+import Loader from "../../../components/Loader";
 import Pagination from "../../../components/Pagination";
 import { PRIMARY_BUTTON } from "../../../utils/depth";
 
@@ -35,7 +36,7 @@ export default function WorkflowListPage() {
                         Workflows
                     </h1>
 
-                    <p className="mt-1 text-gray-500">
+                    <p className="mt-1 text-gray-600">
                         Create and manage your AI automation workflows.
                     </p>
                 </div>
@@ -56,9 +57,7 @@ export default function WorkflowListPage() {
             )}
 
             {loading ? (
-                <p className="py-12 text-center text-gray-500">
-                    Loading workflows...
-                </p>
+                <Loader label="Loading workflows..." />
             ) : error ? null : workflows.length === 0 && page === 1 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
                     <WorkflowIcon className="mx-auto mb-4 h-10 w-10 text-gray-400" />
@@ -79,11 +78,11 @@ export default function WorkflowListPage() {
                     </Link>
                 </div>
             ) : workflows.length === 0 ? (
-                <p className="py-12 text-center text-gray-500">
+                <p className="py-12 text-center text-gray-600">
                     There are no workflows on this page.
                 </p>
             ) : (
-                <div className="isolate grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                     {workflows.map((workflow) => (
                         <WorkflowCard
                             key={workflow.id}
@@ -95,7 +94,6 @@ export default function WorkflowListPage() {
 
             {!loading && !error && (
                 <Pagination
-                    raised
                     page={page}
                     lastPage={lastPage}
                     onChange={(next) =>

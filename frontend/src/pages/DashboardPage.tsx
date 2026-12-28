@@ -6,6 +6,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 
+import GlassCard from "../components/GlassCard";
 import IconTile, { type Tone } from "../components/IconTile";
 import { useAuthStore } from "../features/auth/authStore";
 
@@ -60,20 +61,21 @@ export default function DashboardPage() {
                 Welcome, {user?.name}
             </h2>
 
-            <p className="text-gray-500 mt-2">
+            <p className="text-gray-600 mt-2">
                 Your AI automation workspace is ready.
             </p>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-8">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
                 {cards.map(({ icon, tone, label, value }) => (
-                    <div
+                    <GlassCard
                         key={label}
-                        className="flex items-center gap-4 bg-white rounded-xl shadow-sm p-5"
+                        colour={`var(--color-brand-${tone})`}
+                        className="flex items-center gap-4 p-5"
                     >
                         <IconTile icon={icon} tone={tone} size="lg" />
 
                         <div className="min-w-0">
-                            <h3 className="text-sm text-gray-500">
+                            <h3 className="text-sm text-gray-700">
                                 {label}
                             </h3>
 
@@ -81,7 +83,7 @@ export default function DashboardPage() {
                                 {value}
                             </p>
                         </div>
-                    </div>
+                    </GlassCard>
                 ))}
             </div>
 

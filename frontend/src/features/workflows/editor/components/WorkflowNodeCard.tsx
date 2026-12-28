@@ -5,7 +5,7 @@ import {
     type NodeProps,
 } from "@xyflow/react";
 
-import BlockSide from "../../../../components/BlockSide";
+import GlassCard from "../../../../components/GlassCard";
 import { TILE_SHADOW } from "../../../../utils/depth";
 import ProviderLogo from "../../../ai/components/ProviderLogo";
 import { providers } from "../../../ai/types/ai";
@@ -61,28 +61,14 @@ export default function WorkflowNodeCard({
     // React Flow has its own style for the "output" type, with light text in dark
     // mode, so the card sets its text colour itself.
     return (
-        <div
-            className={`
-        group
-        relative
-        w-[210px]
-        rounded-xl
-        border
-        border-slate-200
-        bg-linear-to-b
-        from-white
-        to-slate-100
-        p-4
-        text-black
-        ${SHADE}
-        ${selected ? "ring-2 ring-brand-blue" : ""}
-      `}
+        <GlassCard
+            colour={definition.color}
+            shadow={dragging ? DRAGGED : RESTING}
+            className={`w-[210px] rounded-xl p-[17px] text-black ${SHADE} ${
+                // An outline, as the sides would cover a ring.
+                selected ? "outline-2 outline-brand-blue" : ""
+            }`}
         >
-            <BlockSide
-                colour={definition.color}
-                shadow={dragging ? DRAGGED : RESTING}
-            />
-
             {nodeType !== "trigger" && (
                 <Handle
                     className={HANDLE}
@@ -126,19 +112,19 @@ export default function WorkflowNodeCard({
                         {String(data.label || definition.label)}
                     </h3>
 
-                    <p className="truncate text-xs text-gray-500">
+                    <p className="truncate text-xs text-gray-700">
                         {definition.description}
                     </p>
                 </div>
 
             </div>
 
-            <div className="mt-3 border-t border-slate-200 pt-2 text-xs">
+            <div className="mt-3 border-t border-slate-900/10 pt-2 text-xs">
                 <p
                     title={logic.text}
                     className={`line-clamp-2 break-words ${
                         logic.incomplete
-                            ? "rounded bg-brand-amber/20 px-1.5 py-0.5"
+                            ? "rounded bg-amber-100 px-1.5 py-0.5"
                             : ""
                     }`}
                 >
@@ -169,7 +155,6 @@ export default function WorkflowNodeCard({
                     position={Position.Right}
                 />
             )}
-
-        </div>
+        </GlassCard>
     );
 }

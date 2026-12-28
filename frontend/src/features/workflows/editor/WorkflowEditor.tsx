@@ -496,6 +496,7 @@ function Editor({ workflow }: Props) {
                 >
 
                     <ReactFlow<CanvasNode, Edge>
+                        className="logo-tint workflow-canvas"
                         nodes={nodes}
                         edges={edges}
                         nodeTypes={nodeTypes}
@@ -549,7 +550,12 @@ function Editor({ workflow }: Props) {
                             </NodeToolbar>
                         )}
 
-                        <Background gap={20} />
+                        {/* Clear, so the canvas colours show through. */}
+                        <Background
+                            gap={20}
+                            bgColor="transparent"
+                            color="var(--canvas-dots)"
+                        />
 
                         <Controls />
 

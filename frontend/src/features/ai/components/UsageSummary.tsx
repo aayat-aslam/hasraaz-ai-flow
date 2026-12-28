@@ -6,7 +6,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 
-import BlockSide from "../../../components/BlockSide";
+import GlassCard from "../../../components/GlassCard";
 import IconTile, { type Tone } from "../../../components/IconTile";
 import type { AiUsageSummary } from "../types/ai";
 import { usd } from "../utils/format";
@@ -70,15 +70,11 @@ export default function UsageSummary({ summary }: { summary: AiUsageSummary }) {
     ];
 
     return (
-        <dl className="isolate grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {cards.map(({ icon, tone, colour, label, value, detail }) => (
-                <div
-                    key={label}
-                    className="group relative rounded-xl border border-slate-200 bg-linear-to-b from-white to-slate-100 p-5"
-                >
-                    <dt className="flex items-center gap-3 text-sm text-gray-500">
-                        <BlockSide colour={colour} />
-                        <IconTile icon={icon} tone={tone} raised />
+                <GlassCard key={label} colour={colour} className="p-5">
+                    <dt className="flex items-center gap-3 text-sm text-gray-700">
+                        <IconTile icon={icon} tone={tone} />
                         {label}
                     </dt>
 
@@ -86,8 +82,8 @@ export default function UsageSummary({ summary }: { summary: AiUsageSummary }) {
                         {value}
                     </dd>
 
-                    <dd className="mt-1 text-sm text-gray-500">{detail}</dd>
-                </div>
+                    <dd className="mt-1 text-sm text-gray-700">{detail}</dd>
+                </GlassCard>
             ))}
         </dl>
     );

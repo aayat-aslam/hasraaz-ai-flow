@@ -4,20 +4,11 @@ interface Props {
     page: number;
     lastPage: number;
     onChange: (page: number) => void;
-    raised?: boolean;
 }
 
-const flatClass =
-    "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50";
+const buttonClass = `rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 ${PLAIN_BUTTON}`;
 
-export default function Pagination({
-    page,
-    lastPage,
-    onChange,
-    raised = false,
-}: Props) {
-    const buttonClass = raised ? `${flatClass} ${PLAIN_BUTTON}` : flatClass;
-
+export default function Pagination({ page, lastPage, onChange }: Props) {
     // A page past the end still needs a way back.
     if (lastPage <= 1 && page <= 1) {
         return null;
@@ -36,7 +27,7 @@ export default function Pagination({
                 Previous
             </button>
 
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-gray-600">
                 Page {page} of {lastPage}
             </span>
 

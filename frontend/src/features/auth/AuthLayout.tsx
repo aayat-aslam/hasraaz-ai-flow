@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import logo from "../../assets/hasraaz_logo.png";
-import BlockSide from "../../components/BlockSide";
+import GlassCard from "../../components/GlassCard";
 import AuthBanner from "./AuthBanner";
 
 interface Props {
@@ -15,10 +15,11 @@ export default function AuthLayout({ title, subtitle, children }: Props) {
         <div className="min-h-screen bg-slate-100 flex flex-col lg:grid lg:grid-cols-2">
             <AuthBanner />
 
-            <main className="isolate flex-1 flex items-center justify-center p-6">
-                <div className="group relative w-full max-w-md rounded-xl border border-slate-200 bg-linear-to-b from-white to-slate-100 p-6 sm:p-8">
-                    <BlockSide colour="var(--color-brand-blue)" />
-
+            <main className="logo-tint flex-1 flex items-center justify-center p-6">
+                <GlassCard
+                    colour="var(--color-brand-blue)"
+                    className="w-full max-w-md p-6 sm:p-8"
+                >
                     <div className="text-center mb-8">
                         <img
                             src={logo}
@@ -28,11 +29,11 @@ export default function AuthLayout({ title, subtitle, children }: Props) {
 
                         <h1 className="text-2xl font-bold mt-6">{title}</h1>
 
-                        <p className="text-gray-500 mt-2">{subtitle}</p>
+                        <p className="text-gray-700 mt-2">{subtitle}</p>
                     </div>
 
                     {children}
-                </div>
+                </GlassCard>
             </main>
         </div>
     );

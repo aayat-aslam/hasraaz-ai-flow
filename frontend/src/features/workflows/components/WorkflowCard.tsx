@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Calendar, Workflow as WorkflowIcon } from "lucide-react";
 
-import BlockSide from "../../../components/BlockSide";
+import GlassCard from "../../../components/GlassCard";
 import IconTile, { type Tone } from "../../../components/IconTile";
 import type { Workflow, WorkflowStatus as Status } from "../types/workflow";
 
@@ -24,19 +24,17 @@ export default function WorkflowCard({
     const { tone, colour } = looks[workflow.status];
 
     return (
-        <div className="group relative rounded-xl border border-slate-200 bg-linear-to-b from-white to-slate-100 p-5">
-            <BlockSide colour={colour} />
-
+        <GlassCard colour={colour} className="p-5">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <IconTile icon={WorkflowIcon} tone={tone} size="lg" raised />
+                    <IconTile icon={WorkflowIcon} tone={tone} size="lg" />
 
                     <div>
                         <h3 className="font-semibold text-gray-900">
                             {workflow.name}
                         </h3>
 
-                        <p className="mt-1 text-sm text-gray-500">
+                        <p className="mt-1 text-sm text-gray-700">
                             {workflow.description || "No description"}
                         </p>
                     </div>
@@ -45,8 +43,8 @@ export default function WorkflowCard({
                 <WorkflowStatus status={workflow.status} />
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-4">
-                <div className="flex items-center gap-2 text-xs text-gray-500">
+            <div className="mt-5 flex items-center justify-between border-t border-slate-900/10 pt-4">
+                <div className="flex items-center gap-2 text-xs text-gray-700">
                     <Calendar className="h-4 w-4" />
 
                     {new Date(
@@ -61,6 +59,6 @@ export default function WorkflowCard({
                     Open workflow →
                 </Link>
             </div>
-        </div>
+        </GlassCard>
     );
 }
