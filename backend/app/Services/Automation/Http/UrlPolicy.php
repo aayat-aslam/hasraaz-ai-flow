@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 
 class UrlPolicy
 {
-    public function host(string $url): string
+    public function host(string $url, ?array $allowedHosts = null): string
     {
         if (
             strlen($url) > 2048
@@ -50,9 +50,12 @@ class UrlPolicy
             }
         }
 
+        $permittedHosts = $allowedHosts
+            ?? config('automation.http.allowed_hosts', []);
+
         if (!in_array(
             $host,
-            config('automation.http.allowed_hosts', []),
+            $permittedHosts,
             true
         )) {
             $this->reject();

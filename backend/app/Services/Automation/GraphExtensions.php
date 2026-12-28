@@ -16,6 +16,7 @@ class GraphExtensions
         'merge',
         'filter',
         'delay',
+        'connector',
     ];
 
     public static function validSourceHandle(

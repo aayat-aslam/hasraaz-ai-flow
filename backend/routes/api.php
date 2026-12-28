@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\AiCatalogController;
 use App\Http\Controllers\Api\V1\AiStreamController;
 use App\Http\Controllers\Api\WorkflowTriggerController;
 use App\Http\Controllers\Api\WebhookController;
+use App\Http\Controllers\Api\IntegrationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -209,6 +210,49 @@ Route::prefix('v1')->group(function () {
                     '/usage',
                     [AiCatalogController::class, 'usage']
                 );
+            });
+
+            Route::prefix('integrations')->group(function () {
+
+                Route::get(
+                    '/catalog',
+                    [IntegrationController::class, 'catalog']
+                );
+
+                Route::get(
+                    '/connections',
+                    [IntegrationController::class, 'index']
+                );
+
+                Route::post(
+                    '/connections',
+                    [IntegrationController::class, 'store']
+                )->middleware('throttle:20,1,integrations');
+
+                Route::post(
+                    '/oauth/{provider}/start',
+                    [IntegrationController::class, 'oauthStart']
+                )
+                    ->whereIn(
+                        'provider',
+                        ['google_sheets', 'gmail', 'slack', 'teams']
+                    )
+                    ->middleware('throttle:20,1,integrations');
+
+                Route::post(
+                    '/oauth/{provider}/finish',
+                    [IntegrationController::class, 'oauthFinish']
+                )
+                    ->whereIn(
+                        'provider',
+                        ['google_sheets', 'gmail', 'slack', 'teams']
+                    )
+                    ->middleware('throttle:20,1,integrations');
+
+                Route::delete(
+                    '/connections/{connection}',
+                    [IntegrationController::class, 'destroy']
+                )->whereUuid('connection');
             });
 
             Route::get(
