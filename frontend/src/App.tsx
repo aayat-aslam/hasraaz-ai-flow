@@ -45,6 +45,12 @@ import ExecutionMonitorPage from
 import MonitoringDashboardPage from
         "./features/monitoring/pages/MonitoringDashboardPage";
 
+import BillingPage from
+        "./features/billing/pages/BillingPage";
+
+import PricingPage from
+        "./features/billing/pages/PricingPage";
+
 function AppContent() {
   const fetchUser = useAuthStore(
       (state) => state.fetchUser
@@ -128,6 +134,16 @@ function AppContent() {
             <Route
                 path="/executions/:id/monitor"
                 element={<ExecutionMonitorPage />}
+            />
+
+            <Route
+                path="/billing"
+                element={<BillingPage />}
+            />
+
+            <Route
+                path="/pricing"
+                element={<PricingPage />}
             />
 
           </Route>

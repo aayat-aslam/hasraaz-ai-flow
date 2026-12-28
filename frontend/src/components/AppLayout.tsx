@@ -4,10 +4,12 @@ import {
     Activity,
     Bot,
     ChartColumn,
+    CreditCard,
     LayoutDashboard,
     LogOut,
     Menu,
     Plug,
+    Tags,
     Workflow,
     X,
     type LucideIcon,
@@ -50,6 +52,18 @@ const links: {
         to: "/ai/usage",
         label: "AI Usage",
         icon: ChartColumn,
+        permission: "billing.view",
+    },
+    {
+        to: "/billing",
+        label: "Billing & Subscription",
+        icon: CreditCard,
+        permission: "billing.view",
+    },
+    {
+        to: "/pricing",
+        label: "Pricing Plans",
+        icon: Tags,
         permission: "billing.view",
     },
 ];
@@ -116,7 +130,7 @@ export default function AppLayout() {
                         aria-label="Main"
                         className={`${
                             open ? "grid" : "hidden"
-                        } absolute inset-x-4 top-full mt-3 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:left-auto sm:w-72 xl:static xl:mt-0 xl:flex xl:w-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none`}
+                        } absolute inset-x-4 top-full mt-3 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:left-auto sm:w-72 xl:static xl:mt-0 xl:flex xl:w-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:gap-0 xl:shadow-none 2xl:gap-1`}
                     >
                         {visibleLinks.map(({ to, label, icon: Icon }) => (
                             <NavLink
@@ -124,7 +138,7 @@ export default function AppLayout() {
                                 to={to}
                                 onClick={() => setOpen(false)}
                                 className={({ isActive }) =>
-                                    `group flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
+                                    `group flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors xl:gap-1.5 xl:px-2 xl:text-[13px] 2xl:gap-2 2xl:px-3.5 2xl:text-sm ${
                                         isActive
                                             ? "bg-brand-blue text-[white]"
                                             : "text-slate-700 hover:bg-brand-blue/10 hover:text-brand-blue dark:hover:bg-brand-blue/40"
@@ -137,7 +151,7 @@ export default function AppLayout() {
                                 <Icon
                                     aria-hidden="true"
                                     size={18}
-                                    className="shrink-0 transition-transform motion-safe:group-hover:scale-110"
+                                    className="shrink-0 transition-transform xl:size-4 2xl:size-[18px] motion-safe:group-hover:scale-110"
                                 />
                                 {label}
                             </NavLink>
@@ -153,10 +167,13 @@ export default function AppLayout() {
                             type="button"
                             title="Logout"
                             onClick={logout}
-                            className={`flex items-center gap-2 rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:px-3.5 ${PLAIN_BUTTON}`}
+                            className={`flex items-center gap-2 rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:px-3.5 xl:max-2xl:px-2.5 ${PLAIN_BUTTON}`}
                         >
                             <LogOut aria-hidden="true" size={18} />
-                            <span className="max-sm:sr-only">Logout</span>
+                            {/* Between these sizes the links need the room. */}
+                            <span className="max-sm:sr-only xl:max-2xl:sr-only">
+                                Logout
+                            </span>
                         </button>
 
                         <button

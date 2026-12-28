@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
@@ -45,6 +45,29 @@ it("shows only the links the member may use and marks the current one", () => {
     ]);
     expect(names[0].getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("button", { name: "Logout" })).toBeTruthy();
+});
+
+it("shows the billing links with billing.view only", () => {
+    expect(screen.queryByRole("link", { name: "Billing & Subscription" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Pricing Plans" })).toBeNull();
+
+    act(() =>
+        useAuthStore.setState(({ user }) => ({
+            user: {
+                ...user,
+                organizations: [{ id: "o1", permissions: ["billing.view"] }],
+            } as never,
+        }))
+    );
+
+    expect(
+        screen
+            .getByRole("link", { name: "Billing & Subscription" })
+            .getAttribute("href")
+    ).toBe("/billing");
+    expect(
+        screen.getByRole("link", { name: "Pricing Plans" }).getAttribute("href")
+    ).toBe("/pricing");
 });
 
 it("closes the menu after a choice, a click elsewhere or Escape", () => {
