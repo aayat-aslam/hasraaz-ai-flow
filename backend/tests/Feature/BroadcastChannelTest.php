@@ -23,17 +23,6 @@ class BroadcastChannelTest extends AutomationTestCase
     {
         parent::setUp();
 
-        config([
-            'broadcasting.default' => 'reverb',
-            'broadcasting.connections.reverb.key' => 'key',
-            'broadcasting.connections.reverb.secret' => 'secret',
-            'broadcasting.connections.reverb.app_id' => 'app',
-            'broadcasting.connections.reverb.options.host' => 'localhost',
-        ]);
-
-        // They were registered for the broadcaster of phpunit.xml.
-        require base_path('routes/channels.php');
-
         [$this->user, $this->organization, $this->execution] = $this->startedRun();
     }
 
@@ -78,10 +67,10 @@ class BroadcastChannelTest extends AutomationTestCase
         foreach ($channels as $channel) {
             $this->join(Str::after($channel->name, 'private-'))
                 ->assertOk()
-                ->assertJsonPath('auth', 'key:'.hash_hmac(
+                ->assertJsonPath('auth', 'test-public-key:'.hash_hmac(
                     'sha256',
                     "1.1:{$channel->name}",
-                    'secret'
+                    'test-private-secret'
                 ));
         }
     }
