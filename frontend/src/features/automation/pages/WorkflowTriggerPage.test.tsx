@@ -213,6 +213,20 @@ describe("WorkflowTriggerPage", () => {
         await button("Update trigger");
     });
 
+    it("tells why the last run was skipped", async () => {
+        show(
+            workflow({ mode: "schedule", cron: "0 9 * * 1" }),
+            trigger({
+                kind: "schedule",
+                cron_expression: "0 9 * * 1",
+                last_error: "execution_limit_reached",
+            })
+        );
+
+        await screen.findByText(/skipped.*used all runs of this month/);
+        expect(screen.queryByText(/switched off/)).toBeNull();
+    });
+
     it("offers no changes without permission", async () => {
         signIn("workflows.view");
         show(workflow({ mode: "webhook" }), trigger());

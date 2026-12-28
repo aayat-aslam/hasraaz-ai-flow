@@ -349,6 +349,23 @@ class TriggerManager
 
             } catch (HttpExceptionInterface $exception) {
 
+                // The workflow is fine, but the plan doesn't allow this run.
+                // It is left out, and the trigger goes on with the next one.
+                $refused = match ($exception->getStatusCode()) {
+                    402 => 'subscription_required',
+                    429 => 'execution_limit_reached',
+                    default => null,
+                };
+
+                if ($refused) {
+                    $trigger->update([
+                        'next_run_at' => $nextRun,
+                        'last_error' => $refused,
+                    ]);
+
+                    return false;
+                }
+
                 if (! in_array(
                     $exception->getStatusCode(),
                     [403, 404, 409, 422],

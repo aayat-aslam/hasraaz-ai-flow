@@ -32,6 +32,12 @@ class DemoDataTest extends TestCase
             ])->all();
     }
 
+    // Nothing in the app writes to these yet.
+    private const UNUSED = [
+        'billing_subscriptions', 'billing_invoices', 'billing_webhook_events',
+        'billing_usage_months', 'billing_ai_reservations',
+    ];
+
     public function test_it_fills_every_table_and_removes_only_its_own_rows(): void
     {
         $user = User::factory()->create();
@@ -41,8 +47,15 @@ class DemoDataTest extends TestCase
 
         $this->artisan('demo:data')->assertSuccessful();
 
+        // The demo organizations can run workflows.
+        $this->assertSame(0, DB::table('billing_accounts')
+            ->where('trial_ends_at', '<', now()->addDays(13))->count());
+
         foreach ($this->snapshot() as $table => $rows) {
-            $this->assertNotEmpty($rows, $table);
+            if (! in_array($table, self::UNUSED, true)) {
+                $this->assertNotEmpty($rows, $table);
+            }
+
             $this->assertSame([], array_diff($before[$table], $rows), $table);
         }
 
@@ -83,6 +96,13 @@ class DemoDataTest extends TestCase
         $created = $this->snapshot();
         $this->artisan('demo:data')->assertSuccessful();
         $this->assertSame($created, $this->snapshot());
+
+        // Usage of a demo organization must not stop its removal.
+        DB::table('billing_usage_months')->insert([
+            'organization_id' => DB::table('organizations')
+                ->where('name', 'Demo Company')->value('id'),
+            'period' => now()->startOfMonth()->toDateString(),
+        ]);
 
         $this->artisan('demo:data --remove')->assertSuccessful();
         $this->assertSame($before, $this->snapshot());

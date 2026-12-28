@@ -148,6 +148,7 @@
       <path value="$PROJECT_DIR$/backend/vendor/react/socket" />
       <path value="$PROJECT_DIR$/backend/vendor/laravel/sentinel" />
       <path value="$PROJECT_DIR$/backend/vendor/laravel/horizon" />
+      <path value="$PROJECT_DIR$/backend/vendor/stripe/stripe-php" />
     </include_path>
   </component>
   <component name="PhpProjectSharedConfiguration" php_language_level="8.2" />

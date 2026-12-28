@@ -32,6 +32,13 @@ const stopReasons: Record<string, string> = {
     workflow_not_executable: "The workflow could not be run.",
 };
 
+// Why a run on the schedule was left out. The trigger itself goes on.
+const skipReasons: Record<string, string> = {
+    subscription_required: "Your organization has no active plan.",
+    execution_limit_reached:
+        "Your organization has used all runs of this month.",
+};
+
 const dateTime = (value: string | null, fallback: string) =>
     value ? new Date(value).toLocaleString() : fallback;
 
@@ -325,6 +332,14 @@ function TriggerForm({
                         <p className="font-medium text-gray-900">
                             The trigger was switched off.{" "}
                             {stopReasons[trigger.last_error] ??
+                                trigger.last_error}
+                        </p>
+                    )}
+
+                    {enabled && trigger?.last_error && (
+                        <p className="font-medium text-gray-900">
+                            The last run was skipped.{" "}
+                            {skipReasons[trigger.last_error] ??
                                 trigger.last_error}
                         </p>
                     )}

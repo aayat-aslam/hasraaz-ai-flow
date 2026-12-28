@@ -9,10 +9,12 @@ use App\Models\AiCall;
 use App\Models\WorkflowExecution;
 use App\Services\AI\DTO\AiRequest;
 use App\Services\AI\DTO\AiResponse;
+use App\Services\Billing\BillingUsage;
 use App\Services\Execution\ExecutionContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class AiGateway
@@ -57,9 +59,24 @@ class AiGateway
             );
         }
 
+        // A token is at least one byte, so this is more than the text needs.
+        // The rest is for what the provider adds to it.
+        $estimatedInputTokens = strlen(
+            json_encode(
+                [
+                    'instructions' => $instructions,
+                    'input' => $serializedInput,
+                    'schema' => $configuration['schema'],
+                ],
+                JSON_THROW_ON_ERROR |
+                JSON_UNESCAPED_UNICODE
+            )
+        ) + 512;
+
         $reservation = $this->reserve(
             $node,
-            $context
+            $context,
+            $estimatedInputTokens
         );
 
         if ($reservation['mode'] === 'replay') {
@@ -210,11 +227,13 @@ class AiGateway
 
     private function reserve(
         array $node,
-        ExecutionContext $context
+        ExecutionContext $context,
+        int $estimatedInputTokens
     ): array {
         return DB::transaction(function () use (
             $node,
-            $context
+            $context,
+            $estimatedInputTokens
         ) {
             // Preserve the Phase 5 lock ordering.
             $execution = WorkflowExecution::query()
@@ -265,6 +284,9 @@ class AiGateway
 
                         'error_code' => 'interrupted_previous_request',
                     ]);
+
+                    // Keeps what was reserved.
+                    $this->settle($existing, null, null);
                 }
 
                 return ['mode' => 'blocked'];
@@ -295,6 +317,19 @@ class AiGateway
                 throw new NodeFailedException(
                     'The AI credential has no API key.'
                 );
+            }
+
+            try {
+                app(BillingUsage::class)->reserveAi(
+                    (string) $execution->organization_id,
+                    (string) $nodeExecution->id,
+                    $estimatedInputTokens,
+                    $configuration['max_output_tokens'],
+                    $model->input_price_micros_per_million,
+                    $model->output_price_micros_per_million
+                );
+            } catch (HttpExceptionInterface $exception) {
+                throw new NodeFailedException($exception->getMessage());
             }
 
             // Local quota is checked before reserving a provider call.
@@ -410,6 +445,25 @@ class AiGateway
 
                 'finished_at' => now(),
             ]);
+
+            // Only a refused request surely used nothing.
+            $status === 'rejected'
+                ? $this->settle($locked, 0, 0)
+                : $this->settle($locked, $inputTokens, $outputTokens);
         }, 3);
+    }
+
+    /** Without tokens the outcome is unknown, and the reservation stays. */
+    private function settle(
+        AiCall $call,
+        ?int $inputTokens,
+        ?int $outputTokens
+    ): void {
+        app(BillingUsage::class)->settleAi(
+            (string) $call->organization_id,
+            (string) $call->node_execution_id,
+            $inputTokens,
+            $outputTokens
+        );
     }
 }

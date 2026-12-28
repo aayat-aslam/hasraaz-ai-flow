@@ -450,6 +450,93 @@ class AiNodeTest extends TestCase
         );
     }
 
+    private function month(): array
+    {
+        $month = DB::table('billing_usage_months')->sole();
+
+        return [
+            'used' => [(int) $month->ai_used_tokens, (int) $month->ai_used_cost_micros],
+            'reserved' => [(int) $month->ai_reserved_tokens, (int) $month->ai_reserved_cost_micros],
+        ];
+    }
+
+    public function test_real_usage_replaces_what_was_reserved(): void
+    {
+        Http::fake(function () {
+            // While the provider works, the most it could use is held back.
+            $this->assertGreaterThan(1000, $this->month()['reserved'][0]);
+
+            return Http::response(self::answer('Hello'));
+        });
+
+        $this->startRun();
+
+        $this->assertSame(['used' => [150, 200], 'reserved' => [0, 0]], $this->month());
+    }
+
+    public function test_a_retry_after_a_rate_limit_is_counted_once(): void
+    {
+        Http::fakeSequence()
+            ->pushResponse(Http::response([], 429, ['Retry-After' => '40']))
+            ->pushResponse(Http::response(self::answer('Hello')));
+
+        $id = $this->startRun();
+        $this->assertSame(['used' => [0, 0], 'reserved' => [0, 0]], $this->month());
+
+        $this->travel(41)->seconds();
+        $this->artisan('workflow:dispatch');
+
+        $this->assertSame('succeeded', WorkflowExecution::find($id)->status);
+        $this->assertSame(['used' => [150, 200], 'reserved' => [0, 0]], $this->month());
+    }
+
+    public function test_an_unknown_outcome_keeps_the_reservation(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('timeout'));
+
+        $this->startRun();
+
+        $this->assertSame([0, 0], $this->month()['used']);
+        $this->assertGreaterThan(1000, $this->month()['reserved'][0]);
+        $this->assertSame('unknown', DB::table('billing_ai_reservations')->value('status'));
+    }
+
+    public function test_nothing_is_sent_beyond_the_ai_limits(): void
+    {
+        Http::fake(['*' => Http::response(self::answer('Hello'))]);
+        $plan = fn () => DB::table('billing_plans')->where('code', 'trial');
+
+        foreach ([
+            ['ai_token_limit', 'Monthly AI token limit exceeded.'],
+            ['ai_cost_limit_micros', 'Monthly AI cost allowance exceeded.'],
+        ] as [$limit, $message]) {
+            $before = $plan()->value($limit);
+            $plan()->update([$limit => 1000]);
+
+            $node = $this->node($this->startRun());
+
+            $this->assertSame('failed', $node->status);
+            $this->assertSame($message, $node->error_message);
+            $plan()->update([$limit => $before]);
+        }
+
+        Http::assertNothingSent();
+        $this->assertSame(0, AiCall::count());
+        $this->assertSame([0, 0], $this->month()['reserved']);
+    }
+
+    public function test_a_model_without_a_price_is_not_used(): void
+    {
+        Http::fake(['*' => Http::response(self::answer('Hello'))]);
+        AiModel::query()->update(['input_price_micros_per_million' => null]);
+
+        $this->assertSame(
+            'AI model pricing is not configured.',
+            $this->node($this->startRun())->error_message
+        );
+        Http::assertNothingSent();
+    }
+
     private static function answer(string $text): array
     {
         return [

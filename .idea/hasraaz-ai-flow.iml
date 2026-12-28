@@ -18,6 +18,7 @@
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/react/promise-timer" />
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/react/socket" />
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/react/stream" />
+      <excludeFolder url="file://$MODULE_DIR$/backend/vendor/stripe/stripe-php" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

@@ -12,6 +12,7 @@ use App\Models\Workflow;
 use App\Models\WorkflowExecution;
 use App\Services\Automation\Mapping;
 use App\Services\Automation\NodeConfiguration;
+use App\Services\Billing\BillingUsage;
 use App\Services\Workflow\NodeName;
 use App\Services\Workflow\WorkflowGraphValidator;
 use Illuminate\Support\Facades\DB;
@@ -131,6 +132,12 @@ class ExecutionEngine
                 NodeConfiguration::triggerMode($definition) === $triggerType,
                 409,
                 'Workflow trigger type does not match its published definition.'
+            );
+
+            // Counts once per run, whatever started it. A 402 or 429 when the
+            // plan doesn't allow another one.
+            app(BillingUsage::class)->reserveExecution(
+                (string) $locked->organization_id
             );
 
             $execution = WorkflowExecution::create([
