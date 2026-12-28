@@ -13,6 +13,7 @@ import MonitoringProblem from "../components/MonitoringProblem";
 import NodeList from "../components/NodeList";
 import StatusBadge from "../components/StatusBadge";
 import { useLiveMonitoring } from "../hooks/useLiveMonitoring";
+import { useNow } from "../hooks/useNow";
 import type { ExecutionEvent, ExecutionSnapshot } from "../types/monitoring";
 import { between, dateTime, triggers } from "../utils/format";
 import { statuses } from "../utils/statuses";
@@ -62,6 +63,7 @@ function Monitor({
     });
 
     const execution = data?.execution;
+    const now = useNow(execution?.status === "running");
     const { finished, total } = execution?.progress ?? { finished: 0, total: 0 };
 
     return (
@@ -151,7 +153,10 @@ function Monitor({
                                     "Duration",
                                     between(
                                         execution.started_at,
-                                        execution.finished_at
+                                        execution.finished_at ??
+                                            (execution.status === "running"
+                                                ? now
+                                                : null)
                                     ) ?? "–",
                                 ],
                             ].map(([label, value]) => (

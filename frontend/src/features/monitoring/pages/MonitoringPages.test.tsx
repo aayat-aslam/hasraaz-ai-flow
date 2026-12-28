@@ -299,6 +299,31 @@ describe("live updates", () => {
 });
 
 describe("run page", () => {
+    it("counts the duration while the run is going", async () => {
+        const { nodes } = execution();
+
+        vi.setSystemTime("2026-12-28T10:00:06Z");
+        vi.mocked(monitoringApi.snapshot).mockResolvedValue(
+            execution({
+                nodes: [
+                    nodes[0],
+                    { ...nodes[1], status: "running", attempts: 1 },
+                ],
+            })
+        );
+        await open("/executions/run/monitor");
+
+        const duration = () =>
+            screen.getByText("Duration").nextElementSibling?.textContent;
+
+        expect(duration()).toBe("6 s");
+
+        await later(3_000);
+        expect(duration()).toBe("9 s");
+        // The node started two seconds after the run.
+        expect(screen.getByText("7 s")).toBeTruthy();
+    });
+
     it("shows nodes and only loads new events", async () => {
         vi.mocked(events)
             .mockResolvedValueOnce({

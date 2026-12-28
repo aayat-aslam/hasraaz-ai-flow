@@ -228,7 +228,7 @@ function ProviderSettings({
         "w-full rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-[inset_0_2px_4px_rgb(0_0_0/0.1)]";
 
     const form = canManage && (
-        <div className="lg:sticky lg:top-6">
+        <div className="lg:sticky lg:top-24">
             <GlassCard colour="var(--color-brand-blue)" className="p-6">
                 <form
                     onSubmit={submit}
