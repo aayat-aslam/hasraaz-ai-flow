@@ -9,9 +9,13 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\Workflow;
 use App\Models\WorkflowExecution;
+use App\Services\Automation\Http\HttpTransport;
+use App\Services\Automation\Triggers\TriggerManager;
 use App\Services\Execution\ExecutionEngine;
+use App\Services\Execution\NodeRegistry;
 use App\Services\OrganizationService;
 use App\Services\Workflow\WorkflowService;
+use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -46,6 +50,8 @@ class DemoData extends Command
     private const API_KEY = 'demo-not-a-real-key';
 
     private const KEY = 'demo-data';
+
+    private const HTTP_HOST = 'shop.example.com';
 
     protected $signature = 'demo:data
         {--for= : Add demo AI usage to the organization of this email instead}
@@ -107,6 +113,7 @@ class DemoData extends Command
         config(['queue.default' => 'sync', 'cache.default' => 'array']);
         Http::preventStrayRequests();
         Http::fake(fn (Request $request) => $this->respond($request));
+        $this->fakeHttpNodes();
 
         try {
             $account ? $this->createUsageFor($account) : $this->create();
@@ -381,6 +388,22 @@ class DemoData extends Command
             ]);
         }
 
+        $orders = $this->workflow($company, $owner, 'Daily order import', [
+            ['start', 'trigger', ['label' => 'Every morning', 'mode' => 'schedule', 'cron' => '0 9 * * *']],
+            ['orders', 'http', ['label' => 'Get orders', 'method' => 'GET', 'url' => 'https://' . self::HTTP_HOST . '/orders']],
+            $result,
+        ], description: 'Gets new orders from the shop every morning.');
+        $this->publish($orders, $owner);
+
+        // Turned off, so the real scheduler never runs it.
+        $triggers = app(TriggerManager::class);
+        $triggers->configure($orders->fresh(), $owner, 'schedule', '0 9 * * *');
+        $triggers->disable($orders, $owner);
+
+        foreach ([[200, 3], [503, 2], [200, 1]] as [$status, $days]) {
+            $this->runWorkflow($orders, $owner, ['scheduled_at' => now()->toIso8601String()], days: $days, answer: compact('status'), trigger: 'schedule');
+        }
+
         $this->showAsRunning($this->runWorkflow($summary, $member, ['product' => 'Desk lamp'], days: 0, answer: [
             'answer' => 'A lamp.', 'input' => 1, 'output' => 1, 'latency' => 1,
         ]));
@@ -488,7 +511,8 @@ class DemoData extends Command
         User $user,
         array $input,
         int $days,
-        array $answer = []
+        array $answer = [],
+        string $trigger = 'manual'
     ): WorkflowExecution {
         $this->at($days);
         $this->answer = $answer;
@@ -497,7 +521,8 @@ class DemoData extends Command
             $workflow->fresh(),
             $user,
             $input,
-            (string) Str::uuid()
+            (string) Str::uuid(),
+            $trigger
         )['execution']->fresh();
 
         // The made-up answer came at once, so add the time it would take.
@@ -587,6 +612,39 @@ class DemoData extends Command
             'queue' => self::KEY, 'payload' => $payload,
             'exception' => 'Demo error.', 'failed_at' => now(),
         ]);
+    }
+
+    /**
+     * HTTP nodes don't use Laravel's client, so they need their own fake.
+     */
+    private function fakeHttpNodes(): void
+    {
+        config(['automation.http.allowed_hosts' => [self::HTTP_HOST]]);
+
+        $status = fn () => $this->answer['status'];
+
+        app()->instance(HttpTransport::class, new class($status) extends HttpTransport
+        {
+            public function __construct(private readonly Closure $status) {}
+
+            public function send(
+                array $configuration,
+                mixed $input,
+                string $idempotencyKey
+            ): array {
+                $status = ($this->status)();
+
+                return [
+                    'status' => $status,
+                    'body' => $status === 200
+                        ? ['orders' => [['id' => 1042, 'total' => 59]]]
+                        : null,
+                ];
+            }
+        });
+
+        // Build it again, now with the fake.
+        app()->forgetInstance(NodeRegistry::class);
     }
 
     private function respond(Request $request)
@@ -703,6 +761,8 @@ class DemoData extends Command
                 ->where('bucket', '<', now()->subDay())->delete();
 
             DB::table('ai_calls')->whereIn('execution_id', $executions)->delete();
+            DB::table('http_node_calls')->whereIn('execution_id', $executions)->delete();
+            DB::table('workflow_triggers')->whereIn('workflow_id', $workflows)->delete();
             DB::table('node_executions')->whereIn('execution_id', $executions)->delete();
             DB::table('workflow_executions')->whereIn('id', $executions)->delete();
             DB::table('workflows')->whereIn('id', $workflows)

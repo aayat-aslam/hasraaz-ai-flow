@@ -18,6 +18,8 @@ use Illuminate\Validation\ValidationException;
 use JsonException;
 use Throwable;
 use App\Contracts\Execution\ContextualNodeRunnerInterface;
+use App\Services\Automation\Mapping;
+use App\Services\Automation\NodeConfiguration;
 
 class ExecutionEngine
 {
@@ -41,7 +43,8 @@ class ExecutionEngine
         Workflow $workflow,
         User $user,
         array $input,
-        string $idempotencyKey
+        string $idempotencyKey,
+        string $triggerType = 'manual'
     ): array {
         $this->validateInput($input);
 
@@ -59,7 +62,8 @@ class ExecutionEngine
             $user,
             $input,
             $idempotencyKey,
-            $requestHash
+            $requestHash,
+            $triggerType
         ) {
             $locked = Workflow::query()
                 ->where('organization_id', $workflow->organization_id)
@@ -81,6 +85,12 @@ class ExecutionEngine
                     ),
                     409,
                     'Idempotency key already used with different input.'
+                );
+
+                abort_if(
+                    $existing->trigger_type !== $triggerType,
+                    409,
+                    'Idempotency key belongs to a different trigger type.'
                 );
 
                 return [
@@ -117,13 +127,19 @@ class ExecutionEngine
                 $locked->organization_id
             );
 
+            abort_unless(
+                NodeConfiguration::triggerMode($definition) === $triggerType,
+                409,
+                'Workflow trigger type does not match its published definition.'
+            );
+
             $execution = WorkflowExecution::create([
                 'organization_id' => $locked->organization_id,
                 'workflow_id' => $locked->id,
                 'workflow_version_id' => $version->id,
                 'version_number' => $version->version,
                 'created_by' => $user->id,
-                'trigger_type' => 'manual',
+                'trigger_type' => $triggerType,
                 'status' => 'queued',
                 'idempotency_key' => $idempotencyKey,
                 'request_hash' => $requestHash,
@@ -298,12 +314,25 @@ class ExecutionEngine
                     ]);
 
                 } else {
+                    $availableAt = now();
+
+                    if ($node->node_type === 'delay') {
+                        $seconds = NodeConfiguration::delaySeconds(
+                            $specification['data'] ?? []
+                        );
+
+                        $availableAt = now()->addSeconds($seconds);
+                    }
+
                     $node->update([
                         'status' => 'ready',
-                        'available_at' => now(),
+                        'available_at' => $availableAt,
                     ]);
 
-                    $ready[] = $node->id;
+                    // workflow:dispatch queues a delay when it is due.
+                    if ($node->node_type !== 'delay') {
+                        $ready[] = $node->id;
+                    }
                 }
 
                 $changed = true;
@@ -448,7 +477,8 @@ class ExecutionEngine
                 $execution,
                 $definition,
                 $node->node_key,
-                $nodes
+                $nodes,
+                forceMap: $node->node_type === 'merge'
             );
 
             if (!$this->withinPayloadLimit($input)) {
@@ -509,15 +539,27 @@ class ExecutionEngine
             return;
         }
 
+        $node = $claim['specification'];
+
         try {
-            $runner = $this->registry->resolve(
-                $claim['specification']['type']
+            $runner = $this->registry->resolve($node['type']);
+
+            $input = Mapping::apply(
+                $claim['input'],
+                $node['data']['input_mapping'] ?? null
             );
+
+            // Mapping can copy a large field more than once.
+            if (!$this->withinPayloadLimit($input)) {
+                throw new NodeFailedException(
+                    'Mapped node input exceeds 64 KiB.'
+                );
+            }
 
             if ($runner instanceof ContextualNodeRunnerInterface) {
                 $result = $runner->executeWithContext(
-                    $claim['specification'],
-                    $claim['input'],
+                    $node,
+                    $input,
                     new ExecutionContext(
                         executionId: $claim['execution_id'],
                         nodeExecutionId: $claim['node_id'],
@@ -526,11 +568,19 @@ class ExecutionEngine
                 );
             } else {
                 $result = $runner->execute(
-                    $claim['specification'],
-                    $claim['input'],
+                    $node,
+                    $input,
                     $claim['node_id']
                 );
             }
+
+            $result = new NodeResult(
+                Mapping::apply(
+                    $result->value,
+                    $node['data']['output_mapping'] ?? null
+                ),
+                $result->branch
+            );
 
             if (!$this->withinPayloadLimit($result->value)) {
                 throw new NodeFailedException(

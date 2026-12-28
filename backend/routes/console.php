@@ -5,10 +5,15 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use App\Models\AiCall;
 use Illuminate\Support\Facades\DB;
+use App\Models\HttpNodeCall;
 
 Schedule::command('workflow:dispatch')
     ->everyFiveSeconds()
     ->withoutOverlapping(1);
+
+Schedule::command('workflow:dispatch-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping(5);
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -41,3 +46,31 @@ Schedule::call(function () {
 })
     ->name('ai-clean-rate-windows')
     ->daily();
+
+Schedule::call(function () {
+
+    HttpNodeCall::query()
+
+        ->where('status', 'started')
+
+        ->where(
+            'created_at',
+            '<=',
+            now()->subMinutes(2)
+        )
+
+        ->update([
+
+            'status' => 'unknown',
+
+            'error_code' => 'abandoned_external_request',
+
+            'finished_at' => now(),
+
+            'updated_at' => now(),
+        ]);
+
+})
+    ->name('workflow:http-reconcile')
+    ->everyMinute()
+    ->withoutOverlapping(5);

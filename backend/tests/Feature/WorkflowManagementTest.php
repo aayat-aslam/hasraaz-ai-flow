@@ -538,6 +538,7 @@ class WorkflowManagementTest extends TestCase
     {
         $flow = ['t' => 'trigger', 'a' => 'transform', 'b' => 'transform', 'o' => 'output'];
         $condition = ['c' => 'condition', 'o' => 'output'];
+        $switch = ['s' => 'switch', 'o' => 'output'];
 
         return [
             'loop' => [$flow, [['a', 'b'], ['b', 'a']], 'Circular connections are not allowed.'],
@@ -545,9 +546,19 @@ class WorkflowManagementTest extends TestCase
             'duplicate' => [$flow, [['t', 'a'], ['t', 'a']], 'Duplicate connections are not allowed.'],
             'into trigger' => [$flow, [['a', 't']], 'Invalid trigger or output connection.'],
             'out of output' => [$flow, [['o', 'a']], 'Invalid trigger or output connection.'],
-            'condition without branch' => [$condition, [['c', 'o']], 'Condition requires true or false branch.'],
-            'branch on other node' => [$flow, [['a', 'b', 'true']], 'Invalid output port.'],
+            'condition without branch' => [$condition, [['c', 'o']], '"Condition": Invalid source handle.'],
+            'branch on other node' => [$flow, [['a', 'b', 'true']], '"Transform": Invalid source handle.'],
+            'switch without case' => [$switch, [['s', 'o']], '"Switch": Invalid source handle.'],
+            'switch with bad case' => [$switch, [['s', 'o', 'case-a b']], '"Switch": Invalid source handle.'],
         ];
+    }
+
+    public function test_switch_branches_can_be_saved(): void
+    {
+        $this->saveDraft($this->createWorkflow(), $this->graph(
+            ['t' => 'trigger', 's' => 'switch', 'o' => 'output', 'p' => 'output'],
+            [['t', 's'], ['s', 'o', 'case-paid'], ['s', 'p', 'default']]
+        ))->assertOk();
     }
 
     public function test_oversized_draft_is_rejected(): void
@@ -599,21 +610,45 @@ class WorkflowManagementTest extends TestCase
             'transform' => [$with('transform'), $line, '"Transform": The expression field is required.'],
             'transform path' => [$with('transform'), $line, '"Transform": Enter a field path such as customer.name, or $ for the whole input.', ['expression' => 'upper(name)']],
             'ai credential' => [$with('ai'), $line, '"Ai": Choose an AI credential.', $ai],
-            'http not runnable' => [$with('http'), $line, '"Http": HTTP nodes can\'t run yet.', ['method' => 'GET', 'url' => 'https://example.com']],
+            'switch branch' => [$with('switch'), [['t', 'n'], ['n', 'o', 'default']], '"Switch": All switch branches must be connected.', ['cases_json' => '[{"id":"a","value":1}]']],
+            'condition path' => [$with('condition'), [['t', 'n'], ['n', 'o', 'true'], ['n', 'o', 'false']], '"Condition": Enter a field path such as customer.name, or $ for the whole input.', ['field' => 'a b'] + $if],
+            'condition number' => [$with('condition'), [['t', 'n'], ['n', 'o', 'true'], ['n', 'o', 'false']], '"Condition": Enter a number to compare with.', ['field' => 'x', 'operator' => 'gt', 'value' => 'many']],
+            'http host not allowed' => [$with('http'), $line, '"Http": HTTP destination is not permitted.', ['method' => 'GET', 'url' => 'https://example.com']],
         ];
     }
 
-    public function test_condition_with_both_branches_can_be_published(): void
-    {
+    #[DataProvider('publishableConditions')]
+    public function test_condition_with_both_branches_can_be_published(
+        array $condition
+    ): void {
         $workflow = $this->createWorkflow();
 
         $this->saveDraft($workflow, $this->graph(
             ['t' => 'trigger', 'n' => 'condition', 'o' => 'output', 'p' => 'output'],
             [['t', 'n'], ['n', 'o', 'true'], ['n', 'p', 'false']],
-            ['field' => 'x', 'operator' => 'exists']
+            $condition
         ))->assertOk();
 
         $this->publish($workflow)->assertCreated();
+    }
+
+    public static function publishableConditions(): array
+    {
+        return [
+            'exists' => [['field' => 'x', 'operator' => 'exists']],
+            'not exists' => [['field' => 'x', 'operator' => 'not_exists']],
+            'number' => [['field' => 'x', 'operator' => 'gte', 'value' => '5']],
+            'rules only' => [['rules_json' => '[{"field":"x","operator":"lt","value":5}]']],
+        ];
+    }
+
+    public function test_ai_nodes_can_have_mappings(): void
+    {
+        $this->saveDraft($this->createWorkflow(), $this->graph(
+            ['t' => 'trigger', 'n' => 'ai', 'o' => 'output'],
+            [['t', 'n'], ['n', 'o']],
+            ['input_mapping' => '{"a":"b"}', 'output_mapping' => '{"c":"d"}']
+        ))->assertOk();
     }
 
     public function test_schedule_trigger_needs_a_cron(): void
@@ -627,14 +662,32 @@ class WorkflowManagementTest extends TestCase
 
         $definition['nodes'][0]['data']['cron'] = '0 9 * * *';
 
-        // The cron is accepted, but schedules can't run yet.
         $this->saveDraft($workflow, $definition)->assertOk();
-        $this->publish($workflow)
-            ->assertJsonMissingValidationErrors('cron')
-            ->assertJsonPath(
-                'message',
-                '"Trigger": Schedule triggers can\'t run yet. Use a manual trigger.'
-            );
+        $this->publish($workflow)->assertCreated();
+    }
+
+    #[DataProvider('triggerTypes')]
+    public function test_only_known_trigger_types_can_be_published(
+        string $type,
+        int $status
+    ): void {
+        $workflow = $this->createWorkflow();
+        $definition = $this->validDefinition();
+        $definition['nodes'][0]['data']['mode'] = $type;
+        $definition['nodes'][0]['data']['cron'] = '0 9 * * *';
+
+        $this->saveDraft($workflow, $definition)->assertOk();
+        $this->publish($workflow)->assertStatus($status);
+    }
+
+    public static function triggerTypes(): array
+    {
+        return [
+            'manual' => ['manual', 201],
+            'webhook' => ['webhook', 201],
+            'schedule' => ['schedule', 201],
+            'unknown' => ['email', 422],
+        ];
     }
 
     /**

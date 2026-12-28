@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\V1\WorkflowExecutionController;
 use App\Http\Controllers\Api\V1\AiCredentialController;
 use App\Http\Controllers\Api\V1\AiCatalogController;
 use App\Http\Controllers\Api\V1\AiStreamController;
+use App\Http\Controllers\Api\WorkflowTriggerController;
+use App\Http\Controllers\Api\WebhookController;
 
 /*
 |--------------------------------------------------------------------------
@@ -43,6 +45,16 @@ Route::prefix('v1')->group(function () {
         ]);
 
     });
+
+    // Called by other systems, which sign each request with the
+    // trigger's secret instead of logging in.
+    Route::post(
+        '/webhooks/workflows/{triggerId}',
+        WebhookController::class
+    )
+        ->whereUuid('triggerId')
+        ->middleware('throttle:workflow-webhooks')
+        ->name('workflow.webhook');
 
     /*
     |--------------------------------------------------------------------------
@@ -123,6 +135,21 @@ Route::prefix('v1')->group(function () {
                 'workflows/{workflow}/versions',
                 [WorkflowController::class, 'versions']
             )->name('workflows.versions');
+
+            Route::get(
+                '/workflows/{workflow}/trigger',
+                [WorkflowTriggerController::class, 'show']
+            )->whereUuid('workflow');
+
+            Route::put(
+                '/workflows/{workflow}/trigger',
+                [WorkflowTriggerController::class, 'update']
+            )->whereUuid('workflow');
+
+            Route::delete(
+                '/workflows/{workflow}/trigger',
+                [WorkflowTriggerController::class, 'destroy']
+            )->whereUuid('workflow');
 
             Route::post(
                 '/workflows/{workflow}/executions',

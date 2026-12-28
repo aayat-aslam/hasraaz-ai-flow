@@ -5,17 +5,12 @@ namespace App\Services\Workflow;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use App\Services\AI\AiNodeConfiguration;
+use App\Services\Automation\GraphExtensions;
+use App\Services\Automation\Predicate;
 
 class WorkflowGraphValidator
 {
-    private const NODE_TYPES = [
-        'trigger',
-        'ai',
-        'condition',
-        'http',
-        'transform',
-        'output',
-    ];
+    private const NODE_TYPES = GraphExtensions::NODE_TYPES;
 
     public function validateStructure(array $definition): void
     {
@@ -45,7 +40,7 @@ class WorkflowGraphValidator
             ], [
                 'data' => [
                     'present',
-                    'array:label,provider,model,prompt,credential_id,response_format,max_output_tokens,schema_fields',
+                    'array:label,provider,model,prompt,credential_id,response_format,max_output_tokens,schema_fields,input_mapping,output_mapping',
                 ],
                 'data.label' => 'nullable|string|max:120',
                 'data.provider' => 'nullable|string|max:30',
@@ -56,6 +51,8 @@ class WorkflowGraphValidator
                 'data.max_output_tokens' => 'nullable|integer|min:1|max:'
                     . config('ai.max_output_tokens'),
                 'data.schema_fields' => 'nullable|string|max:4000',
+                'data.input_mapping' => 'nullable|string|max:4096',
+                'data.output_mapping' => 'nullable|string|max:4096',
             ])->validate();
         }
 
@@ -84,26 +81,15 @@ class WorkflowGraphValidator
                 $this->fail('edges', 'Invalid trigger or output connection.');
             }
 
-            if (
-                $source['type'] === 'condition' &&
-                !in_array(
-                    $edge['sourceHandle'] ?? null,
-                    ['true', 'false'],
-                    true
-                )
-            ) {
-                $this->fail('edges', 'Condition requires true or false branch.');
-            }
-
-            if (
-                $source['type'] !== 'condition' &&
-                !in_array(
-                    $edge['sourceHandle'] ?? null,
-                    [null, 'out'],
-                    true
-                )
-            ) {
-                $this->fail('edges', 'Invalid output port.');
+            if (!GraphExtensions::validSourceHandle(
+                $source['type'],
+                $edge['sourceHandle'] ?? null
+            )) {
+                $this->failNode(
+                    $source,
+                    'definition',
+                    'Invalid source handle.'
+                );
             }
 
             if (!in_array($edge['targetHandle'] ?? null, [null, 'in'], true)) {
@@ -235,9 +221,10 @@ class WorkflowGraphValidator
                     'cron' => 'required_if:mode,schedule|string|max:120',
                 ],
 
-                'condition' => [
+                // GraphExtensions checks the rules of rules_json.
+                'condition' => ($node['data']['rules_json'] ?? '') !== '' ? [] : [
                     'field' => 'required|string|max:200',
-                    'operator' => 'required|in:equals,not_equals,contains,exists',
+                    'operator' => 'required|in:' . implode(',', Predicate::OPERATORS),
                     'value' => 'nullable|string|max:2000',
                 ],
 
@@ -295,6 +282,7 @@ class WorkflowGraphValidator
                 }
             }
         }
+        GraphExtensions::validatePublishing($definition);
     }
 
     /**
