@@ -4,6 +4,8 @@ import type {
     WorkflowNodeType,
     WorkflowEdge,
 } from "../../types/workflow";
+import { AUTOMATION_NODES } from './automationNodes';
+import { parseSwitchCases, sourceHandles } from "./nodeHandles";
 
 export const NODE_REGISTRY = {
     trigger: {
@@ -32,19 +34,12 @@ export const NODE_REGISTRY = {
         description: "True or false branch",
         color: "#f4b64c",
         defaults: {
-            field: "",
-            operator: "equals",
-            value: "",
-        },
-    },
-
-    http: {
-        label: "HTTP Request",
-        description: "Call a REST API",
-        color: "#e3554e",
-        defaults: {
-            method: "GET",
-            url: "",
+            field: '$',
+            operator: 'equals',
+            value: '',
+            value_json: '',
+            rules_mode: 'all',
+            rules_json: '',
         },
     },
 
@@ -63,6 +58,7 @@ export const NODE_REGISTRY = {
         color: "#64748b",
         defaults: {},
     },
+    ...AUTOMATION_NODES,
 };
 
 // The API rejects anything larger.
@@ -72,11 +68,17 @@ export const MAX_EDGES = 500;
 const GRID = 16;
 const NODE_SIZE = { width: 210, height: 72 };
 
-/** The most room a node takes. Conditions also list their two branches. */
+// Conditions and switches also list their branches.
+const TALL: Partial<Record<WorkflowNodeType, number>> = {
+    condition: 176,
+    switch: 240,
+};
+
+/** The room a node usually takes. */
 export function nodeSize(type: WorkflowNodeType) {
     return {
         width: NODE_SIZE.width,
-        height: type === "condition" ? 176 : 128,
+        height: TALL[type] ?? 128,
     };
 }
 
@@ -212,12 +214,9 @@ export function canConnect(
         return false;
     }
 
-    if (
-        source.type === "condition" &&
-        !["true", "false"].includes(
-            edge.sourceHandle ?? ""
-        )
-    ) {
+    const allowedHandles = sourceHandles(source.type, source.data);
+
+    if (!allowedHandles.includes(edge.sourceHandle ?? "out")) {
         return false;
     }
 
@@ -263,6 +262,69 @@ export function removeNode(
     };
 }
 
+/** The case IDs of a switch. Empty while its cases are not valid. */
+export function switchCaseIds(data: Record<string, unknown>): string[] {
+    return parseSwitchCases(data.cases_json).map(({ id }) => id);
+}
+
+/**
+ * Change a node's settings. When a switch case gets another ID, its
+ * connection moves along. Connections of removed cases are removed too, as
+ * they would stop the workflow from being published.
+ *
+ * previousIds are the case IDs from before the edit.
+ */
+export function updateNodeData(
+    graph: WorkflowDefinition,
+    id: string,
+    data: Record<string, unknown>,
+    previousIds: string[] = []
+): WorkflowDefinition {
+    const nodes = graph.nodes.map((node) =>
+        node.id === id ? { ...node, data } : node
+    );
+
+    const isSwitch = nodes.some(
+        (node) => node.id === id && node.type === "switch"
+    );
+
+    const ids = isSwitch ? switchCaseIds(data) : [];
+
+    // Half-typed cases say nothing about which ones will stay.
+    if (!ids.length) return { ...graph, nodes };
+
+    const renamed = new Map<string, string>();
+
+    if (ids.length === previousIds.length) {
+        ids.forEach((next, index) => {
+            const previous = previousIds[index];
+
+            if (!previousIds.includes(next) && !ids.includes(previous)) {
+                renamed.set(`case-${previous}`, `case-${next}`);
+            }
+        });
+    }
+
+    const handles = sourceHandles("switch", data);
+
+    return {
+        ...graph,
+        nodes,
+        edges: graph.edges.flatMap((edge) => {
+            if (edge.source !== id) return [edge];
+
+            const handle = edge.sourceHandle ?? "out";
+            const sourceHandle = renamed.get(handle) ?? handle;
+
+            if (!handles.includes(sourceHandle)) return [];
+
+            return [
+                sourceHandle === handle ? edge : { ...edge, sourceHandle },
+            ];
+        }),
+    };
+}
+
 const NEXT_X = 288;
 
 /** Move a position down until the node there would not cover another one. */
@@ -287,26 +349,22 @@ function moveClear(
 }
 
 /**
- * A new node to the right of another one, connected to it. A condition uses
- * its first branch without a connection.
+ * A new node to the right of another one, connected to it. Conditions and
+ * switches use their first branch without a connection.
  */
 export function createNextNode(
     graph: WorkflowDefinition,
     source: WorkflowNode,
     type: WorkflowNodeType
 ): { node: WorkflowNode; edge: WorkflowEdge } {
-    let sourceHandle = "out";
+    const handles = sourceHandles(source.type, source.data);
 
-    if (source.type === "condition") {
-        const used = graph.edges
-            .filter((edge) => edge.source === source.id)
-            .map((edge) => edge.sourceHandle);
+    const used = graph.edges
+        .filter((edge) => edge.source === source.id)
+        .map((edge) => edge.sourceHandle);
 
-        sourceHandle =
-            used.includes("true") && !used.includes("false")
-                ? "false"
-                : "true";
-    }
+    const sourceHandle =
+        handles.find((handle) => !used.includes(handle)) ?? handles[0];
 
     const node = createNode(
         type,

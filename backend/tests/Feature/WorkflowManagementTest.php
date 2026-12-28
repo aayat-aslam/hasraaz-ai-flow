@@ -666,6 +666,55 @@ class WorkflowManagementTest extends TestCase
         $this->publish($workflow)->assertCreated();
     }
 
+    #[DataProvider('invalidCrons')]
+    public function test_invalid_cron_cannot_be_published(string $cron): void
+    {
+        $workflow = $this->createWorkflow();
+        $definition = $this->validDefinition();
+        $definition['nodes'][0]['data'] = [
+            'label' => 'Nightly',
+            'mode' => 'schedule',
+            'cron' => $cron,
+        ];
+
+        $this->saveDraft($workflow, $definition)->assertOk();
+        $this->publish($workflow)->assertJsonValidationErrors([
+            'cron' => '"Nightly": A valid five-field UTC cron expression is required.',
+        ]);
+    }
+
+    public static function invalidCrons(): array
+    {
+        return [
+            'words' => ['every day'],
+            'four fields' => ['0 9 * *'],
+            'six fields' => ['0 0 9 * * *'],
+            'out of range' => ['99 9 * * *'],
+            'shortcut' => ['@daily'],
+            'never happens' => ['0 0 31 2 *'],
+        ];
+    }
+
+    #[DataProvider('unusedCrons')]
+    public function test_cron_is_ignored_without_a_schedule(string $cron): void
+    {
+        $workflow = $this->createWorkflow();
+        $definition = $this->validDefinition();
+        $definition['nodes'][0]['data']['mode'] = 'manual';
+        $definition['nodes'][0]['data']['cron'] = $cron;
+
+        $this->saveDraft($workflow, $definition)->assertOk();
+        $this->publish($workflow)->assertCreated();
+    }
+
+    public static function unusedCrons(): array
+    {
+        return [
+            'empty' => [''],
+            'half typed' => ['0 9'],
+        ];
+    }
+
     #[DataProvider('triggerTypes')]
     public function test_only_known_trigger_types_can_be_published(
         string $type,

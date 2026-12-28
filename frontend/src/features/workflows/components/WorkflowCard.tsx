@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import { Calendar, Workflow as WorkflowIcon } from "lucide-react";
+import { Calendar, Workflow as WorkflowIcon, Zap } from "lucide-react";
 
 import GlassCard from "../../../components/GlassCard";
 import IconTile, { type Tone } from "../../../components/IconTile";
+import { PLAIN_BUTTON } from "../../../utils/depth";
 import type { Workflow, WorkflowStatus as Status } from "../types/workflow";
 
 import WorkflowStatus from "./WorkflowStatus";
@@ -43,7 +44,7 @@ export default function WorkflowCard({
                 <WorkflowStatus status={workflow.status} />
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-slate-900/10 pt-4">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-900/10 pt-4">
                 <div className="flex items-center gap-2 text-xs text-gray-700">
                     <Calendar className="h-4 w-4" />
 
@@ -52,12 +53,22 @@ export default function WorkflowCard({
                     ).toLocaleDateString()}
                 </div>
 
-                <Link
-                    to={`/workflows/${workflow.id}/edit`}
-                    className="text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
-                >
-                    Open workflow →
-                </Link>
+                <div className="flex items-center gap-4 text-sm font-medium text-brand-blue">
+                    <Link
+                        to={`/workflows/${workflow.id}/triggers`}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 hover:text-brand-blue-dark ${PLAIN_BUTTON}`}
+                    >
+                        <Zap aria-hidden="true" className="size-4" />
+                        Triggers
+                    </Link>
+
+                    <Link
+                        to={`/workflows/${workflow.id}/edit`}
+                        className="hover:text-brand-blue-dark"
+                    >
+                        Open workflow →
+                    </Link>
+                </div>
             </div>
         </GlassCard>
     );

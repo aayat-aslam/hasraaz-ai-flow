@@ -3,6 +3,7 @@ import { ReactFlowProvider, type NodeProps } from "@xyflow/react";
 import { afterEach, expect, it } from "vitest";
 
 import type { WorkflowNodeType } from "../../types/workflow";
+import { NODE_REGISTRY } from "../utils/graph";
 import WorkflowNodeCard, { type CanvasNode } from "./WorkflowNodeCard";
 
 afterEach(cleanup);
@@ -51,4 +52,38 @@ it("shows the logic of a condition before it is connected", () => {
     expect(container.textContent).toContain('If message contains "xyz"');
     expect(container.textContent).toContain("thennot connected");
     expect(container.textContent).toContain("elsenot connected");
+});
+
+const outputs = (container: HTMLElement) =>
+    [...container.querySelectorAll(".react-flow__handle.source")].map(
+        (handle) => handle.getAttribute("data-handleid")
+    );
+
+it.each(Object.keys(NODE_REGISTRY) as WorkflowNodeType[])(
+    "shows an icon and the right connection points for a new %s node",
+    (type) => {
+        const { container } = render(card(type, NODE_REGISTRY[type].defaults));
+
+        expect(container.querySelector("svg, img")).toBeTruthy();
+        expect(outputs(container)).toEqual(
+            {
+                condition: ["true", "false"],
+                switch: ["case-first", "case-second", "default"],
+                output: [] as string[],
+            }[type as string] ?? ["out"]
+        );
+    }
+);
+
+it("updates the switch branches with its cases", () => {
+    const cases = (...ids: string[]) => ({
+        switch_field: "kind",
+        cases_json: JSON.stringify(ids.map((id) => ({ id, value: `V-${id}` }))),
+    });
+    const { container, rerender } = render(card("switch", cases("a")));
+
+    rerender(card("switch", cases("a", "b")));
+
+    expect(outputs(container)).toEqual(["case-a", "case-b", "default"]);
+    expect(container.textContent).toContain("V-b");
 });

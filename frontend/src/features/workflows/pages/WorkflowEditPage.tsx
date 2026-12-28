@@ -170,6 +170,12 @@ export default function WorkflowEditPage() {
                     Version History
                 </Link>
                 <Link
+                    to={`/workflows/${id}/triggers`}
+                    className={`rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-medium ${PLAIN_BUTTON}`}
+                >
+                    Triggers
+                </Link>
+                <Link
                     to={`/workflows/${id}/builder`}
                     className={`rounded-lg bg-brand-blue px-5 py-3 text-sm font-medium text-white hover:bg-brand-blue-dark ${PRIMARY_BUTTON}`}
                 >

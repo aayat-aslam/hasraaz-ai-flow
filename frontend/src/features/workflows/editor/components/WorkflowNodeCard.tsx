@@ -13,6 +13,7 @@ import { NODE_REGISTRY } from "../utils/graph";
 import { describeNode } from "../utils/nodeLogic";
 import ConditionBranch from "./ConditionBranch";
 import { nodeIcons } from "./nodeIcons";
+import SwitchHandles from "./SwitchHandles";
 
 import type {
     WorkflowNodeType,
@@ -36,6 +37,9 @@ const SHADE = "[--shade:58%] dark:[--shade:82%]";
 // Large enough to grab, and grows when pointed at or ready to be connected.
 const HANDLE =
     "size-3! border-2! border-white! transition-[scale] hover:scale-150 [&.connectingto.valid]:scale-150 [&.connectingto.valid]:bg-brand-blue!";
+
+// These have a light colour, so they take a dark icon.
+const DARK_ICON: WorkflowNodeType[] = ["condition", "switch", "filter", "http"];
 
 export default function WorkflowNodeCard({
                                              id,
@@ -96,11 +100,9 @@ export default function WorkflowNodeCard({
                         style={{
                             backgroundColor: definition.color,
                             boxShadow: TILE_SHADOW,
-                            // Amber is light, so it takes a dark icon.
-                            color:
-                                nodeType === "condition"
-                                    ? "#0f172a"
-                                    : "#ffffff",
+                            color: DARK_ICON.includes(nodeType)
+                                ? "#0f172a"
+                                : "#ffffff",
                         }}
                     >
                         <Icon size={22} />
@@ -145,9 +147,17 @@ export default function WorkflowNodeCard({
                         />
                     </div>
                 )}
+
+                {nodeType === "switch" && (
+                    <SwitchHandles
+                        id={id}
+                        casesJson={data.cases_json}
+                        handleClass={HANDLE}
+                    />
+                )}
             </div>
 
-            {nodeType !== "condition" && nodeType !== "output" && (
+            {!["condition", "switch", "output"].includes(nodeType) && (
                 <Handle
                     className={HANDLE}
                     id="out"

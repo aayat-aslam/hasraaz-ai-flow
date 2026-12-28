@@ -5,6 +5,7 @@ import type {
 import AiNodeSettings from
         "../../../ai/components/AiNodeSettings";
 
+import AutomationNodeSettings from "./AutomationNodeSettings";
 import FieldPathInput from "./FieldPathInput";
 
 interface Props {
@@ -97,38 +98,6 @@ export default function NodeConfiguration({
         />
     );
 
-    const select = (
-        key: string,
-        label: string,
-        options: string[]
-    ) => (
-        <label className="block space-y-2">
-
-      <span className="text-sm font-medium">
-        {label}
-      </span>
-
-            <select
-                value={String(data[key] ?? "")}
-                disabled={readOnly}
-                onChange={(event) =>
-                    update(key, event.target.value)
-                }
-                className="w-full rounded-lg border border-slate-200 p-3 text-sm"
-            >
-                {options.map((option) => (
-                    <option
-                        key={option}
-                        value={option}
-                    >
-                        {option}
-                    </option>
-                ))}
-            </select>
-
-        </label>
-    );
-
     return (
         <aside className={panelClass}>
 
@@ -140,19 +109,6 @@ export default function NodeConfiguration({
 
                 {input("label", "Node Label")}
 
-                {node.type === "trigger" && (
-                    <>
-                        {select(
-                            "mode",
-                            "Trigger Mode",
-                            ["manual", "webhook", "schedule"]
-                        )}
-
-                        {data.mode === "schedule" &&
-                            input("cron", "Cron Expression")}
-                    </>
-                )}
-
                 {node.type === "ai" && (
                     <AiNodeSettings
                         key={node.id}
@@ -161,48 +117,6 @@ export default function NodeConfiguration({
                         readOnly={readOnly}
                         onChange={onChange}
                     />
-                )}
-
-                {node.type === "condition" && (
-                    <>
-                        {pathInput(
-                            "field",
-                            "Input Field",
-                            "Required. The field to check. Use a dot for a field inside another, or $ for the whole input."
-                        )}
-
-                        {select(
-                            "operator",
-                            "Operator",
-                            [
-                                "equals",
-                                "not_equals",
-                                "contains",
-                                "exists",
-                            ]
-                        )}
-
-                        {data.operator !== "exists" &&
-                            input("value", "Compare Value")}
-                    </>
-                )}
-
-                {node.type === "http" && (
-                    <>
-                        {select(
-                            "method",
-                            "HTTP Method",
-                            [
-                                "GET",
-                                "POST",
-                                "PUT",
-                                "PATCH",
-                                "DELETE",
-                            ]
-                        )}
-
-                        {input("url", "Request URL")}
-                    </>
                 )}
 
                 {node.type === "transform" && (
@@ -224,6 +138,14 @@ export default function NodeConfiguration({
                         )}
                     </>
                 )}
+
+                <fieldset disabled={readOnly}>
+                    <AutomationNodeSettings
+                        type={node.type}
+                        data={node.data}
+                        update={update}
+                    />
+                </fieldset>
 
                 {!readOnly && (
                     <button

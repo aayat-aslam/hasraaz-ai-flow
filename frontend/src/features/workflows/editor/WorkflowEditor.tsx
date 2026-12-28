@@ -49,6 +49,8 @@ import {
     MAX_NODES,
     NODE_REGISTRY,
     nodeSize,
+    switchCaseIds,
+    updateNodeData,
 } from "./utils/graph";
 
 import { useEditorShortcuts } from "./hooks/useEditorShortcuts";
@@ -69,6 +71,11 @@ const nodeTypes = {
     http: WorkflowNodeCard,
     transform: WorkflowNodeCard,
     output: WorkflowNodeCard,
+    switch: WorkflowNodeCard,
+    loop: WorkflowNodeCard,
+    merge: WorkflowNodeCard,
+    filter: WorkflowNodeCard,
+    delay: WorkflowNodeCard,
 };
 
 // React Flow styles its built-in "output" type, which would draw a second box
@@ -119,6 +126,10 @@ function Editor({ workflow }: Props) {
     const [panel, setPanel] = useState<Panel | null>(null);
 
     const [notice, setNotice] = useState("");
+
+    // The last valid case IDs of each switch, for while its cases are being
+    // typed.
+    const caseIds = useRef(new Map<string, string[]>());
 
     const sync = useWorkflowAutosave(
         workflow,
@@ -364,20 +375,31 @@ function Editor({ workflow }: Props) {
         data: Record<string, unknown>,
         field: string
     ) {
-        if (readOnly || !selectedId) return;
+        if (readOnly || !selectedId || !selectedNode) return;
+
+        const valid = switchCaseIds(selectedNode.data);
+
+        if (valid.length) caseIds.current.set(selectedId, valid);
+
+        const previousIds = caseIds.current.get(selectedId);
+
+        const removed =
+            graph.edges.length -
+            updateNodeData(graph, selectedId, data, previousIds).edges.length;
 
         commit(
-            (current) => ({
-                ...current,
-
-                nodes: current.nodes.map((node) =>
-                    node.id === selectedId
-                        ? { ...node, data }
-                        : node
-                ),
-            }),
+            (current) =>
+                updateNodeData(current, selectedId, data, previousIds),
             `${selectedId}:${field}`
         );
+
+        if (removed) {
+            setNotice(
+                removed === 1
+                    ? "A connection was removed because its switch case no longer exists. Undo brings it back."
+                    : `${removed} connections were removed because their switch cases no longer exist. Undo brings them back.`
+            );
+        }
     }
 
     function deleteSelectedNode() {
