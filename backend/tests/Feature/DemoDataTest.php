@@ -65,6 +65,20 @@ class DemoDataTest extends TestCase
         $this->assertSame(0, DB::table('node_executions')->where('status', 'running')
             ->where('lease_expires_at', '<', now()->addYear())->count());
 
+        $this->assertSame(['delivered'], DB::table('execution_event_deliveries')
+            ->distinct()->pluck('status')->all());
+
+        // The history of every run ends with the status it has now.
+        foreach (DB::table('workflow_executions')->get() as $run) {
+            $last = DB::table('execution_events')->where('execution_id', $run->id)
+                ->whereNull('node_execution_id')->orderByDesc('id')->first();
+            $this->assertSame($run->status, $last->to_status);
+            $this->assertSame(
+                substr($run->created_at, 0, 10),
+                substr($last->occurred_at, 0, 10)
+            );
+        }
+
         // Running it twice changes nothing.
         $created = $this->snapshot();
         $this->artisan('demo:data')->assertSuccessful();

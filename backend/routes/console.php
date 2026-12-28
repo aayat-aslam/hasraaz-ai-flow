@@ -13,6 +13,10 @@ Schedule::command('workflow:dispatch')
     ->everyFiveSeconds()
     ->withoutOverlapping(1);
 
+Schedule::command('monitoring:dispatch-events')
+    ->everyFiveSeconds()
+    ->withoutOverlapping(1);
+
 Schedule::command('workflow:dispatch-scheduled')
     ->everyMinute()
     ->withoutOverlapping(5);
