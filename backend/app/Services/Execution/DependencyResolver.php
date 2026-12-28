@@ -60,7 +60,11 @@ class DependencyResolver
             }
 
             if (
-                $parent->node_type === 'condition' &&
+                in_array(
+                    $parent->node_type,
+                    ['condition', 'switch'],
+                    true
+                ) &&
                 $parent->branch !==
                 ($edge['sourceHandle'] ?? null)
             ) {
@@ -78,7 +82,8 @@ class DependencyResolver
         WorkflowExecution $execution,
         array $definition,
         string $nodeKey,
-        Collection $nodes
+        Collection $nodes,
+        bool $forceMap = false
     ): mixed {
         $incoming = $this->incomingEdges(
             $definition,
@@ -93,6 +98,10 @@ class DependencyResolver
             $incoming,
             $nodes
         );
+
+        if ($forceMap) {
+            return $outputs;
+        }
 
         if (count($outputs) === 1) {
             return array_values($outputs)[0];

@@ -41,8 +41,27 @@ class DispatchWorkflowNodes extends Command
                     ['queued', 'running']
                 )
             )
+            ->where(function ($query) {
+                $query
+                    ->where(function ($ready) {
+                        $ready->where('status', 'ready')
+                            ->where(function ($available) {
+                                $available
+                                    ->whereNull('available_at')
+                                    ->orWhere('available_at', '<=', now());
+                            });
+                    })
+                    ->orWhere(function ($retry) {
+                        $retry->where('status', 'retry_wait')
+                            ->where('available_at', '<=', now());
+                    })
+                    ->orWhere(function ($running) {
+                        $running->where('status', 'running')
+                            ->where('lease_expires_at', '<=', now());
+                    });
+            })
+            // Each status has its own limit, see handle().
             ->where('status', $status)
-            ->where($dueColumn, '<=', now())
             ->orderBy($dueColumn)
             ->limit(200)
             ->pluck('id');

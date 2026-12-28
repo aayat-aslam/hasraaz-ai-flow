@@ -11,6 +11,7 @@ use App\Services\Workflow\NodeName;
 use Illuminate\Validation\ValidationException;
 use App\Contracts\Execution\ContextualNodeRunnerInterface;
 use App\Services\AI\AiNodeConfiguration;
+use App\Services\Automation\NodeConfiguration;
 
 class NodeRegistry
 {
@@ -89,17 +90,9 @@ class NodeRegistry
                 $this->fail($node, "{$name} nodes can't run yet.");
             }
 
-            $mode = $node['data']['mode'] ?? 'manual';
-
-            if ($type === 'trigger' && $mode !== 'manual') {
-                $this->fail(
-                    $node,
-                    ucfirst($mode) . " triggers can't run yet. Use a manual trigger."
-                );
-            }
+            NodeConfiguration::validate($node);
 
             $path = match ($type) {
-                'condition' => $node['data']['field'] ?? '',
                 'transform' => $node['data']['expression'] ?? '',
                 'output' => ($node['data']['field'] ?? null) ?: '$',
                 default => '$',

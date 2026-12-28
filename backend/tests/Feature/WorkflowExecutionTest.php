@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\Execution\NodeRunnerInterface;
+use App\Exceptions\Execution\NodeFailedException;
 use App\Exceptions\Execution\RetryableNodeException;
 use App\Jobs\RunWorkflowNode;
 use App\Models\NodeExecution;
@@ -13,6 +14,8 @@ use App\Models\User;
 use App\Models\Workflow;
 use App\Models\WorkflowExecution;
 use App\Models\WorkflowVersion;
+use App\Services\Automation\Http\HttpTransport;
+use App\Services\Automation\Predicate;
 use App\Services\Execution\ExecutionEngine;
 use App\Services\Execution\NodeRegistry;
 use App\Services\Execution\NodeResult;
@@ -22,6 +25,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 /**
@@ -140,6 +144,48 @@ class WorkflowExecutionTest extends TestCase
         $this->assertDatabaseCount('workflow_executions', 1);
     }
 
+    public function test_run_must_match_the_published_trigger_type(): void
+    {
+        $webhook = $this->workflow(
+            ['n' => 'trigger', 'o' => 'output'],
+            [['n', 'o']],
+            ['mode' => 'webhook']
+        );
+        $mismatch = 'Workflow trigger type does not match its published definition.';
+        $key = (string) Str::uuid();
+
+        $this->start($webhook)
+            ->assertConflict()
+            ->assertJsonPath('message', $mismatch);
+
+        $this->assertConflictMessage(
+            $mismatch,
+            fn () => $this->engineStart($this->simpleWorkflow(), $key, 'webhook')
+        );
+        $this->assertDatabaseCount('workflow_executions', 0);
+
+        $execution = $this->engineStart($webhook, $key, 'webhook')['execution'];
+
+        $this->assertSame('webhook', $execution->fresh()->trigger_type);
+        $this->assertSame('succeeded', $execution->fresh()->status);
+    }
+
+    public function test_idempotency_key_belongs_to_one_trigger_type(): void
+    {
+        $workflow = $this->simpleWorkflow();
+        $key = (string) Str::uuid();
+        $first = $this->engineStart($workflow, $key)['execution'];
+
+        $this->assertSame('manual', $first->trigger_type);
+        $this->assertTrue($this->engineStart($workflow, $key)['replayed']);
+
+        $this->assertConflictMessage(
+            'Idempotency key belongs to a different trigger type.',
+            fn () => $this->engineStart($workflow, $key, 'schedule')
+        );
+        $this->assertDatabaseCount('workflow_executions', 1);
+    }
+
     public function test_idempotency_key_is_required(): void
     {
         $workflow = $this->simpleWorkflow();
@@ -189,6 +235,290 @@ class WorkflowExecutionTest extends TestCase
             'exists' => ['exists', ['v' => null], true],
             'exists, missing' => ['exists', ['w' => 1], false],
         ];
+    }
+
+    /**
+     * Condition values are typed as text in the editor.
+     */
+    #[DataProvider('textValues')]
+    public function test_condition_text_matches_numbers_and_booleans(
+        string $operator,
+        string $value,
+        mixed $actual,
+        bool $expected
+    ): void {
+        $this->assertSame($expected, Predicate::evaluate(
+            ['v' => $actual],
+            ['field' => 'v', 'operator' => $operator, 'value' => $value]
+        ));
+    }
+
+    public static function textValues(): array
+    {
+        return [
+            'number' => ['equals', '5', 5, true],
+            'boolean' => ['equals', 'true', true, true],
+            'same number is not different' => ['not_equals', '5', 5, false],
+            'part of a number' => ['contains', '2', 123, true],
+            'greater number' => ['gt', '5', 7, true],
+            'not a greater number' => ['gt', '5', 5, false],
+            'list' => ['not_equals', '5', [5], false],
+        ];
+    }
+
+    #[DataProvider('switchValues')]
+    public function test_switch_follows_one_branch(
+        string $status,
+        string $followed
+    ): void {
+        $workflow = $this->workflow(
+            ['t' => 'trigger', 'n' => 'switch', 'paid' => 'output', 'late' => 'output', 'other' => 'output'],
+            [['t', 'n'], ['n', 'paid', 'case-paid'], ['n', 'late', 'case-late'], ['n', 'other', 'default']],
+            [
+                'switch_field' => 'status',
+                'cases_json' => '[{"id":"paid","value":"PAID"},{"id":"late","value":"LATE"}]',
+            ]
+        );
+
+        $id = $this->start($workflow, ['status' => $status])
+            ->assertAccepted()
+            ->json('data.id');
+
+        foreach (['paid', 'late', 'other'] as $key) {
+            $this->assertSame(
+                $key === $followed ? 'succeeded' : 'skipped',
+                $this->node($id, $key)->status,
+                $key
+            );
+        }
+    }
+
+    public static function switchValues(): array
+    {
+        return [
+            'first case' => ['PAID', 'paid'],
+            'second case' => ['LATE', 'late'],
+            'no match' => ['NEW', 'other'],
+        ];
+    }
+
+    #[DataProvider('collectionNodes')]
+    public function test_collection_nodes_run(
+        string $type,
+        array $data,
+        array $expected
+    ): void {
+        $workflow = $this->workflow(
+            ['t' => 'trigger', 'n' => $type, 'm' => 'merge', 'o' => 'output'],
+            [['t', 'n'], ['n', 'm'], ['m', 'o']],
+            ['collection_field' => 'items'] + $data
+        );
+
+        $id = $this->start($workflow, ['items' => [['v' => 1], ['v' => 5]]])
+            ->assertAccepted()
+            ->json('data.id');
+
+        // A merge names its parents, even when there is only one.
+        $this->assertEquals(
+            ['n' => $expected],
+            $this->node($id, 'o')->output_data['value']
+        );
+    }
+
+    public static function collectionNodes(): array
+    {
+        return [
+            'loop' => ['loop', ['item_field' => 'v'], [1, 5]],
+            'filter' => [
+                'filter',
+                ['rules_json' => '[{"field":"v","operator":"gt","value":2}]'],
+                [['v' => 5]],
+            ],
+        ];
+    }
+
+    public function test_mappings_change_the_data_but_not_the_branch(): void
+    {
+        $workflow = $this->workflow(
+            ['t' => 'trigger', 'n' => 'condition', 'yes' => 'output', 'no' => 'output'],
+            [['t', 'n'], ['n', 'yes', 'true'], ['n', 'no', 'false']],
+            [
+                'field' => 'state',
+                'operator' => 'equals',
+                'value' => 'ok',
+                'input_mapping' => '{"state":"order.status","id":"order.id"}',
+                'output_mapping' => '{"order_id":"id"}',
+            ]
+        );
+
+        $id = $this->start($workflow, ['order' => ['id' => 7, 'status' => 'ok']])
+            ->assertAccepted()
+            ->json('data.id');
+
+        $this->assertSame(['order_id' => 7], $this->node($id, 'yes')->output_data['value']);
+        $this->assertSame('true', $this->node($id, 'n')->branch);
+        $this->assertSame('skipped', $this->node($id, 'no')->status);
+    }
+
+    #[DataProvider('badMappings')]
+    public function test_bad_mapping_fails_with_the_cause(
+        array $mapping,
+        string $message
+    ): void {
+        $workflow = $this->workflow(
+            ['t' => 'trigger', 'n' => 'transform', 'o' => 'output'],
+            [['t', 'n'], ['n', 'o']],
+            ['expression' => '$'] + $mapping
+        );
+
+        $id = $this->start($workflow, ['v' => str_repeat('x', 40000)])
+            ->assertAccepted()
+            ->json('data.id');
+
+        $this->assertSame('failed', $this->node($id, 'n')->status);
+        $this->assertSame($message, $this->node($id, 'n')->error_message);
+        $this->assertSame(1, $this->node($id, 'n')->attempts);
+    }
+
+    public static function badMappings(): array
+    {
+        $twice = '{"a":"v","b":"v"}';
+
+        return [
+            'missing input field' => [['input_mapping' => '{"a":"w"}'], 'Mapping field "w" is missing.'],
+            'missing output field' => [['output_mapping' => '{"a":"w"}'], 'Mapping field "w" is missing.'],
+            'input too large' => [['input_mapping' => $twice], 'Mapped node input exceeds 64 KiB.'],
+            'output too large' => [['output_mapping' => $twice], 'Node output exceeds 64 KiB.'],
+        ];
+    }
+
+    public function test_delay_waits_once_before_continuing(): void
+    {
+        $this->freezeSecond();
+
+        $workflow = $this->workflow(
+            ['t' => 'trigger', 'n' => 'delay', 'o' => 'output'],
+            [['t', 'n'], ['n', 'o']],
+            ['seconds' => 60]
+        );
+
+        $id = $this->start($workflow, ['a' => 1])
+            ->assertAccepted()
+            ->json('data.id');
+
+        $due = now()->addSeconds(60);
+
+        // Neither the dispatcher nor an early job moves or skips the wait.
+        $this->travel(59)->seconds();
+        $this->artisan('workflow:dispatch');
+        app(ExecutionEngine::class)->executeNode($this->node($id, 'n')->id);
+
+        $this->assertSame('ready', $this->node($id, 'n')->status);
+        $this->assertTrue($due->equalTo($this->node($id, 'n')->available_at));
+        $this->assertSame('pending', $this->node($id, 'o')->status);
+
+        $this->travel(1)->seconds();
+        $this->artisan('workflow:dispatch');
+
+        $this->assertSame('succeeded', WorkflowExecution::find($id)->status);
+        $this->assertSame(['a' => 1], $this->node($id, 'o')->output_data['value']);
+    }
+
+    public function test_retried_delay_does_not_wait_again(): void
+    {
+        $this->freezeSecond();
+
+        $workflow = $this->workflow(
+            ['t' => 'trigger', 'n' => 'delay', 'o' => 'output'],
+            [['t', 'n'], ['n', 'o']],
+            ['seconds' => 600]
+        );
+
+        $id = $this->start($workflow, [])->assertAccepted()->json('data.id');
+
+        // The worker died after the wait was over.
+        $this->node($id, 'n')->update([
+            'status' => 'running',
+            'attempts' => 1,
+            'lease_token' => (string) Str::uuid(),
+            'lease_expires_at' => now()->subSecond(),
+        ]);
+
+        $this->artisan('workflow:dispatch');
+        $this->assertSame('retry_wait', $this->node($id, 'n')->status);
+
+        $this->travel(5)->seconds();
+        $this->artisan('workflow:dispatch');
+
+        $this->assertSame('succeeded', WorkflowExecution::find($id)->status);
+    }
+
+    #[DataProvider('httpFailures')]
+    public function test_http_failure_names_the_cause(
+        array|\Exception $outcome,
+        string $message,
+        string $status
+    ): void {
+        config(['automation.http.allowed_hosts' => ['api.example.com']]);
+
+        $send = $this->mock(HttpTransport::class)->shouldReceive('send')->once();
+        $outcome instanceof \Exception
+            ? $send->andThrow($outcome)
+            : $send->andReturn($outcome);
+
+        $this->app->forgetInstance(NodeRegistry::class);
+
+        $id = $this->start($this->workflow(
+            ['t' => 'trigger', 'n' => 'http', 'o' => 'output'],
+            [['t', 'n'], ['n', 'o']],
+            ['method' => 'POST', 'url' => 'https://api.example.com/orders']
+        ))->assertAccepted()->json('data.id');
+
+        $this->assertSame($message, $this->node($id, 'n')->error_message);
+        $this->assertDatabaseHas('http_node_calls', ['status' => $status]);
+    }
+
+    public static function httpFailures(): array
+    {
+        return [
+            'error status' => [['status' => 503, 'body' => null], 'External HTTP request returned status 503.', 'failed'],
+            'not sent' => [new NodeFailedException('HTTP request body is too large.'), 'HTTP request body is too large.', 'failed'],
+            'lost' => [new \RuntimeException('secret detail'), 'External HTTP request outcome is unknown.', 'unknown'],
+        ];
+    }
+
+    public function test_http_node_sends_once_and_records_the_call(): void
+    {
+        config(['automation.http.allowed_hosts' => ['api.example.com']]);
+
+        $this->mock(HttpTransport::class)
+            ->shouldReceive('send')
+            ->once()
+            ->andReturn(['status' => 200, 'body' => ['ok' => true]]);
+
+        // Seeding already built the registry, with the real transport.
+        $this->app->forgetInstance(NodeRegistry::class);
+
+        $workflow = $this->workflow(
+            ['t' => 'trigger', 'n' => 'http', 'o' => 'output'],
+            [['t', 'n'], ['n', 'o']],
+            ['method' => 'POST', 'url' => 'https://api.example.com/orders']
+        );
+
+        $id = $this->start($workflow, ['a' => 1])
+            ->assertAccepted()
+            ->json('data.id');
+
+        $this->assertSame(
+            ['ok' => true],
+            $this->node($id, 'o')->output_data['value']['body']
+        );
+
+        $this->assertDatabaseHas('http_node_calls', [
+            'node_execution_id' => $this->node($id, 'n')->id,
+            'destination_host' => 'api.example.com',
+            'status' => 'completed',
+        ]);
     }
 
     public function test_join_waits_for_and_combines_both_parents(): void
@@ -431,6 +761,41 @@ class WorkflowExecutionTest extends TestCase
         );
     }
 
+    #[DataProvider('dispatchable')]
+    public function test_dispatcher_only_queues_nodes_that_are_due(
+        string $status,
+        ?int $available,
+        ?int $lease,
+        bool $queued
+    ): void {
+        $node = $this->abandonedTransform();
+        $node->update([
+            'status' => $status,
+            'available_at' => $available === null ? null : now()->addSeconds($available),
+            'lease_expires_at' => $lease === null ? null : now()->addSeconds($lease),
+        ]);
+
+        // Forget the jobs queued while the run was started.
+        Queue::fake();
+        $this->artisan('workflow:dispatch');
+
+        Queue::assertPushed(RunWorkflowNode::class, $queued ? 1 : 0);
+    }
+
+    public static function dispatchable(): array
+    {
+        return [
+            'ready, no time' => ['ready', null, null, true],
+            'ready, due' => ['ready', -1, null, true],
+            'ready, later' => ['ready', 60, null, false],
+            'retry, due' => ['retry_wait', -1, null, true],
+            'retry, later' => ['retry_wait', 60, null, false],
+            'running, lease over' => ['running', null, -1, true],
+            'running, lease active' => ['running', null, 60, false],
+            'pending' => ['pending', null, null, false],
+        ];
+    }
+
     public function test_waiting_nodes_do_not_hold_back_recovery(): void
     {
         $node = $this->abandonedTransform();
@@ -629,6 +994,32 @@ class WorkflowExecutionTest extends TestCase
             ['input' => $input],
             $this->headers() + ['Idempotency-Key' => $key ?? (string) Str::uuid()]
         );
+    }
+
+    /**
+     * Start a run without the API, which only starts manual runs.
+     */
+    private function engineStart(
+        Workflow $workflow,
+        string $key,
+        string ...$triggerType
+    ): array {
+        return app(ExecutionEngine::class)
+            ->start($workflow, $this->user, ['v' => 1], $key, ...$triggerType);
+    }
+
+    private function assertConflictMessage(string $message, callable $action): void
+    {
+        try {
+            $action();
+        } catch (HttpException $exception) {
+            $this->assertSame(409, $exception->getStatusCode());
+            $this->assertSame($message, $exception->getMessage());
+
+            return;
+        }
+
+        $this->fail('The run was not rejected.');
     }
 
     private function node(string $executionId, string $key): NodeExecution

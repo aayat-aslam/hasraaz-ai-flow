@@ -6,6 +6,9 @@ use Illuminate\Support\ServiceProvider;
 use App\Models\Workflow;
 use App\Policies\WorkflowPolicy;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,6 +32,32 @@ class AppServiceProvider extends ServiceProvider
                     )
                 );
 
+                $automationRunner = $app->make(
+                    \App\Services\Automation\AutomationNodeRunner::class
+                );
+
+                foreach ([
+                    'condition',
+                    'switch',
+                    'loop',
+                    'merge',
+                    'filter',
+                    'delay',
+                ] as $type) {
+                    $registry->register(
+                        $type,
+                        $automationRunner
+                    );
+                }
+
+                $registry->register(
+                    'http',
+
+                    $app->make(
+                        \App\Services\Automation\Http\HttpRequestRunner::class
+                    )
+                );
+
                 return $registry;
             }
         );
@@ -40,5 +69,19 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Workflow::class, WorkflowPolicy::class);
+        RateLimiter::for('workflow-webhooks', function (Request $request) {
+
+            return [
+
+                Limit::perMinute(60)->by(
+                    'webhook-ip:' . $request->ip()
+                ),
+
+                Limit::perMinute(120)->by(
+                    'webhook-trigger:' .
+                    $request->route('triggerId')
+                ),
+            ];
+        });
     }
 }

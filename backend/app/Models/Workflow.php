@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Workflow extends Model
@@ -72,5 +73,10 @@ class Workflow extends Model
         return $this->hasMany(
             WorkflowExecution::class
         );
+    }
+
+    public function trigger(): HasOne
+    {
+        return $this->hasOne(\App\Models\WorkflowTrigger::class);
     }
 }

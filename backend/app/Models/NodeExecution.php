@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class NodeExecution extends Model
 {
@@ -39,5 +40,10 @@ class NodeExecution extends Model
             WorkflowExecution::class,
             'execution_id'
         );
+    }
+
+    public function httpCall(): HasOne
+    {
+        return $this->hasOne(\App\Models\HttpNodeCall::class);
     }
 }
