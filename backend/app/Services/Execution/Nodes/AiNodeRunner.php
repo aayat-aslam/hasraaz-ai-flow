@@ -3,9 +3,9 @@
 namespace App\Services\Execution\Nodes;
 
 use App\Contracts\Execution\ContextualNodeRunnerInterface;
+use App\Services\AI\AiGateway;
 use App\Services\Execution\ExecutionContext;
 use App\Services\Execution\NodeResult;
-use App\Services\AI\AiGateway;
 
 class AiNodeRunner implements ContextualNodeRunnerInterface
 {

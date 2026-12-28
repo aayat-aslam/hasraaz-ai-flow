@@ -13,15 +13,15 @@ class WebhookSignature
         string $signature,
         string $rawBody
     ): bool {
-        if (!preg_match('/^\d{10}$/D', $timestamp)) {
+        if (! preg_match('/^\d{10}$/D', $timestamp)) {
             return false;
         }
 
-        if (!Str::isUuid($eventId)) {
+        if (! Str::isUuid($eventId)) {
             return false;
         }
 
-        if (!preg_match('/^[a-f0-9]{64}$/D', $signature)) {
+        if (! preg_match('/^[a-f0-9]{64}$/D', $signature)) {
             return false;
         }
 
@@ -36,7 +36,7 @@ class WebhookSignature
 
         $expected = hash_hmac(
             'sha256',
-            $timestamp . '.' . $eventId . '.' . $rawBody,
+            $timestamp.'.'.$eventId.'.'.$rawBody,
             $secret
         );
 

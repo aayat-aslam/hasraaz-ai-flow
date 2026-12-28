@@ -12,8 +12,7 @@ class OAuthClient
 {
     public function __construct(
         private readonly ConnectorTransport $transport
-    ) {
-    }
+    ) {}
 
     public function configured(string $provider): bool
     {
@@ -29,7 +28,7 @@ class OAuthClient
 
     public function configuration(string $provider): array
     {
-        if (!$this->configured($provider)) {
+        if (! $this->configured($provider)) {
 
             throw ValidationException::withMessages([
                 'provider' => [
@@ -48,9 +47,9 @@ class OAuthClient
         $this->configuration($provider);
 
         return rtrim(
-                config('connectors.frontend_url'),
-                '/'
-            ) . '/integrations/oauth/callback/' . $provider;
+            config('connectors.frontend_url'),
+            '/'
+        ).'/integrations/oauth/callback/'.$provider;
     }
 
     public function authorizationUrl(
@@ -72,8 +71,7 @@ class OAuthClient
 
             'response_type' => 'code',
 
-            'redirect_uri' =>
-                $this->redirectUri($provider),
+            'redirect_uri' => $this->redirectUri($provider),
 
             'state' => $state,
 
@@ -85,7 +83,7 @@ class OAuthClient
 
         if ($config['pkce']) {
 
-            if (!$verifier) {
+            if (! $verifier) {
 
                 throw new RuntimeException(
                     'Missing OAuth verifier.'
@@ -121,8 +119,8 @@ class OAuthClient
         }
 
         return $config['authorize_url']
-            . '?'
-            . http_build_query(
+            .'?'
+            .http_build_query(
                 $parameters,
                 '',
                 '&',
@@ -145,8 +143,7 @@ class OAuthClient
 
             'code' => $code,
 
-            'redirect_uri' =>
-                $this->redirectUri($provider),
+            'redirect_uri' => $this->redirectUri($provider),
         ];
 
         if ($config['pkce']) {
@@ -167,7 +164,7 @@ class OAuthClient
 
         $refreshToken = $secrets['refresh_token'] ?? null;
 
-        if (!is_string($refreshToken) || $refreshToken === '') {
+        if (! is_string($refreshToken) || $refreshToken === '') {
 
             throw new RuntimeException(
                 'Connection requires reauthorization.'
@@ -201,10 +198,10 @@ class OAuthClient
         if ($provider === 'slack') {
 
             $headers[] = 'Authorization: Basic '
-                . base64_encode(
+                .base64_encode(
                     $config['client_id']
-                    . ':'
-                    . $config['client_secret']
+                    .':'
+                    .$config['client_secret']
                 );
 
         } else {
@@ -230,7 +227,7 @@ class OAuthClient
             )
         );
 
-        if (!$response->successful()) {
+        if (! $response->successful()) {
 
             throw new RuntimeException(
                 'OAuth token request failed.'
@@ -253,7 +250,7 @@ class OAuthClient
 
         $accessToken = $data['access_token'] ?? null;
 
-        if (!$this->validToken($accessToken)) {
+        if (! $this->validToken($accessToken)) {
 
             throw new RuntimeException(
                 'Invalid OAuth access token.'
@@ -294,13 +291,12 @@ class OAuthClient
 
             $scopes = array_map(
 
-                static fn (string $scope) =>
-                str_starts_with(
+                static fn (string $scope) => str_starts_with(
                     $scope,
                     'https://graph.microsoft.com/'
                 )
                     ? $scope
-                    : 'https://graph.microsoft.com/' . $scope,
+                    : 'https://graph.microsoft.com/'.$scope,
 
                 $scopes
             );
@@ -341,8 +337,8 @@ class OAuthClient
             || isset($data['expires_in'])
         ) {
             if (
-                !$expiresIn
-                || !$this->validToken($refreshToken)
+                ! $expiresIn
+                || ! $this->validToken($refreshToken)
             ) {
                 throw new RuntimeException(
                     'Offline OAuth access is required.'
@@ -354,7 +350,7 @@ class OAuthClient
             $existing
             && $provider === 'slack'
             && $existing->expires_at
-            && !$this->validToken(
+            && ! $this->validToken(
                 $data['refresh_token'] ?? null
             )
         ) {
@@ -366,21 +362,21 @@ class OAuthClient
         $installationKey =
             $existing?->installation_key;
 
-        if ($provider === 'slack' && !$existing) {
+        if ($provider === 'slack' && ! $existing) {
 
             $teamId = $data['team']['id'] ?? '';
 
             if (
                 ($data['is_enterprise_install'] ?? false)
-                || !is_string($teamId)
-                || !preg_match('/^T[A-Z0-9]+$/D', $teamId)
+                || ! is_string($teamId)
+                || ! preg_match('/^T[A-Z0-9]+$/D', $teamId)
             ) {
                 throw new RuntimeException(
                     'A workspace-level Slack installation is required.'
                 );
             }
 
-            $installationKey = 'slack:' . $teamId;
+            $installationKey = 'slack:'.$teamId;
         }
 
         return [

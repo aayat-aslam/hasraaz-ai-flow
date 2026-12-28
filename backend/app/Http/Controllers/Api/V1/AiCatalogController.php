@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\AiModel;
 use App\Models\AiCall;
+use App\Models\AiModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 

@@ -23,12 +23,12 @@ return new class extends Migration
             $$ LANGUAGE plpgsql;
         ");
 
-        DB::unprepared("
+        DB::unprepared('
             CREATE TRIGGER workflow_versions_immutable
             BEFORE UPDATE OR DELETE ON workflow_versions
             FOR EACH ROW
             EXECUTE FUNCTION prevent_workflow_version_mutation();
-        ");
+        ');
     }
 
     public function down(): void
@@ -37,14 +37,14 @@ return new class extends Migration
             return;
         }
 
-        DB::unprepared("
+        DB::unprepared('
             DROP TRIGGER IF EXISTS workflow_versions_immutable
             ON workflow_versions;
-        ");
+        ');
 
-        DB::unprepared("
+        DB::unprepared('
             DROP FUNCTION IF EXISTS
             prevent_workflow_version_mutation();
-        ");
+        ');
     }
 };

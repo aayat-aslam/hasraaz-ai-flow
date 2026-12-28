@@ -16,7 +16,7 @@ class CronScheduleTest extends TestCase
             'UTC'
         );
 
-        $next = (new CronSchedule())->next(
+        $next = (new CronSchedule)->next(
             '*/5 * * * *',
             $reference
         );
@@ -35,7 +35,7 @@ class CronScheduleTest extends TestCase
             ValidationException::class
         );
 
-        (new CronSchedule())->next(
+        (new CronSchedule)->next(
             'invalid',
             CarbonImmutable::now('UTC')
         );

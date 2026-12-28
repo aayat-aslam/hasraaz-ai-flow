@@ -143,14 +143,11 @@ class WorkflowTriggerTest extends AutomationTestCase
             ['event' => 'test'],
 
             [
-                'X-Webhook-Timestamp' =>
-                    (string) now()->timestamp,
+                'X-Webhook-Timestamp' => (string) now()->timestamp,
 
-                'X-Webhook-Event-Id' =>
-                    (string) Str::uuid(),
+                'X-Webhook-Event-Id' => (string) Str::uuid(),
 
-                'X-Webhook-Signature' =>
-                    str_repeat('0', 64),
+                'X-Webhook-Signature' => str_repeat('0', 64),
             ]
 
         )->assertStatus(401);
@@ -257,8 +254,7 @@ class WorkflowTriggerTest extends AutomationTestCase
             "/api/v1/workflows/{$workflow->id}/trigger",
 
             [
-                'X-Organization-Id' =>
-                    $otherOrganization->id,
+                'X-Organization-Id' => $otherOrganization->id,
             ]
 
         )->assertNotFound();

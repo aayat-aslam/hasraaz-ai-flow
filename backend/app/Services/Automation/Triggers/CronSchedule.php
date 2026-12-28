@@ -19,8 +19,8 @@ class CronSchedule
         if (
             strlen($expression) > 100
             || count(preg_split('/\s+/', $expression)) !== 5
-            || !preg_match('/^[0-9*,\/\-\s]+$/D', $expression)
-            || !CronExpression::isValidExpression($expression)
+            || ! preg_match('/^[0-9*,\/\-\s]+$/D', $expression)
+            || ! CronExpression::isValidExpression($expression)
         ) {
             $this->invalid();
         }

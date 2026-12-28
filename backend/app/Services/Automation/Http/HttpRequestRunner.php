@@ -18,8 +18,7 @@ class HttpRequestRunner implements ContextualNodeRunnerInterface
 {
     public function __construct(
         private readonly HttpTransport $transport
-    ) {
-    }
+    ) {}
 
     public function executeWithContext(
         array $node,
@@ -51,7 +50,7 @@ class HttpRequestRunner implements ContextualNodeRunnerInterface
                 || $nodeExecution->node_type !== 'http'
                 || $nodeExecution->status !== 'running'
                 || $nodeExecution->lease_token !== $context->leaseToken
-                || !$nodeExecution->lease_expires_at?->isFuture()
+                || ! $nodeExecution->lease_expires_at?->isFuture()
             ) {
                 throw new RuntimeException(
                     'HTTP execution lease is no longer valid.'
@@ -93,8 +92,7 @@ class HttpRequestRunner implements ContextualNodeRunnerInterface
 
             $call = HttpNodeCall::create([
 
-                'organization_id' =>
-                    $execution->organization_id,
+                'organization_id' => $execution->organization_id,
 
                 'execution_id' => $execution->id,
 
@@ -151,7 +149,6 @@ class HttpRequestRunner implements ContextualNodeRunnerInterface
             ]);
 
             throw $exception;
-
         } catch (Throwable $exception) {
 
             $this->finish($call->id, [
@@ -199,7 +196,7 @@ class HttpRequestRunner implements ContextualNodeRunnerInterface
             'finished_at' => now(),
         ]);
 
-        if (!$saved) {
+        if (! $saved) {
 
             throw new NodeFailedException(
                 'External result could not be safely finalized.'

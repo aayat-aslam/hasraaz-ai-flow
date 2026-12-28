@@ -17,8 +17,7 @@ class ConnectionService
     public function __construct(
         private readonly OAuthClient $oauth,
         private readonly UrlPolicy $urlPolicy
-    ) {
-    }
+    ) {}
 
     public function createManual(
         User $user,
@@ -158,8 +157,8 @@ class ConnectionService
         foreach ($secrets as $secret) {
 
             if (
-                !is_string($secret)
-                || !preg_match(
+                ! is_string($secret)
+                || ! preg_match(
                     '/^[\x20-\x7e]+$/D',
                     $secret
                 )
@@ -208,9 +207,9 @@ class ConnectionService
         $url = $configuration['webhook_url'] ?? '';
 
         if (
-            !is_string($url)
+            ! is_string($url)
             || strlen($url) > 2048
-            || !preg_match(
+            || ! preg_match(
 
                 '~\Ahttps://discord\.com/api/(?:v10/)?webhooks/([0-9]{16,22})/([A-Za-z0-9._-]{20,200})\z~D',
 
@@ -264,13 +263,13 @@ class ConnectionService
 
             if (
                 $model->status !== 'active'
-                || !$model->secrets
+                || ! $model->secrets
             ) {
                 return null;
             }
 
             if (
-                !$model->expires_at
+                ! $model->expires_at
                 || $model->expires_at->gt(
                     now()->addSeconds(
                         config(
@@ -298,8 +297,7 @@ class ConnectionService
 
                     'expires_at' => null,
 
-                    'credential_version' =>
-                        $model->credential_version + 1,
+                    'credential_version' => $model->credential_version + 1,
                 ]);
 
                 return null;
@@ -309,14 +307,13 @@ class ConnectionService
 
                 ...$tokens,
 
-                'credential_version' =>
-                    $model->credential_version + 1,
+                'credential_version' => $model->credential_version + 1,
             ]);
 
             return $model;
         });
 
-        if (!$connection) {
+        if (! $connection) {
 
             throw new NodeFailedException(
                 'The connection needs to be connected again.'
@@ -369,8 +366,7 @@ class ConnectionService
 
                 'installation_key' => null,
 
-                'credential_version' =>
-                    $connection->credential_version + 1,
+                'credential_version' => $connection->credential_version + 1,
             ]);
         });
     }

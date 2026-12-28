@@ -70,7 +70,7 @@ class AutomationNodeRunnerTest extends TestCase
 
     public function test_switch_selects_matching_case(): void
     {
-        $runner = new AutomationNodeRunner();
+        $runner = new AutomationNodeRunner;
 
         $result = $runner->execute(
 
@@ -102,7 +102,7 @@ class AutomationNodeRunnerTest extends TestCase
 
     public function test_switch_uses_default_branch(): void
     {
-        $runner = new AutomationNodeRunner();
+        $runner = new AutomationNodeRunner;
 
         $result = $runner->execute(
 
@@ -134,7 +134,7 @@ class AutomationNodeRunnerTest extends TestCase
 
     public function test_loop_maps_collection_items(): void
     {
-        $runner = new AutomationNodeRunner();
+        $runner = new AutomationNodeRunner;
 
         $result = $runner->execute(
 
@@ -168,7 +168,7 @@ class AutomationNodeRunnerTest extends TestCase
     {
         $this->expectException(RuntimeException::class);
 
-        (new AutomationNodeRunner())->execute(
+        (new AutomationNodeRunner)->execute(
 
             [
                 'type' => 'loop',
@@ -186,7 +186,7 @@ class AutomationNodeRunnerTest extends TestCase
 
     public function test_filter_preserves_matching_items(): void
     {
-        $result = (new AutomationNodeRunner())->execute(
+        $result = (new AutomationNodeRunner)->execute(
 
             [
                 'type' => 'filter',
@@ -254,7 +254,7 @@ class AutomationNodeRunnerTest extends TestCase
             ValidationException::class
         );
 
-        (new AutomationNodeRunner())->execute(
+        (new AutomationNodeRunner)->execute(
 
             [
                 'type' => 'delay',

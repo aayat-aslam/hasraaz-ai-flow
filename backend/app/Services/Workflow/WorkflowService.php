@@ -8,7 +8,6 @@ use App\Services\Connectors\ConnectorConfiguration;
 use App\Services\Execution\NodeRegistry;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class WorkflowService
 {
@@ -95,7 +94,6 @@ class WorkflowService
             return $lockedWorkflow;
         }, 3);
     }
-
 
     public function publish(
         Workflow $workflow,

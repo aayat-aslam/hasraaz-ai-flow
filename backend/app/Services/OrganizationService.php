@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\User;
-use App\Models\Role;
 use App\Models\Organization;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -45,7 +45,7 @@ class OrganizationService
         $baseSlug = Str::slug($name);
 
         do {
-            $slug = $baseSlug . '-' . Str::lower(Str::random(6));
+            $slug = $baseSlug.'-'.Str::lower(Str::random(6));
         } while (Organization::where('slug', $slug)->exists());
 
         return $slug;

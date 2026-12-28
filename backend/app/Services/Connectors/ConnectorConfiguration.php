@@ -24,10 +24,10 @@ class ConnectorConfiguration
             $data['parameters_json'] ?? '{}';
 
         if (
-            !is_string($actionKey)
-            || !is_string($connectionId)
-            || !Str::isUuid($connectionId)
-            || !is_string($raw)
+            ! is_string($actionKey)
+            || ! is_string($connectionId)
+            || ! Str::isUuid($connectionId)
+            || ! is_string($raw)
             || strlen($raw) > 8192
         ) {
             self::invalid();
@@ -51,7 +51,7 @@ class ConnectorConfiguration
             self::invalid();
         }
 
-        if (!$decoded instanceof \stdClass) {
+        if (! $decoded instanceof \stdClass) {
 
             self::invalid();
         }
@@ -101,7 +101,7 @@ class ConnectorConfiguration
 
             ->first();
 
-        if (!$connection) {
+        if (! $connection) {
 
             NodeConfiguration::invalidNode(
                 $node,

@@ -29,7 +29,7 @@ class WebhookSignatureTest extends TestCase
 
         $this->assertTrue(
 
-            (new WebhookSignature())->verify(
+            (new WebhookSignature)->verify(
 
                 $secret,
 
@@ -65,7 +65,7 @@ class WebhookSignatureTest extends TestCase
 
         $this->assertFalse(
 
-            (new WebhookSignature())->verify(
+            (new WebhookSignature)->verify(
 
                 $secret,
 
@@ -103,7 +103,7 @@ class WebhookSignatureTest extends TestCase
 
         $this->assertFalse(
 
-            (new WebhookSignature())->verify(
+            (new WebhookSignature)->verify(
 
                 $secret,
 

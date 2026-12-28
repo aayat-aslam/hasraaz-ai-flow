@@ -26,7 +26,7 @@ class UrlPolicyTest extends TestCase
 
             'api.example.com',
 
-            (new UrlPolicy())->host(
+            (new UrlPolicy)->host(
                 'https://api.example.com/customers'
             )
         );
@@ -40,7 +40,7 @@ class UrlPolicyTest extends TestCase
             ValidationException::class
         );
 
-        (new UrlPolicy())->host($url);
+        (new UrlPolicy)->host($url);
     }
 
     public static function prohibitedUrls(): array
@@ -80,7 +80,7 @@ class UrlPolicyTest extends TestCase
         string $ip
     ): void {
         $this->assertFalse(
-            (new UrlPolicy())->isPublicIpv4($ip)
+            (new UrlPolicy)->isPublicIpv4($ip)
         );
     }
 

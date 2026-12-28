@@ -77,7 +77,7 @@ class DemoData extends Command
 
     public function handle(): int
     {
-        if (!app()->environment('local', 'testing')) {
+        if (! app()->environment('local', 'testing')) {
             $this->error('Demo data is only for local testing.');
 
             return self::FAILURE;
@@ -95,7 +95,7 @@ class DemoData extends Command
         $email = $this->option('for');
         $account = $email ? User::firstWhere('email', $email) : null;
 
-        if ($email && !$account?->currentOrganization) {
+        if ($email && ! $account?->currentOrganization) {
             $this->error('No account with an organization has this email.');
 
             return self::FAILURE;
@@ -137,7 +137,7 @@ class DemoData extends Command
             return self::SUCCESS;
         }
 
-        $this->info('Demo data created. Password for every login: ' . self::PASSWORD);
+        $this->info('Demo data created. Password for every login: '.self::PASSWORD);
         $this->table(
             ['Login', 'Email'],
             collect(self::USERS)->map(fn ($email, $name) => [$name, $email])
@@ -153,7 +153,7 @@ class DemoData extends Command
         $users = collect(self::USERS)->map(
             function (string $email, string $name) {
                 $user = User::create([
-                    'name' => 'Demo ' . ucfirst($name),
+                    'name' => 'Demo '.ucfirst($name),
                     'email' => $email,
                     'password' => self::PASSWORD,
                 ]);
@@ -190,8 +190,7 @@ class DemoData extends Command
             'anthropic' => 'Claude key',
             'openai' => 'OpenAI key',
             'gemini' => 'Gemini key',
-        ])->map(fn (string $name, string $provider) =>
-            $this->credential($company, $owner, $provider, $name));
+        ])->map(fn (string $name, string $provider) => $this->credential($company, $owner, $provider, $name));
 
         $this->credential($company, $owner, 'openai', 'Old OpenAI key')
             ->update(['enabled' => false, 'api_key' => null]);
@@ -218,9 +217,9 @@ class DemoData extends Command
         ];
 
         foreach ($tasks as $index => [$name, $provider, $model, $prompt]) {
-            $key = $this->credential($organization, $user, $provider, "{$name} key" . self::MARK);
+            $key = $this->credential($organization, $user, $provider, "{$name} key".self::MARK);
 
-            $workflow = $this->workflow($organization, $user, $name . self::MARK, [
+            $workflow = $this->workflow($organization, $user, $name.self::MARK, [
                 ['start', 'trigger', ['label' => 'Start', 'mode' => 'manual']],
                 ['ai', 'ai', [
                     'label' => $name,
@@ -396,7 +395,7 @@ class DemoData extends Command
 
         $orders = $this->workflow($company, $owner, 'Daily order import', [
             ['start', 'trigger', ['label' => 'Every morning', 'mode' => 'schedule', 'cron' => '0 9 * * *']],
-            ['orders', 'http', ['label' => 'Get orders', 'method' => 'GET', 'url' => 'https://' . self::HTTP_HOST . '/orders']],
+            ['orders', 'http', ['label' => 'Get orders', 'method' => 'GET', 'url' => 'https://'.self::HTTP_HOST.'/orders']],
             $result,
         ], description: 'Gets new orders from the shop every morning.');
         $this->publish($orders, $owner);
@@ -425,17 +424,16 @@ class DemoData extends Command
     ): void {
         $this->at(days: 15);
 
-        $connect = fn (string $provider, string $name, array $extra = []) =>
-            IntegrationConnection::create($extra + [
-                'organization_id' => $company->id,
-                'created_by' => $owner->id,
-                'provider' => $provider,
-                'name' => $name,
-                'status' => 'active',
-                'secrets' => ['access_token' => self::API_KEY],
-                'settings' => [],
-                'scopes' => config("connectors.providers.{$provider}.scopes"),
-            ]);
+        $connect = fn (string $provider, string $name, array $extra = []) => IntegrationConnection::create($extra + [
+            'organization_id' => $company->id,
+            'created_by' => $owner->id,
+            'provider' => $provider,
+            'name' => $name,
+            'status' => 'active',
+            'secrets' => ['access_token' => self::API_KEY],
+            'settings' => [],
+            'scopes' => config("connectors.providers.{$provider}.scopes"),
+        ]);
 
         $slack = $connect('slack', 'Team Slack');
         $connect('gmail', 'Support mailbox', [
@@ -491,7 +489,7 @@ class DemoData extends Command
             'joined_at' => now(),
         ]);
 
-        if ($status === 'active' && !$user->current_organization_id) {
+        if ($status === 'active' && ! $user->current_organization_id) {
             $user->forceFill(['current_organization_id' => $organization->id])->save();
         }
     }
@@ -507,7 +505,7 @@ class DemoData extends Command
             ['gemini', 'gemini-2.5-flash-lite', 'Gemini 2.5 Flash-Lite', 100_000, 400_000],
         ] as [$provider, $model, $name, $input, $output]) {
             AiModel::firstOrCreate(compact('provider', 'model'), [
-                'name' => $name . self::MARK,
+                'name' => $name.self::MARK,
                 'supports_structured_output' => true,
                 'max_output_tokens' => 4096,
                 'input_price_micros_per_million' => $input,
@@ -756,7 +754,7 @@ class DemoData extends Command
 
         return Http::response(match (true) {
             str_contains($host, 'openai') => [
-                'id' => 'demo-' . Str::random(8),
+                'id' => 'demo-'.Str::random(8),
                 'status' => 'completed',
                 'output' => [['type' => 'message', 'content' => [
                     ['type' => 'output_text', 'text' => $text],
@@ -764,7 +762,7 @@ class DemoData extends Command
                 'usage' => $usage,
             ],
             str_contains($host, 'anthropic') => [
-                'id' => 'demo-' . Str::random(8),
+                'id' => 'demo-'.Str::random(8),
                 'content' => [['type' => 'text', 'text' => $text]],
                 'stop_reason' => $answer['stop'] ?? 'end_turn',
                 'usage' => $usage,
@@ -823,7 +821,7 @@ class DemoData extends Command
      */
     private function demoCredentials(): Collection
     {
-        return AiCredential::where('name', 'like', '%' . self::MARK)->get()
+        return AiCredential::where('name', 'like', '%'.self::MARK)->get()
             ->filter(fn (AiCredential $credential) => rescue(
                 fn () => $credential->api_key === self::API_KEY,
                 false,
@@ -872,7 +870,7 @@ class DemoData extends Command
             DB::table('users')->whereIn('current_organization_id', $organizations)
                 ->update(['current_organization_id' => null]);
             DB::table('organizations')->whereIn('id', $organizations)->delete();
-            DB::table('ai_models')->where('name', 'like', '%' . self::MARK)->delete();
+            DB::table('ai_models')->where('name', 'like', '%'.self::MARK)->delete();
 
             DB::table('sessions')->whereIn('user_id', $users)->delete();
             DB::table('password_reset_tokens')->whereIn('email', self::USERS)->delete();

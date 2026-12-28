@@ -71,7 +71,7 @@ abstract class AutomationTestCase extends TestCase
 
             $edges[] = [
 
-                'id' => 'edge-' . $i,
+                'id' => 'edge-'.$i,
 
                 'source' => $nodes[$i]['id'],
 
@@ -89,7 +89,7 @@ abstract class AutomationTestCase extends TestCase
             'settings' => [],
         ];
 
-        $workflow = new Workflow();
+        $workflow = new Workflow;
 
         $workflow->forceFill([
 
@@ -112,7 +112,7 @@ abstract class AutomationTestCase extends TestCase
 
         $workflow->save();
 
-        $version = new WorkflowVersion();
+        $version = new WorkflowVersion;
 
         $version->forceFill([
 

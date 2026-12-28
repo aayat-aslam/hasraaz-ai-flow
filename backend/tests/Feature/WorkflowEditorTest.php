@@ -99,7 +99,7 @@ class WorkflowEditorTest extends TestCase
     public function test_draft_save_increments_revision(): void
     {
         $this->putJson(
-            $this->endpoint() . '/draft',
+            $this->endpoint().'/draft',
             [
                 'revision' => 0,
                 'definition' => $this->definition(),
@@ -112,7 +112,7 @@ class WorkflowEditorTest extends TestCase
     public function test_stale_revision_is_rejected(): void
     {
         $this->putJson(
-            $this->endpoint() . '/draft',
+            $this->endpoint().'/draft',
             [
                 'revision' => 0,
                 'definition' => $this->definition(),
@@ -120,7 +120,7 @@ class WorkflowEditorTest extends TestCase
         )->assertOk();
 
         $this->putJson(
-            $this->endpoint() . '/draft',
+            $this->endpoint().'/draft',
             [
                 'revision' => 0,
                 'definition' => [
@@ -140,7 +140,7 @@ class WorkflowEditorTest extends TestCase
     public function test_empty_draft_can_be_saved(): void
     {
         $this->putJson(
-            $this->endpoint() . '/draft',
+            $this->endpoint().'/draft',
             [
                 'revision' => 0,
                 'definition' => [
@@ -155,7 +155,7 @@ class WorkflowEditorTest extends TestCase
     public function test_empty_workflow_cannot_be_published(): void
     {
         $this->postJson(
-            $this->endpoint() . '/publish',
+            $this->endpoint().'/publish',
             ['revision' => 0]
         )->assertUnprocessable();
     }
@@ -163,7 +163,7 @@ class WorkflowEditorTest extends TestCase
     public function test_valid_workflow_can_be_published(): void
     {
         $this->putJson(
-            $this->endpoint() . '/draft',
+            $this->endpoint().'/draft',
             [
                 'revision' => 0,
                 'definition' => $this->definition(),
@@ -171,7 +171,7 @@ class WorkflowEditorTest extends TestCase
         )->assertOk();
 
         $this->postJson(
-            $this->endpoint() . '/publish',
+            $this->endpoint().'/publish',
             ['revision' => 1]
         )
             ->assertCreated()
@@ -190,7 +190,7 @@ class WorkflowEditorTest extends TestCase
     public function test_published_snapshot_is_unchanged_after_draft_edit(): void
     {
         $this->putJson(
-            $this->endpoint() . '/draft',
+            $this->endpoint().'/draft',
             [
                 'revision' => 0,
                 'definition' => $this->definition(),
@@ -198,7 +198,7 @@ class WorkflowEditorTest extends TestCase
         )->assertOk();
 
         $this->postJson(
-            $this->endpoint() . '/publish',
+            $this->endpoint().'/publish',
             ['revision' => 1]
         )->assertCreated();
 
@@ -208,7 +208,7 @@ class WorkflowEditorTest extends TestCase
             = 'Updated Trigger';
 
         $this->putJson(
-            $this->endpoint() . '/draft',
+            $this->endpoint().'/draft',
             [
                 'revision' => 2,
                 'definition' => $updatedDefinition,

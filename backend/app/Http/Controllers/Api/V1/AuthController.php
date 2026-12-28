@@ -79,8 +79,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'theme' => $user->theme,
 
-                'current_organization_id' =>
-                    $user->current_organization_id,
+                'current_organization_id' => $user->current_organization_id,
 
                 'organizations' => $user->memberships()
                     ->where('status', 'active')

@@ -55,7 +55,7 @@ class AiRateLimiter
             false
         );
 
-        if (!$result) {
+        if (! $result) {
             throw new RetryableNodeException(
                 "Waiting for your organization's AI request limit.",
                 // Until the next one-minute window.

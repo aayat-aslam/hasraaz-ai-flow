@@ -10,8 +10,7 @@ class ConnectorTransport
 {
     public function __construct(
         private readonly UrlPolicy $policy
-    ) {
-    }
+    ) {}
 
     public function send(
         #[\SensitiveParameter]
@@ -27,7 +26,7 @@ class ConnectorTransport
             ->resolvePublicIpv4($host);
 
         if (
-            !in_array(
+            ! in_array(
                 $request->method,
                 ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
                 true
@@ -43,7 +42,7 @@ class ConnectorTransport
         foreach ($request->headers as $header) {
 
             if (
-                !is_string($header)
+                ! is_string($header)
                 || preg_match('/[\r\n\x00]/', $header)
             ) {
                 throw new NodeFailedException(
@@ -102,54 +101,49 @@ class ConnectorTransport
 
                 CURLOPT_FORBID_REUSE => true,
 
-                CURLOPT_HTTP_VERSION =>
-                    CURL_HTTP_VERSION_1_1,
+                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
 
-                CURLOPT_CONNECTTIMEOUT =>
-                    config('connectors.http.connect_timeout'),
+                CURLOPT_CONNECTTIMEOUT => config('connectors.http.connect_timeout'),
 
-                CURLOPT_TIMEOUT =>
-                    $request->oauth
+                CURLOPT_TIMEOUT => $request->oauth
                         ? config('connectors.http.oauth_timeout')
                         : config('connectors.http.timeout'),
 
                 CURLOPT_NOSIGNAL => true,
 
-                CURLOPT_HEADERFUNCTION =>
-                    static function (
-                        $handle,
-                        string $chunk
-                    ) use (&$headerBytes): int {
+                CURLOPT_HEADERFUNCTION => static function (
+                    $handle,
+                    string $chunk
+                ) use (&$headerBytes): int {
 
-                        $headerBytes += strlen($chunk);
+                    $headerBytes += strlen($chunk);
 
-                        if (
-                            $headerBytes >
-                            config('connectors.http.max_header_bytes')
-                        ) {
-                            return 0;
-                        }
+                    if (
+                        $headerBytes >
+                        config('connectors.http.max_header_bytes')
+                    ) {
+                        return 0;
+                    }
 
-                        return strlen($chunk);
-                    },
+                    return strlen($chunk);
+                },
 
-                CURLOPT_WRITEFUNCTION =>
-                    static function (
-                        $handle,
-                        string $chunk
-                    ) use (&$responseBody): int {
+                CURLOPT_WRITEFUNCTION => static function (
+                    $handle,
+                    string $chunk
+                ) use (&$responseBody): int {
 
-                        if (
-                            strlen($responseBody) + strlen($chunk) >
-                            config('connectors.http.max_response_bytes')
-                        ) {
-                            return 0;
-                        }
+                    if (
+                        strlen($responseBody) + strlen($chunk) >
+                        config('connectors.http.max_response_bytes')
+                    ) {
+                        return 0;
+                    }
 
-                        $responseBody .= $chunk;
+                    $responseBody .= $chunk;
 
-                        return strlen($chunk);
-                    },
+                    return strlen($chunk);
+                },
             ];
 
             if ($request->body !== null) {
@@ -158,7 +152,7 @@ class ConnectorTransport
                     $request->body;
             }
 
-            if (!curl_setopt_array($curl, $options)) {
+            if (! curl_setopt_array($curl, $options)) {
 
                 throw new RuntimeException(
                     'Connector security configuration failed.'

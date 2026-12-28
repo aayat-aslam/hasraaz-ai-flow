@@ -44,7 +44,7 @@ class AiNodeConfiguration
                 'nullable',
                 'integer',
                 'min:1',
-                'max:' . config('ai.max_output_tokens'),
+                'max:'.config('ai.max_output_tokens'),
             ],
 
             'response_format' => [
@@ -61,15 +61,14 @@ class AiNodeConfiguration
         ], [
             'credential_id.required' => 'Choose an AI credential.',
             'model.required' => 'Choose an AI model.',
-            'schema_fields.required_if' =>
-                'Enter the fields the JSON answer should have.',
+            'schema_fields.required_if' => 'Enter the fields the JSON answer should have.',
         ])->validate();
 
         $validated['schema'] =
             $validated['response_format'] === 'json'
                 ? StructuredSchema::compile(
-                $validated['schema_fields']
-            )
+                    $validated['schema_fields']
+                )
                 : null;
 
         $validated['max_output_tokens'] =
@@ -99,7 +98,7 @@ class AiNodeConfiguration
 
             ->first();
 
-        if (!$credential) {
+        if (! $credential) {
             throw ValidationException::withMessages([
                 'credential_id' => [
                     'The AI credential was disconnected or does not match the provider.',
@@ -116,7 +115,7 @@ class AiNodeConfiguration
 
             ->first();
 
-        if (!$model) {
+        if (! $model) {
             throw ValidationException::withMessages([
                 'model' => [
                     'The AI model is not in the approved catalog.',
@@ -126,7 +125,7 @@ class AiNodeConfiguration
 
         if (
             $configuration['schema'] !== null &&
-            !$model->supports_structured_output
+            ! $model->supports_structured_output
         ) {
             throw ValidationException::withMessages([
                 'model' => [

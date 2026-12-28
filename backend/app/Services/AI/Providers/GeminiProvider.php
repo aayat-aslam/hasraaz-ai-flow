@@ -41,8 +41,7 @@ class GeminiProvider implements AIProviderInterface
             ],
 
             'generationConfig' => [
-                'maxOutputTokens' =>
-                    $request->maxOutputTokens,
+                'maxOutputTokens' => $request->maxOutputTokens,
             ],
         ];
 
@@ -71,8 +70,7 @@ class GeminiProvider implements AIProviderInterface
         $text = '';
 
         foreach (
-            $candidate['content']['parts'] ?? []
-            as $part
+            $candidate['content']['parts'] ?? [] as $part
         ) {
             if (($part['thought'] ?? false) === true) {
                 continue;
@@ -106,19 +104,16 @@ class GeminiProvider implements AIProviderInterface
         return new AiResponse(
             text: $text,
 
-            complete:
-            ($candidate['finishReason'] ?? null) === 'STOP'
+            complete: ($candidate['finishReason'] ?? null) === 'STOP'
             && trim($text) !== '',
 
             inputTokens: $inputTokens,
 
             outputTokens: $outputTokens,
 
-            responseId:
-            $data['responseId'] ?? null,
+            responseId: $data['responseId'] ?? null,
 
-            cachedInputTokens:
-            $usage['cachedContentTokenCount'] ?? null,
+            cachedInputTokens: $usage['cachedContentTokenCount'] ?? null,
 
             incompleteReason: match (true) {
                 ($candidate['finishReason'] ?? null)

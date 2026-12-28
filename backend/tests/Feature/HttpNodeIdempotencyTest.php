@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\HttpNodeCall;
 use App\Models\NodeExecution;
 use App\Services\Automation\Http\HttpRequestRunner;
 use App\Services\Automation\Http\HttpTransport;
@@ -189,8 +188,7 @@ class HttpNodeIdempotencyTest extends AutomationTestCase
             $this->assertDatabaseHas(
                 'http_node_calls',
                 [
-                    'node_execution_id' =>
-                        $context->nodeExecutionId,
+                    'node_execution_id' => $context->nodeExecutionId,
 
                     'status' => 'unknown',
                 ]

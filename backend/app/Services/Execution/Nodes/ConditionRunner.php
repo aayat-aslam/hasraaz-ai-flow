@@ -28,11 +28,9 @@ class ConditionRunner implements NodeRunnerInterface
         $operator = $configuration['operator'];
 
         $actualString = match (true) {
-            is_bool($actual) =>
-            $actual ? 'true' : 'false',
+            is_bool($actual) => $actual ? 'true' : 'false',
 
-            is_scalar($actual) =>
-            (string) $actual,
+            is_scalar($actual) => (string) $actual,
 
             default => null,
         };
@@ -40,18 +38,15 @@ class ConditionRunner implements NodeRunnerInterface
         $result = match ($operator) {
             'exists' => $exists,
 
-            'equals' =>
-                $exists &&
+            'equals' => $exists &&
                 $actualString !== null &&
                 $actualString === $expected,
 
-            'not_equals' =>
-                $exists &&
+            'not_equals' => $exists &&
                 $actualString !== null &&
                 $actualString !== $expected,
 
-            'contains' =>
-                $exists &&
+            'contains' => $exists &&
                 $actualString !== null &&
                 str_contains(
                     $actualString,

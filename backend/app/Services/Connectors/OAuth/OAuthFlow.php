@@ -15,8 +15,7 @@ class OAuthFlow
 {
     public function __construct(
         private readonly OAuthClient $client
-    ) {
-    }
+    ) {}
 
     public function start(
         User $user,
@@ -65,12 +64,11 @@ class OAuthFlow
 
         return [
 
-            'authorization_url' =>
-                $this->client->authorizationUrl(
-                    $provider,
-                    $state,
-                    $verifier
-                ),
+            'authorization_url' => $this->client->authorizationUrl(
+                $provider,
+                $state,
+                $verifier
+            ),
 
             'state' => $state,
 
@@ -123,10 +121,10 @@ class OAuthFlow
                 ->first();
 
             if (
-                !$attempt
+                ! $attempt
                 || $attempt->consumed_at
-                || !$attempt->expires_at->isFuture()
-                || !hash_equals(
+                || ! $attempt->expires_at->isFuture()
+                || ! hash_equals(
                     $attempt->proof_hash,
                     hash('sha256', $proof)
                 )
@@ -238,7 +236,7 @@ class OAuthFlow
         #[\SensitiveParameter]
         array $tokens
     ): ?IntegrationConnection {
-        if (!$tokens['installation_key']) {
+        if (! $tokens['installation_key']) {
 
             return null;
         }
@@ -269,8 +267,7 @@ class OAuthFlow
 
             'status' => 'active',
 
-            'credential_version' =>
-                $connection->credential_version + 1,
+            'credential_version' => $connection->credential_version + 1,
 
             ...$tokens,
         ]);

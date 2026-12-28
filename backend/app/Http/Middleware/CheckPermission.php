@@ -21,13 +21,13 @@ class CheckPermission
             'organization'
         );
 
-        if (!$user || !$organization) {
+        if (! $user || ! $organization) {
             return response()->json([
                 'message' => 'Unauthorized.',
             ], 403);
         }
 
-        if (!$user->hasPermission(
+        if (! $user->hasPermission(
             $permission,
             $organization->id
         )) {

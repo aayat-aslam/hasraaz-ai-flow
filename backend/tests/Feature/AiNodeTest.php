@@ -32,7 +32,9 @@ class AiNodeTest extends TestCase
     private const KEY = 'test-key-123456';
 
     private User $user;
+
     private Organization $organization;
+
     private AiCredential $credential;
 
     protected function setUp(): void
@@ -79,8 +81,7 @@ class AiNodeTest extends TestCase
         $this->assertSame('Hello', $this->node($id)->output_data['value']);
 
         Http::assertSentCount(1);
-        Http::assertSent(fn (Request $request) =>
-            $request->hasHeader($header, $headerValue));
+        Http::assertSent(fn (Request $request) => $request->hasHeader($header, $headerValue));
 
         $call = AiCall::sole();
         $this->assertSame('completed', $call->status);
@@ -92,14 +93,14 @@ class AiNodeTest extends TestCase
     public static function providers(): array
     {
         return [
-            'openai' => ['openai', 'Authorization', 'Bearer ' . self::KEY, [
+            'openai' => ['openai', 'Authorization', 'Bearer '.self::KEY, [
                 'status' => 'completed',
                 'output' => [['type' => 'message', 'content' => [
                     ['type' => 'output_text', 'text' => 'Hello'],
                 ]]],
                 'usage' => ['input_tokens' => 100, 'output_tokens' => 50],
             ]],
-            'anthropic' => ['anthropic', 'Authorization', 'Bearer ' . self::KEY, self::answer('Hello')],
+            'anthropic' => ['anthropic', 'Authorization', 'Bearer '.self::KEY, self::answer('Hello')],
             'gemini' => ['gemini', 'x-goog-api-key', self::KEY, [
                 'candidates' => [[
                     'finishReason' => 'STOP',

@@ -13,8 +13,7 @@ final readonly class ConnectorResponse
         #[\SensitiveParameter]
         public string $body,
 
-    ) {
-    }
+    ) {}
 
     public function successful(): bool
     {
@@ -40,7 +39,7 @@ final readonly class ConnectorResponse
             );
         }
 
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
 
             throw new RuntimeException(
                 'Unexpected connector response.'

@@ -24,8 +24,7 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
 
         private readonly ConnectorTransport $transport,
 
-    ) {
-    }
+    ) {}
 
     public function executeWithContext(
         array $node,
@@ -130,15 +129,13 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
                 [
                     'status' => 'failed',
 
-                    'error_code' =>
-                        'connector_request_not_sent',
+                    'error_code' => 'connector_request_not_sent',
 
                     'finished_at' => now(),
                 ]
             );
 
             throw $exception;
-
         } catch (Throwable) {
 
             $this->finish(
@@ -146,8 +143,7 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
                 [
                     'status' => 'unknown',
 
-                    'error_code' =>
-                        'external_outcome_unknown',
+                    'error_code' => 'external_outcome_unknown',
 
                     'finished_at' => now(),
                 ]
@@ -158,22 +154,19 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
             );
         }
 
-        if (!$response->successful()) {
+        if (! $response->successful()) {
 
             $this->finish(
                 $call->id,
                 [
 
-                    'status' =>
-                        $response->status >= 500
+                    'status' => $response->status >= 500
                             ? 'unknown'
                             : 'failed',
 
-                    'response_status' =>
-                        $response->status,
+                    'response_status' => $response->status,
 
-                    'error_code' =>
-                        'external_connector_error',
+                    'error_code' => 'external_connector_error',
 
                     'finished_at' => now(),
                 ]
@@ -210,18 +203,15 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
 
                     'status' => 'failed',
 
-                    'response_status' =>
-                        $response->status,
+                    'response_status' => $response->status,
 
-                    'error_code' =>
-                        'external_connector_error',
+                    'error_code' => 'external_connector_error',
 
                     'finished_at' => now(),
                 ]
             );
 
             throw $exception;
-
         } catch (Throwable) {
 
             $this->finish(
@@ -230,11 +220,9 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
 
                     'status' => 'unknown',
 
-                    'response_status' =>
-                        $response->status,
+                    'response_status' => $response->status,
 
-                    'error_code' =>
-                        'external_confirmation_invalid',
+                    'error_code' => 'external_confirmation_invalid',
 
                     'finished_at' => now(),
                 ]
@@ -245,14 +233,13 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
             );
         }
 
-        if (!$this->finish(
+        if (! $this->finish(
             $call->id,
             [
 
                 'status' => 'completed',
 
-                'response_status' =>
-                    $response->status,
+                'response_status' => $response->status,
 
                 'result_payload' => $result,
 
@@ -315,7 +302,7 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
                 || $node->status !== 'running'
                 || $node->lease_token !==
                 $context->leaseToken
-                || !$node->lease_expires_at?->isFuture()
+                || ! $node->lease_expires_at?->isFuture()
             ) {
                 throw new RuntimeException(
                     'Connector execution lease is invalid.'
@@ -350,8 +337,7 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
 
                         'status' => 'unknown',
 
-                        'error_code' =>
-                            'previous_outcome_unknown',
+                        'error_code' => 'previous_outcome_unknown',
 
                         'finished_at' => now(),
                     ]);
@@ -364,14 +350,13 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
                 ];
             }
 
-            if (!$connection) {
+            if (! $connection) {
 
                 return [
 
                     'action' => 'prepare',
 
-                    'organization_id' =>
-                        $execution->organization_id,
+                    'organization_id' => $execution->organization_id,
                 ];
             }
 
@@ -401,20 +386,15 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
 
             $call = ConnectorCall::create([
 
-                'organization_id' =>
-                    $execution->organization_id,
+                'organization_id' => $execution->organization_id,
 
-                'connection_id' =>
-                    $connection->id,
+                'connection_id' => $connection->id,
 
-                'execution_id' =>
-                    $execution->id,
+                'execution_id' => $execution->id,
 
-                'node_execution_id' =>
-                    $node->id,
+                'node_execution_id' => $node->id,
 
-                'provider' =>
-                    $connection->provider,
+                'provider' => $connection->provider,
 
                 'action' => $action,
 

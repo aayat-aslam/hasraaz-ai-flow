@@ -2,16 +2,17 @@
 
 namespace App\Services\Execution;
 
-use App\Contracts\Execution\NodeRunnerInterface;
-use App\Services\Execution\Nodes\ManualTriggerRunner;
-use App\Services\Execution\Nodes\ConditionRunner;
-use App\Services\Execution\Nodes\TransformRunner;
-use App\Services\Execution\Nodes\OutputRunner;
-use App\Services\Workflow\NodeName;
-use Illuminate\Validation\ValidationException;
 use App\Contracts\Execution\ContextualNodeRunnerInterface;
+use App\Contracts\Execution\NodeRunnerInterface;
 use App\Services\AI\AiNodeConfiguration;
 use App\Services\Automation\NodeConfiguration;
+use App\Services\Connectors\ConnectorConfiguration;
+use App\Services\Execution\Nodes\ConditionRunner;
+use App\Services\Execution\Nodes\ManualTriggerRunner;
+use App\Services\Execution\Nodes\OutputRunner;
+use App\Services\Execution\Nodes\TransformRunner;
+use App\Services\Workflow\NodeName;
+use Illuminate\Validation\ValidationException;
 
 class NodeRegistry
 {
@@ -21,22 +22,22 @@ class NodeRegistry
     {
         $this->register(
             'trigger',
-            new ManualTriggerRunner()
+            new ManualTriggerRunner
         );
 
         $this->register(
             'condition',
-            new ConditionRunner()
+            new ConditionRunner
         );
 
         $this->register(
             'transform',
-            new TransformRunner()
+            new TransformRunner
         );
 
         $this->register(
             'output',
-            new OutputRunner()
+            new OutputRunner
         );
     }
 
@@ -64,7 +65,7 @@ class NodeRegistry
     public function resolve(
         string $type
     ): NodeRunnerInterface|ContextualNodeRunnerInterface {
-        if (!$this->supports($type)) {
+        if (! $this->supports($type)) {
             throw new \LogicException(
                 "Unsupported node type: {$type}"
             );
@@ -80,7 +81,7 @@ class NodeRegistry
         foreach ($definition['nodes'] as $node) {
             $type = $node['type'];
 
-            if (!$this->supports($type)) {
+            if (! $this->supports($type)) {
                 $name = match ($type) {
                     'ai' => 'AI',
                     'http' => 'HTTP',
@@ -98,7 +99,7 @@ class NodeRegistry
                 default => '$',
             };
 
-            if (!is_string($path) || !FieldPath::valid($path)) {
+            if (! is_string($path) || ! FieldPath::valid($path)) {
                 $this->fail(
                     $node,
                     'Enter a field path such as customer.name, or $ for the whole input.'
@@ -122,16 +123,16 @@ class NodeRegistry
 
             if ($type === 'connector') {
 
-                if (!$organizationId) {
+                if (! $organizationId) {
 
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'definition' => [
                             'Connector requires an organization.',
                         ],
                     ]);
                 }
 
-                \App\Services\Connectors\ConnectorConfiguration::resolve(
+                ConnectorConfiguration::resolve(
 
                     $node,
 

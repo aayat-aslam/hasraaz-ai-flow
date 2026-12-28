@@ -65,7 +65,7 @@ class WorkflowExecutionController extends Controller
             'Idempotency-Key'
         );
 
-        if (!$idempotencyKey || !Str::isUuid($idempotencyKey)) {
+        if (! $idempotencyKey || ! Str::isUuid($idempotencyKey)) {
             throw ValidationException::withMessages([
                 'idempotency_key' => [
                     'A valid UUID Idempotency-Key header is required.',
@@ -179,14 +179,11 @@ class WorkflowExecutionController extends Controller
             'data' => [
                 'id' => $nodeExecution->id,
 
-                'input' =>
-                    $nodeExecution->input_data['value'] ?? null,
+                'input' => $nodeExecution->input_data['value'] ?? null,
 
-                'output' =>
-                    $nodeExecution->output_data['value'] ?? null,
+                'output' => $nodeExecution->output_data['value'] ?? null,
 
-                'error_message' =>
-                    $nodeExecution->error_message,
+                'error_message' => $nodeExecution->error_message,
             ],
         ]);
     }

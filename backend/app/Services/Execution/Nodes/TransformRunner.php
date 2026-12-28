@@ -21,7 +21,7 @@ class TransformRunner implements NodeRunnerInterface
             $expression
         );
 
-        if (!$exists) {
+        if (! $exists) {
             throw new NodeFailedException(
                 "The field \"{$expression}\" was not found in the node's input."
             );

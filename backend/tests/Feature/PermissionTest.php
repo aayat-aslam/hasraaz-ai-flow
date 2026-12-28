@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
-use App\Models\Role;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class PermissionTest extends TestCase
 {
@@ -18,7 +19,7 @@ class PermissionTest extends TestCase
         parent::setUp();
 
         $this->seed(
-            \Database\Seeders\RolePermissionSeeder::class
+            RolePermissionSeeder::class
         );
     }
 
@@ -45,7 +46,7 @@ class PermissionTest extends TestCase
 
         $this->withHeader(
             'Authorization',
-            'Bearer ' . $token
+            'Bearer '.$token
         )
             ->withHeader(
                 'X-Organization-Id',

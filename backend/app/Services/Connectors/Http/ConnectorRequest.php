@@ -20,8 +20,7 @@ final readonly class ConnectorRequest
 
         public bool $oauth = false,
 
-    ) {
-    }
+    ) {}
 
     public static function json(
         string $method,
@@ -47,9 +46,9 @@ final readonly class ConnectorRequest
             $method === 'GET'
                 ? null
                 : json_encode(
-                $body,
-                JSON_THROW_ON_ERROR
-            )
+                    $body,
+                    JSON_THROW_ON_ERROR
+                )
         );
     }
 

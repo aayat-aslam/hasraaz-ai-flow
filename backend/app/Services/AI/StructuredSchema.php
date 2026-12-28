@@ -26,7 +26,7 @@ class StructuredSchema
             ]);
         }
 
-        if (!$decoded instanceof stdClass) {
+        if (! $decoded instanceof stdClass) {
             throw ValidationException::withMessages([
                 'schema_fields' => [
                     'Schema fields must be a JSON object.',
@@ -51,11 +51,11 @@ class StructuredSchema
 
         foreach ($fields as $name => $type) {
             if (
-                !preg_match(
+                ! preg_match(
                     '/^[A-Za-z_][A-Za-z0-9_]{0,63}$/',
                     (string) $name
                 )
-                || !in_array(
+                || ! in_array(
                     $type,
                     [
                         'string',
@@ -100,7 +100,7 @@ class StructuredSchema
             JSON_THROW_ON_ERROR
         );
 
-        if (!$decoded instanceof stdClass) {
+        if (! $decoded instanceof stdClass) {
             throw new InvalidArgumentException(
                 'Expected structured JSON object.'
             );
@@ -129,8 +129,7 @@ class StructuredSchema
             $valid = match ($property['type']) {
                 'string' => is_string($item),
 
-                'number' =>
-                    (is_int($item) || is_float($item))
+                'number' => (is_int($item) || is_float($item))
                     && is_finite((float) $item),
 
                 'integer' => is_int($item),
@@ -140,7 +139,7 @@ class StructuredSchema
                 default => false,
             };
 
-            if (!$valid) {
+            if (! $valid) {
                 throw new InvalidArgumentException(
                     'Structured output type mismatch.'
                 );

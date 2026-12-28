@@ -71,8 +71,7 @@ class AiWorkflowExecutionTest extends TestCase
                         'credential_id' => $credential->id,
                         'max_output_tokens' => '512',
                         'response_format' => 'json',
-                        'schema_fields' =>
-                            '{"category":"string"}',
+                        'schema_fields' => '{"category":"string"}',
                     ],
                 ],
                 [
@@ -129,30 +128,28 @@ class AiWorkflowExecutionTest extends TestCase
         Http::preventStrayRequests();
 
         Http::fake([
-            'https://api.openai.com/v1/responses' =>
-                Http::response([
-                    'id' => 'test-response',
-                    'status' => 'completed',
+            'https://api.openai.com/v1/responses' => Http::response([
+                'id' => 'test-response',
+                'status' => 'completed',
 
-                    'output' => [
-                        [
-                            'type' => 'message',
+                'output' => [
+                    [
+                        'type' => 'message',
 
-                            'content' => [
-                                [
-                                    'type' => 'output_text',
-                                    'text' =>
-                                        '{"category":"sales"}',
-                                ],
+                        'content' => [
+                            [
+                                'type' => 'output_text',
+                                'text' => '{"category":"sales"}',
                             ],
                         ],
                     ],
+                ],
 
-                    'usage' => [
-                        'input_tokens' => 1000,
-                        'output_tokens' => 500,
-                    ],
-                ], 200),
+                'usage' => [
+                    'input_tokens' => 1000,
+                    'output_tokens' => 500,
+                ],
+            ], 200),
         ]);
 
         $engine = app(ExecutionEngine::class);

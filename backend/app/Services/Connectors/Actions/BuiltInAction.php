@@ -17,32 +17,25 @@ class BuiltInAction implements ConnectorActionInterface
 {
     public const ACTIONS = [
 
-        'google_sheets.get_values' =>
-            'Read spreadsheet values',
+        'google_sheets.get_values' => 'Read spreadsheet values',
 
-        'google_sheets.append_rows' =>
-            'Append spreadsheet rows',
+        'google_sheets.append_rows' => 'Append spreadsheet rows',
 
-        'gmail.send_email' =>
-            'Send email',
+        'gmail.send_email' => 'Send email',
 
-        'slack.send_message' =>
-            'Send channel message',
+        'slack.send_message' => 'Send channel message',
 
-        'teams.send_message' =>
-            'Send Teams channel message',
+        'teams.send_message' => 'Send Teams channel message',
 
-        'discord.send_message' =>
-            'Send Discord message',
+        'discord.send_message' => 'Send Discord message',
 
-        'http.request' =>
-            'Authenticated HTTP request',
+        'http.request' => 'Authenticated HTTP request',
     ];
 
     public function __construct(
         private readonly string $action
     ) {
-        if (!array_key_exists(
+        if (! array_key_exists(
             $action,
             self::ACTIONS
         )) {
@@ -191,42 +184,36 @@ class BuiltInAction implements ConnectorActionInterface
         return match ($this->action) {
 
             'google_sheets.get_values',
-            'google_sheets.append_rows' =>
-            $this->sheets(
+            'google_sheets.append_rows' => $this->sheets(
                 $connection,
                 $parameters,
                 $input
             ),
 
-            'gmail.send_email' =>
-            $this->gmail(
+            'gmail.send_email' => $this->gmail(
                 $connection,
                 $parameters,
                 $input
             ),
 
-            'slack.send_message' =>
-            $this->slack(
+            'slack.send_message' => $this->slack(
                 $connection,
                 $parameters,
                 $input
             ),
 
-            'teams.send_message' =>
-            $this->teams(
+            'teams.send_message' => $this->teams(
                 $connection,
                 $parameters,
                 $input
             ),
 
-            'discord.send_message' =>
-            $this->discord(
+            'discord.send_message' => $this->discord(
                 $connection,
                 $input
             ),
 
-            'http.request' =>
-            $this->http(
+            'http.request' => $this->http(
                 $connection,
                 $input
             ),
@@ -240,8 +227,8 @@ class BuiltInAction implements ConnectorActionInterface
             $connection->secrets['access_token'] ?? '';
 
         if (
-            !is_string($token)
-            || !preg_match(
+            ! is_string($token)
+            || ! preg_match(
                 '/^[\x21-\x7e]+$/D',
                 $token
             )
@@ -253,7 +240,7 @@ class BuiltInAction implements ConnectorActionInterface
 
         return [
 
-            'Authorization: Bearer ' . $token,
+            'Authorization: Bearer '.$token,
         ];
     }
 
@@ -271,9 +258,9 @@ class BuiltInAction implements ConnectorActionInterface
         );
 
         $url = 'https://sheets.googleapis.com/v4/spreadsheets/'
-            . $spreadsheet
-            . '/values/'
-            . $range;
+            .$spreadsheet
+            .'/values/'
+            .$range;
 
         if (
             $this->action ===
@@ -293,7 +280,7 @@ class BuiltInAction implements ConnectorActionInterface
             );
         }
 
-        if (!is_array($input)) {
+        if (! is_array($input)) {
 
             $this->invalidInput();
         }
@@ -301,8 +288,8 @@ class BuiltInAction implements ConnectorActionInterface
         $rows = $input['rows'] ?? null;
 
         if (
-            !is_array($rows)
-            || !array_is_list($rows)
+            ! is_array($rows)
+            || ! array_is_list($rows)
             || count($rows) < 1
             || count($rows) > 100
         ) {
@@ -312,8 +299,8 @@ class BuiltInAction implements ConnectorActionInterface
         foreach ($rows as $row) {
 
             if (
-                !is_array($row)
-                || !array_is_list($row)
+                ! is_array($row)
+                || ! array_is_list($row)
                 || count($row) < 1
                 || count($row) > 50
             ) {
@@ -323,7 +310,7 @@ class BuiltInAction implements ConnectorActionInterface
             foreach ($row as $value) {
 
                 if (
-                    !is_scalar($value)
+                    ! is_scalar($value)
                     && $value !== null
                 ) {
                     $this->invalidInput();
@@ -335,7 +322,7 @@ class BuiltInAction implements ConnectorActionInterface
 
             'POST',
 
-            $url . ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',
+            $url.':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',
 
             ['sheets.googleapis.com'],
 
@@ -365,7 +352,7 @@ class BuiltInAction implements ConnectorActionInterface
             }
         }
 
-        $email = (new Email())
+        $email = (new Email)
 
             ->from($parameters['from'])
 
@@ -419,11 +406,9 @@ class BuiltInAction implements ConnectorActionInterface
 
             [
 
-                'channel' =>
-                    $parameters['channel_id'],
+                'channel' => $parameters['channel_id'],
 
-                'text' =>
-                    $this->message($input, 4000),
+                'text' => $this->message($input, 4000),
 
                 'mrkdwn' => false,
 
@@ -482,8 +467,8 @@ class BuiltInAction implements ConnectorActionInterface
             $connection->secrets['webhook_token'] ?? '';
 
         if (
-            !preg_match('/^[0-9]{16,22}$/D', $id)
-            || !preg_match(
+            ! preg_match('/^[0-9]{16,22}$/D', $id)
+            || ! preg_match(
                 '/^[A-Za-z0-9._-]{20,200}$/D',
                 $token
             )
@@ -533,27 +518,21 @@ class BuiltInAction implements ConnectorActionInterface
 
         $header = match ($settings['auth_type']) {
 
-            'bearer' =>
+            'bearer' => 'Authorization: Bearer '
+                .$secrets['token'],
 
-                'Authorization: Bearer '
-                . $secrets['token'],
-
-            'basic' =>
-
-                'Authorization: Basic '
-                . base64_encode(
+            'basic' => 'Authorization: Basic '
+                .base64_encode(
 
                     $secrets['username']
 
-                    . ':'
+                    .':'
 
-                    . $secrets['password']
+                    .$secrets['password']
                 ),
 
-            'api_key' =>
-
-                'X-API-Key: '
-                . $secrets['token'],
+            'api_key' => 'X-API-Key: '
+                .$secrets['token'],
 
             default => throw new RuntimeException(
                 'Unsupported HTTP credential.'
@@ -594,7 +573,7 @@ class BuiltInAction implements ConnectorActionInterface
 
                     'string',
 
-                    'max:' . $limit,
+                    'max:'.$limit,
                 ],
             ]
 
@@ -606,7 +585,7 @@ class BuiltInAction implements ConnectorActionInterface
     public function normalize(
         ConnectorResponse $response
     ): array {
-        if (!$response->successful()) {
+        if (! $response->successful()) {
 
             throw new RuntimeException(
                 'Connector request failed.'
@@ -635,11 +614,9 @@ class BuiltInAction implements ConnectorActionInterface
 
             'google_sheets.append_rows' => [
 
-                'updated_rows' =>
-                    $data['updates']['updatedRows'] ?? 0,
+                'updated_rows' => $data['updates']['updatedRows'] ?? 0,
 
-                'updated_range' =>
-                    $data['updates']['updatedRange'] ?? null,
+                'updated_range' => $data['updates']['updatedRange'] ?? null,
             ],
 
             'gmail.send_email',
@@ -653,8 +630,7 @@ class BuiltInAction implements ConnectorActionInterface
                 'success' => true,
             ],
 
-            'slack.send_message' =>
-            $this->slackResult($data),
+            'slack.send_message' => $this->slackResult($data),
         };
     }
 
@@ -667,7 +643,7 @@ class BuiltInAction implements ConnectorActionInterface
             // After these two, Slack may still have posted the message.
             if (
                 ($data['ok'] ?? null) !== false
-                || !is_string($error)
+                || ! is_string($error)
                 || in_array(
                     $error,
                     ['fatal_error', 'internal_error'],
@@ -702,7 +678,7 @@ class BuiltInAction implements ConnectorActionInterface
 
     private function requiredString(mixed $value): string
     {
-        if (!is_string($value) || $value === '') {
+        if (! is_string($value) || $value === '') {
 
             throw new RuntimeException(
                 'Connector confirmation is incomplete.'
