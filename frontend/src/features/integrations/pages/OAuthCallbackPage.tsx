@@ -125,7 +125,7 @@ export default function OAuthCallbackPage() {
 
         try {
 
-            await integrationApi.finishOAuth(
+            const connection = await integrationApi.finishOAuth(
 
                 pending.organizationId,
 
@@ -144,7 +144,12 @@ export default function OAuthCallbackPage() {
 
             navigate(
                 '/integrations',
-                { replace: true }
+                {
+                    replace: true,
+                    state: {
+                        notice: `"${connection.name}" was connected.`,
+                    },
+                }
             );
 
         } catch (error) {

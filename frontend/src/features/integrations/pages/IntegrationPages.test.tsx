@@ -90,11 +90,18 @@ afterEach(() => {
     window.history.replaceState(null, "", "/");
 });
 
+const show = () =>
+    render(
+        <MemoryRouter>
+            <IntegrationMarketplacePage />
+        </MemoryRouter>
+    );
+
 describe("integrations page", () => {
     const open = async () => {
-        render(<IntegrationMarketplacePage />);
+        show();
 
-        await screen.findByText("Send messages to Slack channels.");
+        await screen.findByRole("article", { name: "Slack" });
     };
 
     it("moves the focus to the form, which is above the services", async () => {
@@ -124,7 +131,7 @@ describe("integrations page", () => {
         await open();
         press("Connect: Discord");
         type("Discord webhook URL", "wrong");
-        press("Continue");
+        press("Save Connection");
 
         expect((await screen.findByRole("alert")).textContent).toBe(
             "A valid Discord webhook URL is required."
@@ -136,9 +143,12 @@ describe("integrations page", () => {
 
         vi.mocked(integrationApi.create).mockResolvedValueOnce(connection());
         type("Discord webhook URL", "right");
-        press("Continue");
+        press("Save Connection");
 
-        await screen.findByRole("heading", { name: "Alerts" });
+        await screen.findByRole("article", { name: "Alerts" });
+        expect(screen.getByRole("status").textContent).toBe(
+            '"Alerts" was connected.'
+        );
         expect(integrationApi.create).toHaveBeenLastCalledWith(
             "org",
             "discord",
@@ -163,7 +173,7 @@ describe("integrations page", () => {
         vi.mocked(integrationApi.create).mockResolvedValue(
             connection({ provider: "http" })
         );
-        press("Continue");
+        press("Save Connection");
 
         // The token of the other choice is not sent.
         await waitFor(() =>
@@ -190,7 +200,7 @@ describe("integrations page", () => {
         });
         await open();
         press("Connect: Slack");
-        press("Continue");
+        press("Continue to Slack");
 
         await waitFor(() => expect(window.location.hash).toBe("#provider"));
         expect(JSON.parse(sessionStorage.getItem(PENDING)!)).toEqual({
@@ -215,48 +225,104 @@ describe("integrations page", () => {
         await open();
 
         expect(screen.getByText("1 connected")).toBeTruthy();
-        expect(screen.getByText("Needs reconnecting")).toBeTruthy();
+        // On the service and on the connection.
+        expect(screen.getAllByText("Needs reconnecting")).toHaveLength(2);
 
         press("Disconnect Alerts");
         expect(integrationApi.disconnect).not.toHaveBeenCalled();
 
         confirm.mockReturnValue(true);
         press("Disconnect Alerts");
-        await screen.findByText("Disconnected");
+        await screen.findByText("Disconnected (1)");
         expect(integrationApi.disconnect).toHaveBeenCalledWith("org", "c1");
         expect(
             screen.queryByRole("button", { name: "Disconnect Alerts" })
         ).toBeNull();
     });
 
-    it("only offers what can be connected", async () => {
+    it("says when every connection is disconnected", async () => {
+        vi.mocked(integrationApi.connections).mockResolvedValue([
+            connection({ status: "disconnected" }),
+        ]);
         await open();
 
-        const disabled = () =>
+        expect(screen.getByText("No active connections")).toBeTruthy();
+        expect(screen.queryByText("No connections yet")).toBeNull();
+    });
+
+    it("only offers what can be connected", async () => {
+        vi.mocked(integrationApi.connections).mockResolvedValue([connection()]);
+        await open();
+
+        const offered = () =>
             screen
-                .getAllByRole<HTMLButtonElement>("button")
-                .filter((button) => button.disabled)
+                .queryAllByRole("button")
                 .map((button) => button.getAttribute("aria-label"));
 
-        expect(disabled()).toEqual(["Connect: Gmail"]);
+        expect(offered()).toEqual([
+            "Connect: Slack",
+            "Add another: Discord",
+            "Connect: HTTP API",
+            "Disconnect Alerts",
+        ]);
+        expect(
+            screen.getByRole("article", { name: "Gmail" }).textContent
+        ).toContain("Needs setup");
 
         cleanup();
         signIn("integrations.view");
         await open();
-        expect(disabled()).toHaveLength(4);
+        expect(offered()).toEqual([]);
+    });
+
+    it("reconnects with the same name", async () => {
+        vi.mocked(integrationApi.connections).mockResolvedValue([
+            connection({
+                provider: "slack",
+                name: "Team",
+                status: "reconnect_required",
+            }),
+        ]);
+        await open();
+        expect(
+            screen.getByRole("article", { name: "Slack" }).textContent
+        ).toContain("Needs reconnecting");
+        press("Reconnect Team");
+
+        expect(
+            (screen.getByLabelText("Connection name") as HTMLInputElement).value
+        ).toBe("Team");
+        expect(
+            screen.getByRole("button", { name: "Continue to Slack" })
+        ).toBeTruthy();
+    });
+
+    it("finds services by name", async () => {
+        await open();
+        const search = (value: string) => type("Search integrations", value);
+
+        search(" DISC ");
+        expect(
+            screen
+                .getAllByRole("article")
+                .map((card) => card.getAttribute("aria-label"))
+        ).toEqual(["Discord"]);
+
+        search("nothing");
+        expect(screen.getByText("No service matches your search.")).toBeTruthy();
     });
 
     it("does not say there are no connections when loading fails", async () => {
         vi.mocked(integrationApi.connections).mockRejectedValue(new Error());
-        render(<IntegrationMarketplacePage />);
+        show();
 
         await screen.findByText("Unable to load integrations.");
-        expect(screen.queryByText("No integrations connected yet.")).toBeNull();
+        expect(screen.queryByText("No connections yet")).toBeNull();
     });
 
     it("needs permission", () => {
         signIn();
-        render(<IntegrationMarketplacePage />);
+        show();
 
         expect(
             screen.getByText("Integration access is unavailable.")
@@ -286,19 +352,25 @@ describe("OAuth callback page", () => {
                         path="/integrations/oauth/callback/:provider"
                         element={<OAuthCallbackPage />}
                     />
-                    <Route path="/integrations" element={<p>All integrations</p>} />
+                    <Route
+                        path="/integrations"
+                        element={<IntegrationMarketplacePage />}
+                    />
                 </Routes>
             </MemoryRouter>
         );
     };
 
     it("finishes the connection once and hides the code", async () => {
+        vi.mocked(integrationApi.finishOAuth).mockResolvedValue(
+            connection({ provider: "slack", name: "Team" })
+        );
         open("?code=abc&state=state");
         expect(window.location.search).toBe("");
 
         press("Complete connection");
 
-        await screen.findByText("All integrations");
+        await screen.findByText('"Team" was connected.');
         expect(integrationApi.finishOAuth).toHaveBeenCalledExactlyOnceWith(
             "org",
             "slack",

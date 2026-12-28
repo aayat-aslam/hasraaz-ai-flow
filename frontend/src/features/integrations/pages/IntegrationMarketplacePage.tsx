@@ -1,884 +1,411 @@
-import {
-    useEffect,
-    useState,
-    type FormEvent,
-} from 'react';
+import { useEffect, useState } from "react";
 
-import GlassCard from '../../../components/GlassCard';
-import Loader from '../../../components/Loader';
-import { PLAIN_BUTTON, PRIMARY_BUTTON } from '../../../utils/depth';
-import { errorMessage } from '../../../utils/errorMessage';
+import { Plug, Search } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 
-import {
-    useAuthStore,
-} from '../../auth/authStore';
-
-import {
-    integrationApi,
-} from '../../../api/integrationApi';
-
+import { integrationApi } from "../../../api/integrationApi";
+import Loader from "../../../components/Loader";
+import { errorMessage } from "../../../utils/errorMessage";
+import { useAuthStore } from "../../auth/authStore";
+import ConnectForm from "../components/ConnectForm";
+import ConnectionCard from "../components/ConnectionCard";
+import ServiceCard from "../components/ServiceCard";
 import type {
-    ConnectionStatus,
     IntegrationCatalog,
     IntegrationConnection,
     IntegrationProviderDefinition,
     PendingOAuth,
-} from '../types/integration';
+} from "../types/integration";
 
-const descriptions: Record<string, string> = {
-    google_sheets: 'Read and append spreadsheet data.',
-    gmail: 'Send emails from your connected account.',
-    slack: 'Send messages to Slack channels.',
-    teams: 'Send Microsoft Teams channel messages.',
-    discord: 'Send messages through incoming webhooks.',
-    http: 'Connect authenticated external APIs.',
-};
-
-const statuses: Record<
-    ConnectionStatus,
-    { label: string; className: string }
-> = {
-    active: {
-        label: 'Connected',
-        className: 'bg-brand-green-light text-brand-green-dark',
-    },
-    reconnect_required: {
-        label: 'Needs reconnecting',
-        className: 'bg-brand-amber/20 text-slate-900',
-    },
-    disconnected: {
-        label: 'Disconnected',
-        className: 'bg-slate-100 text-slate-700',
-    },
-};
-
-const inputClass =
-    'w-full rounded-lg border border-slate-200 bg-white p-3 text-sm';
+// The buttons can be far below the messages, so a new one is scrolled into view.
+const showMessage = (element: HTMLElement | null) =>
+    element?.scrollIntoView?.({ block: "nearest" });
 
 interface Props {
     organizationId: string;
     canManage: boolean;
 }
 
-function Marketplace({
-                         organizationId,
-                         canManage,
-                     }: Props) {
+function Marketplace({ organizationId, canManage }: Props) {
+    const location = useLocation();
+    const navigate = useNavigate();
 
-    const [catalog, setCatalog] =
-        useState<IntegrationCatalog | null>(null);
+    const [catalog, setCatalog] = useState<IntegrationCatalog | null>(null);
 
-    const [connections, setConnections] =
-        useState<IntegrationConnection[]>([]);
+    const [connections, setConnections] = useState<IntegrationConnection[]>([]);
 
-    const [selected, setSelected] =
-        useState<IntegrationProviderDefinition | null>(null);
+    // The number makes the form start again when a service is chosen twice.
+    const [form, setForm] = useState<{
+        id: number;
+        service: IntegrationProviderDefinition;
+        name: string;
+    } | null>(null);
 
-    const [name, setName] = useState('');
+    const [search, setSearch] = useState("");
 
-    const [search, setSearch] = useState('');
+    const [busy, setBusy] = useState(false);
 
-    const [configuration, setConfiguration] =
-        useState<Record<string, string>>({});
+    const [error, setError] = useState("");
 
-    const [loading, setLoading] = useState(true);
-
-    const [saving, setSaving] = useState(false);
-
-    const [error, setError] = useState('');
+    // The callback page leaves a message when a sign-in is finished.
+    const [notice, setNotice] = useState<string>(location.state?.notice ?? "");
 
     useEffect(() => {
+        // Otherwise it would be shown again after a reload.
+        if (location.state) navigate(".", { replace: true, state: null });
+    }, [location.state, navigate]);
 
+    useEffect(() => {
         let active = true;
 
         Promise.all([
-
             integrationApi.catalog(organizationId),
-
             integrationApi.connections(organizationId),
+        ])
+            .then(([catalogResult, connectionResult]) => {
+                if (!active) return;
 
-        ]).then(([catalogResult, connectionResult]) => {
-
-            if (!active) return;
-
-            setCatalog(catalogResult);
-
-            setConnections(connectionResult);
-
-        }).catch(error => {
-
-            if (active) {
-
-                setError(errorMessage(
-                    error,
-                    'Unable to load integrations.'
-                ));
-            }
-
-        }).finally(() => {
-
-            if (active) setLoading(false);
-
-        });
+                setCatalog(catalogResult);
+                setConnections(connectionResult);
+            })
+            .catch((error) => {
+                if (active) {
+                    setError(
+                        errorMessage(error, "Unable to load integrations.")
+                    );
+                }
+            });
 
         return () => {
             active = false;
         };
-
     }, [organizationId]);
 
-    function selectProvider(
-        provider: IntegrationProviderDefinition
-    ) {
-
-        setSelected(provider);
-
-        setName(`${provider.name} Connection`);
-
-        setConfiguration({
-            method: 'GET',
-            auth_type: 'bearer',
-        });
-
-        setError('');
-    }
-
-    function updateConfiguration(
-        key: string,
-        value: string
-    ) {
-
-        setConfiguration(previous => ({
-            ...previous,
-            [key]: value,
-        }));
-    }
-
-    function closeForm() {
-        setSelected(null);
-        setConfiguration({});
-        setName('');
+    function openForm(service: IntegrationProviderDefinition, name: string) {
+        setForm((current) => ({ id: (current?.id ?? 0) + 1, service, name }));
+        setError("");
+        setNotice("");
     }
 
     async function connect(
-        event: FormEvent<HTMLFormElement>
+        name: string,
+        configuration: Record<string, string>
     ) {
+        if (!form) return;
 
-        event.preventDefault();
+        const { id, auth } = form.service;
 
+        setBusy(true);
+        setError("");
+        setNotice("");
+
+        try {
+            if (auth === "oauth") {
+                const { authorization_url, state, browser_proof } =
+                    await integrationApi.startOAuth(organizationId, id, name);
+
+                const pending: PendingOAuth = {
+                    provider: id,
+                    organizationId,
+                    state,
+                    browser_proof,
+                };
+
+                sessionStorage.setItem(
+                    "hasraaz:connector-oauth",
+                    JSON.stringify(pending)
+                );
+
+                window.location.assign(authorization_url);
+
+                return;
+            }
+
+            if (id !== "http" && id !== "discord") return;
+
+            const connection = await integrationApi.create(
+                organizationId,
+                id,
+                name,
+                configuration
+            );
+
+            setConnections((current) => [connection, ...current]);
+            setNotice(`"${connection.name}" was connected.`);
+            setForm(null);
+        } catch (error) {
+            // The form stays as it is, so a mistake can be corrected.
+            setError(
+                errorMessage(
+                    error,
+                    "Unable to create connection. Check the configuration."
+                )
+            );
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function disconnect({ id, name }: IntegrationConnection) {
         if (
-            !selected
-            || saving
-            || !canManage
-            || !name.trim()
+            !window.confirm(
+                `Disconnect "${name}"?\n\n` +
+                "Published workflows that use it will stop working until " +
+                "you choose another connection and publish them again."
+            )
         ) {
             return;
         }
 
-        setSaving(true);
-
-        setError('');
-
-        try {
-
-            if (selected.auth === 'oauth') {
-
-                const result =
-                    await integrationApi.startOAuth(
-
-                        organizationId,
-
-                        selected.id,
-
-                        name.trim()
-                    );
-
-                const pending: PendingOAuth = {
-
-                    provider: selected.id,
-
-                    organizationId,
-
-                    state: result.state,
-
-                    browser_proof:
-                    result.browser_proof,
-                };
-
-                sessionStorage.setItem(
-                    'hasraaz:connector-oauth',
-                    JSON.stringify(pending)
-                );
-
-                window.location.assign(
-                    result.authorization_url
-                );
-
-                return;
-            }
-
-            if (
-                selected.id !== 'http'
-                && selected.id !== 'discord'
-            ) {
-                return;
-            }
-
-            const connection = await integrationApi.create(
-
-                organizationId,
-
-                selected.id,
-
-                name.trim(),
-
-                configuration
-            );
-
-            setConnections(previous => [
-                connection,
-                ...previous,
-            ]);
-
-            closeForm();
-
-        } catch (error) {
-
-            // The form stays as it is, so a mistake can be corrected.
-            setError(errorMessage(
-                error,
-                'Unable to create connection. Check the configuration.'
-            ));
-
-        } finally {
-
-            setSaving(false);
-        }
-    }
-
-    async function disconnect(
-        connection: IntegrationConnection
-    ) {
-
-        if (!canManage || saving) return;
-
-        if (!window.confirm(
-            `Disconnect ${connection.name}? Published workflows using it may stop working.`
-        )) {
-            return;
-        }
-
-        setSaving(true);
-
-        setError('');
+        setBusy(true);
+        setError("");
+        setNotice("");
 
         try {
+            await integrationApi.disconnect(organizationId, id);
 
-            await integrationApi.disconnect(
-
-                organizationId,
-
-                connection.id
-            );
-
-            setConnections(previous =>
-
-                previous.map(item =>
-
-                    item.id === connection.id
-                        ? {
-                            ...item,
-                            status: 'disconnected',
-                            expires_at: null,
-                        }
+            setConnections((current) =>
+                current.map((item) =>
+                    item.id === id
+                        ? { ...item, status: "disconnected", expires_at: null }
                         : item
                 )
             );
-
+            setNotice(`"${name}" was disconnected.`);
         } catch (error) {
-
-            setError(errorMessage(
-                error,
-                'Unable to disconnect integration.'
-            ));
-
+            setError(errorMessage(error, "Unable to disconnect integration."));
         } finally {
-
-            setSaving(false);
+            setBusy(false);
         }
     }
 
-    const providers = catalog?.providers.filter(item =>
-        item.name.toLowerCase().includes(
-            search.toLowerCase()
-        )
-    ) ?? [];
+    const services = catalog?.providers ?? [];
 
-    if (loading) {
+    const found = services.filter((item) =>
+        item.name.toLowerCase().includes(search.trim().toLowerCase())
+    );
+
+    const card = (connection: IntegrationConnection) => {
+        const service = services.find(
+            (item) => item.id === connection.provider
+        );
 
         return (
-            <Loader label="Loading integrations..." />
+            <ConnectionCard
+                key={connection.id}
+                connection={connection}
+                serviceName={service?.name ?? connection.provider}
+                canManage={canManage}
+                busy={busy}
+                onReconnect={
+                    service?.available
+                        ? () => openForm(service, connection.name)
+                        : undefined
+                }
+                onDisconnect={() => void disconnect(connection)}
+            />
         );
-    }
+    };
+
+    // What needs attention comes first.
+    const current = [
+        ...connections.filter((item) => item.status === "reconnect_required"),
+        ...connections.filter((item) => item.status === "active"),
+    ];
+    const disconnected = connections.filter(
+        (item) => item.status === "disconnected"
+    );
 
     return (
-
         <main className="mx-auto max-w-6xl space-y-8 px-6 py-8">
+            <header>
+                <h1 className="text-2xl font-bold">Integrations</h1>
 
-            <header className="space-y-2">
-
-                <h1 className="text-2xl font-bold">
-                    Integrations
-                </h1>
-
-                <p className="text-gray-600">
-                    Connect external applications
-                    to your workflows.
+                <p className="mt-1 text-gray-600">
+                    Connect the apps your team uses, then add them to a workflow
+                    with an Integration node.
                 </p>
-
             </header>
 
             {error && (
-
-                <div
+                <p
+                    ref={showMessage}
                     role="alert"
                     className="rounded-lg bg-brand-red-light p-4 text-sm text-brand-red-dark"
                 >
                     {error}
-                </div>
+                </p>
             )}
 
-            {selected && (
-
-                <GlassCard
-                    colour="var(--color-brand-blue)"
-                    className="p-6"
+            {notice && (
+                <p
+                    ref={showMessage}
+                    role="status"
+                    className="rounded-lg bg-brand-green-light p-4 text-sm text-brand-green-dark"
                 >
+                    {notice}
+                </p>
+            )}
 
-                    <form onSubmit={connect} className="space-y-4">
+            {!catalog && !error && <Loader label="Loading integrations..." />}
 
-                    <h2 className="text-lg font-semibold">
-                        Connect {selected.name}
-                    </h2>
+            {form && (
+                <ConnectForm
+                    key={form.id}
+                    service={form.service}
+                    defaultName={form.name}
+                    busy={busy}
+                    onSubmit={(name, configuration) =>
+                        void connect(name, configuration)
+                    }
+                    onCancel={() => {
+                        setForm(null);
+                        setError("");
+                    }}
+                />
+            )}
 
-                    <label className="block space-y-2">
+            {catalog && (
+                <>
+                    <section aria-labelledby="services">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+                            <h2 id="services" className="text-lg font-semibold">
+                                Available services
+                            </h2>
 
-                        <span className="text-sm font-medium">Connection name</span>
-
-                        <input
-
-                            // Choosing a service moves the focus here, which
-                            // also scrolls the form into view.
-                            key={selected.id}
-
-                            autoFocus
-
-                            required
-
-                            maxLength={100}
-
-                            className={inputClass}
-
-                            value={name}
-
-                            onChange={event =>
-                                setName(event.target.value)
-                            }
-                        />
-
-                    </label>
-
-                    {selected.id === 'discord' && (
-
-                        <label className="block space-y-2">
-
-                            <span className="text-sm font-medium">Discord webhook URL</span>
-
-                            <input
-
-                                type="password"
-
-                                required
-
-                                autoComplete="off"
-
-                                className={inputClass}
-
-                                value={
-                                    configuration.webhook_url ?? ''
-                                }
-
-                                onChange={event =>
-                                    updateConfiguration(
-                                        'webhook_url',
-                                        event.target.value
-                                    )
-                                }
-                            />
-
-                        </label>
-                    )}
-
-                    {selected.id === 'http' && (
-
-                        <>
-
-                            <label className="block space-y-2">
-
-                                <span className="text-sm font-medium">Approved HTTPS URL</span>
-
-                                <input
-
-                                    required
-
-                                    className={inputClass}
-
-                                    value={configuration.url ?? ''}
-
-                                    placeholder="https://api.example.com/orders"
-
-                                    onChange={event =>
-                                        updateConfiguration(
-                                            'url',
-                                            event.target.value
-                                        )
-                                    }
+                            <label className="relative w-full sm:w-72">
+                                <Search
+                                    aria-hidden="true"
+                                    size={16}
+                                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-500"
                                 />
 
-                            </label>
-
-                            <label className="block space-y-2">
-
-                                <span className="text-sm font-medium">HTTP method</span>
-
-                                <select
-
-                                    className={inputClass}
-
-                                    value={configuration.method}
-
-                                    onChange={event =>
-                                        updateConfiguration(
-                                            'method',
-                                            event.target.value
-                                        )
+                                <input
+                                    type="search"
+                                    aria-label="Search integrations"
+                                    placeholder="Search integrations..."
+                                    value={search}
+                                    onChange={(event) =>
+                                        setSearch(event.target.value)
                                     }
-                                >
-
-                                    {[
-                                        'GET',
-                                        'POST',
-                                        'PUT',
-                                        'PATCH',
-                                        'DELETE',
-                                    ].map(method => (
-
-                                        <option
-                                            key={method}
-                                            value={method}
-                                        >
-                                            {method}
-                                        </option>
-                                    ))}
-
-                                </select>
-
+                                    className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pr-3 pl-9 text-sm"
+                                />
                             </label>
-
-                            <label className="block space-y-2">
-
-                                <span className="text-sm font-medium">Authentication type</span>
-
-                                <select
-
-                                    className={inputClass}
-
-                                    value={
-                                        configuration.auth_type
-                                    }
-
-                                    onChange={event => {
-
-                                        setConfiguration(previous => ({
-
-                                            url: previous.url,
-
-                                            method: previous.method,
-
-                                            auth_type:
-                                            event.target.value,
-
-                                        }));
-                                    }}
-                                >
-
-                                    <option value="bearer">
-                                        Bearer token
-                                    </option>
-
-                                    <option value="basic">
-                                        Basic authentication
-                                    </option>
-
-                                    <option value="api_key">
-                                        X-API-Key
-                                    </option>
-
-                                </select>
-
-                            </label>
-
-                            {configuration.auth_type === 'basic'
-                                ? (
-
-                                    <>
-
-                                        <label className="block space-y-2">
-
-                                            <span className="text-sm font-medium">Username</span>
-
-                                            <input
-
-                                                required
-
-                                                className={inputClass}
-
-                                                autoComplete="off"
-
-                                                value={
-                                                    configuration.username ?? ''
-                                                }
-
-                                                onChange={event =>
-                                                    updateConfiguration(
-                                                        'username',
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-
-                                        </label>
-
-                                        <label className="block space-y-2">
-
-                                            <span className="text-sm font-medium">Password</span>
-
-                                            <input
-
-                                                type="password"
-
-                                                required
-
-                                                autoComplete="new-password"
-
-                                                className={inputClass}
-
-                                                value={
-                                                    configuration.password ?? ''
-                                                }
-
-                                                onChange={event =>
-                                                    updateConfiguration(
-                                                        'password',
-                                                        event.target.value
-                                                    )
-                                                }
-                                            />
-
-                                        </label>
-
-                                    </>
-
-                                ) : (
-
-                                    <label className="block space-y-2">
-
-                                        <span className="text-sm font-medium">Token or API key</span>
-
-                                        <input
-
-                                            type="password"
-
-                                            required
-
-                                            autoComplete="off"
-
-                                            className={inputClass}
-
-                                            value={
-                                                configuration.token ?? ''
-                                            }
-
-                                            onChange={event =>
-                                                updateConfiguration(
-                                                    'token',
-                                                    event.target.value
-                                                )
-                                            }
-                                        />
-
-                                    </label>
-
-                                )}
-                        </>
-                    )}
-
-                    <div className="flex gap-3">
-
-                        <button
-
-                            disabled={saving}
-
-                            className={`rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-blue-dark disabled:opacity-50 ${PRIMARY_BUTTON}`}
-
-                        >
-
-                            {saving
-                                ? 'Connecting...'
-                                : 'Continue'}
-
-                        </button>
-
-                        <button
-
-                            type="button"
-
-                            disabled={saving}
-
-                            className={`rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium disabled:opacity-50 ${PLAIN_BUTTON}`}
-
-                            onClick={closeForm}
-
-                        >
-
-                            Cancel
-
-                        </button>
-
-                    </div>
-
-                    </form>
-
-                </GlassCard>
-            )}
-
-            <input
-
-                className={`${inputClass} max-w-md`}
-
-                placeholder="Search integrations..."
-
-                aria-label="Search integrations"
-
-                value={search}
-
-                onChange={event =>
-                    setSearch(event.target.value)
-                }
-            />
-
-            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-
-                {providers.map(provider => {
-
-                    const activeCount = connections.filter(
-
-                        connection =>
-                            connection.provider === provider.id
-                            && connection.status === 'active'
-
-                    ).length;
-
-                    return (
-
-                        <article
-
-                            key={provider.id}
-
-                            className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5"
-
-                        >
-
-                            <div className="flex items-center justify-between">
-
-                                <h2 className="font-semibold">
-                                    {provider.name}
-                                </h2>
-
-                                {activeCount > 0 && (
-
-                                    <span className="rounded-full bg-brand-green-light px-3 py-1 text-xs font-medium text-brand-green-dark">
-
-                                        {activeCount} connected
-
-                                    </span>
-                                )}
-                            </div>
-
-                            <p className="text-sm text-gray-600">
-                                {descriptions[provider.id]}
-                            </p>
-
-                            {!provider.available && (
-
-                                <p className="rounded-lg bg-brand-amber/20 px-3 py-2 text-sm text-slate-900">
-                                    Provider configuration required.
-                                </p>
-                            )}
-
-                            <button
-
-                                type="button"
-
-                                aria-label={`${
-                                    activeCount > 0
-                                        ? 'Add connection'
-                                        : 'Connect'
-                                }: ${provider.name}`}
-
-                                className={`mt-auto w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium disabled:opacity-50 ${PLAIN_BUTTON}`}
-
-                                disabled={
-                                    !canManage
-                                    || !provider.available
-                                    || saving
-                                }
-
-                                onClick={() =>
-                                    selectProvider(provider)
-                                }
-
-                            >
-
-                                {activeCount > 0
-                                    ? 'Add connection'
-                                    : 'Connect'}
-
-                            </button>
-                        </article>
-                    );
-                })}
-
-            </section>
-
-            <section className="space-y-4">
-
-                <h2 className="text-lg font-semibold">
-                    My connections
-                </h2>
-
-                {catalog && !connections.length && (
-
-                    <p className="text-sm text-gray-600">
-                        No integrations connected yet.
-                    </p>
-                )}
-
-                {connections.map(connection => (
-
-                    <article
-
-                        key={connection.id}
-
-                        className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white p-4"
-
-                    >
-
-                        <div className="min-w-0 flex-1">
-
-                            <h3 className="font-medium break-words">
-                                {connection.name}
-                            </h3>
-
-                            <p className="text-sm text-gray-600">
-
-                                {catalog?.providers.find(
-                                    item => item.id === connection.provider
-                                )?.name ?? connection.provider}
-
-                            </p>
-
                         </div>
 
-                        <span
-                            className={`rounded-full px-3 py-1 text-xs font-medium ${
-                                statuses[connection.status].className
-                            }`}
+                        {found.length ? (
+                            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                                {found.map((service) => (
+                                    <ServiceCard
+                                        key={service.id}
+                                        service={service}
+                                        connected={
+                                            connections.filter(
+                                                (item) =>
+                                                    item.provider ===
+                                                        service.id &&
+                                                    item.status === "active"
+                                            ).length
+                                        }
+                                        needsReconnecting={connections.some(
+                                            (item) =>
+                                                item.provider === service.id &&
+                                                item.status ===
+                                                    "reconnect_required"
+                                        )}
+                                        selected={
+                                            form?.service.id === service.id
+                                        }
+                                        busy={busy}
+                                        onConnect={
+                                            canManage
+                                                ? () =>
+                                                    openForm(
+                                                        service,
+                                                        `${service.name} Connection`
+                                                    )
+                                                : undefined
+                                        }
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-gray-600">
+                                No service matches your search.
+                            </p>
+                        )}
+                    </section>
+
+                    <section aria-labelledby="connections">
+                        <h2
+                            id="connections"
+                            className="mb-4 text-lg font-semibold"
                         >
-                            {statuses[connection.status].label}
-                        </span>
+                            Your connections
+                        </h2>
 
-                        {connection.status !== 'disconnected'
-                            && canManage && (
+                        {current.length ? (
+                            <div className="grid gap-6 md:grid-cols-2">
+                                {current.map(card)}
+                            </div>
+                        ) : (
+                            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                                <Plug
+                                    aria-hidden="true"
+                                    className="mx-auto mb-3 size-8 text-gray-400"
+                                />
 
-                                <button
+                                <p className="font-semibold">
+                                    {disconnected.length
+                                        ? "No active connections"
+                                        : "No connections yet"}
+                                </p>
 
-                                    disabled={saving}
+                                <p className="mt-1 text-sm text-gray-500">
+                                    {canManage
+                                        ? "Connect a service above, then choose it in an Integration node in your workflow."
+                                        : "An admin has to connect a service before Integration nodes can run."}
+                                </p>
+                            </div>
+                        )}
 
-                                    onClick={() =>
-                                        disconnect(connection)
-                                    }
+                        {disconnected.length > 0 && (
+                            <details className="mt-6">
+                                <summary className="cursor-pointer text-sm font-medium text-gray-700">
+                                    Disconnected ({disconnected.length})
+                                </summary>
 
-                                    type="button"
-
-                                    aria-label={`Disconnect ${connection.name}`}
-
-                                    className="text-sm font-medium text-brand-red-dark disabled:opacity-50"
-
-                                >
-
-                                    Disconnect
-
-                                </button>
-                            )}
-
-                    </article>
-
-                ))}
-
-            </section>
-
+                                <div className="mt-4 grid gap-6 md:grid-cols-2">
+                                    {disconnected.map(card)}
+                                </div>
+                            </details>
+                        )}
+                    </section>
+                </>
+            )}
         </main>
     );
 }
 
 export default function IntegrationMarketplacePage() {
-
-    const user = useAuthStore(state => state.user);
+    const user = useAuthStore((state) => state.user);
 
     const organizationId =
-        user?.current_organization_id
-        ?? user?.organizations[0]?.id;
+        user?.current_organization_id ?? user?.organizations[0]?.id;
 
-    const organization = user?.organizations.find(
+    const permissions =
+        user?.organizations.find((item) => item.id === organizationId)
+            ?.permissions ?? [];
 
-        item => item.id === organizationId
-    );
-
-    const permissions = organization?.permissions ?? [];
-
-    if (
-        !organizationId
-        || !permissions.includes('integrations.view')
-    ) {
-        return (
-            <p className="p-6">
-                Integration access is unavailable.
-            </p>
-        );
+    if (!organizationId || !permissions.includes("integrations.view")) {
+        return <p className="p-6">Integration access is unavailable.</p>;
     }
 
     return (
-
         <Marketplace
-
             key={organizationId}
-
             organizationId={organizationId}
-
-            canManage={
-                permissions.includes('integrations.manage')
-            }
+            canManage={permissions.includes("integrations.manage")}
         />
     );
 }
