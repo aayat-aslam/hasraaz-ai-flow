@@ -5,7 +5,7 @@ import {
   Navigate,
 } from "react-router-dom";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 
 import LoginPage from "./features/auth/LoginPage";
 import RegisterPage from "./features/auth/RegisterPage";
@@ -22,6 +22,7 @@ import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import { useAuthStore } from "./features/auth/authStore";
+import { applyTheme } from "./features/theme/theme";
 
 import AiProvidersPage from
         "./features/ai/pages/AiProvidersPage";
@@ -40,6 +41,12 @@ function AppContent() {
   useEffect(() => {
     fetchUser();
   }, [fetchUser]);
+
+  const theme = useAuthStore((state) => state.user?.theme);
+
+  useLayoutEffect(() => {
+    if (theme) applyTheme(theme);
+  }, [theme]);
 
   return (
       <Routes>

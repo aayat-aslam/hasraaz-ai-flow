@@ -111,7 +111,7 @@ export default function ConnectionCard({
                             type="button"
                             disabled={busy}
                             onClick={onDisconnect}
-                            className="inline-flex items-center gap-2 text-[#8f241f] disabled:opacity-50"
+                            className="inline-flex items-center gap-2 text-[#8f241f] dark:text-brand-red-dark disabled:opacity-50"
                         >
                             <Unplug size={16} />
                             Disconnect

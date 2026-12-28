@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Models\User;
 use App\Services\AuthService;
 use App\Services\OrganizationService;
@@ -76,6 +77,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'theme' => $user->theme,
 
                 'current_organization_id' =>
                     $user->current_organization_id,
@@ -95,6 +97,17 @@ class AuthController extends Controller
                             ->values(),
                     ]),
             ],
+        ]);
+    }
+
+    public function update(UpdateProfileRequest $request): JsonResponse
+    {
+        $user = $request->user('api');
+
+        $user->update($request->validated());
+
+        return response()->json([
+            'data' => ['theme' => $user->theme],
         ]);
     }
 

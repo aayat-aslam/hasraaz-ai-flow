@@ -41,7 +41,7 @@ export default function ConditionBranch({
         <div className="relative -mr-[17px] flex gap-1.5 py-0.5 pr-[17px]">
             <span
                 className={`shrink-0 font-semibold ${
-                    met ? "text-brand-green-dark" : "text-[#8f241f]"
+                    met ? "text-brand-green-dark" : "text-[#8f241f] dark:text-brand-red-dark"
                 }`}
             >
                 {met ? "then" : "else"}
@@ -59,7 +59,7 @@ export default function ConditionBranch({
                 id={branch}
                 type="source"
                 position={Position.Right}
-                style={{ background: met ? "#27690f" : "#b3322c" }}
+                style={{ background: met ? "var(--edge-true)" : "var(--edge-false)" }}
             />
         </div>
     );

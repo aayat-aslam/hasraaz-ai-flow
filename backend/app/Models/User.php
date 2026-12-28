@@ -19,6 +19,11 @@ class User extends Authenticatable implements JWTSubject
         'email',
         'password',
         'current_organization_id',
+        'theme',
+    ];
+
+    protected $attributes = [
+        'theme' => 'light',
     ];
 
     protected $hidden = [

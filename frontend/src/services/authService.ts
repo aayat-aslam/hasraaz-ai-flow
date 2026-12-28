@@ -1,3 +1,4 @@
+import type { Theme } from "../features/theme/theme";
 import { api } from "./api";
 
 export interface RegisterPayload {
@@ -36,6 +37,10 @@ export const authService = {
         const response = await api.get("/auth/me");
 
         return response.data.data;
+    },
+
+    async updateTheme(theme: Theme) {
+        await api.patch("/auth/me", { theme });
     },
 
     async logout() {

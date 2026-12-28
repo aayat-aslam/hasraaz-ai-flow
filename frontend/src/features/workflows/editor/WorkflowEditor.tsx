@@ -181,10 +181,10 @@ function Editor({ workflow }: Props) {
                     style: {
                         stroke:
                             edge.sourceHandle === "true"
-                                ? "#27690f"
+                                ? "var(--edge-true)"
                                 : edge.sourceHandle === "false"
-                                    ? "#b3322c"
-                                    : "#64748b",
+                                    ? "var(--edge-false)"
+                                    : "var(--edge)",
 
                         strokeWidth: active ? 3 : 2,
                     },
@@ -459,7 +459,7 @@ function Editor({ workflow }: Props) {
     }
 
     return (
-        <div className="flex h-screen flex-col bg-slate-50">
+        <div className="flex h-screen flex-col bg-(--canvas)">
 
             <EditorToolbar
                 sync={sync}

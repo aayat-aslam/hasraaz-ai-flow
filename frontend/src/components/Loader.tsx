@@ -37,7 +37,7 @@ export default function Loader({
                 <path
                     d="M213 226V287M240 226V287M213 256H240M254 232H307M281 232V287"
                     fill="none"
-                    stroke="black"
+                    stroke="var(--logo-text)"
                     strokeWidth="12"
                 />
             </svg>

@@ -21,7 +21,10 @@ export default function ProviderLogo({ provider, className = "size-5" }: Props) 
         <img
             src={logos[provider]}
             alt=""
-            className={`shrink-0 ${className}`}
+            className={`shrink-0 ${
+                // This one is black.
+                provider === "openai" ? "dark:invert" : ""
+            } ${className}`}
         />
     );
 }

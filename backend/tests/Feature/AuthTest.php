@@ -113,6 +113,49 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.email', $user->email);
     }
 
+    public function test_theme_is_saved_for_each_user(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+
+        $this->actingAs($user, 'api');
+
+        $this->getJson('/api/v1/auth/me')
+            ->assertJsonPath('data.theme', 'light');
+
+        $this->patchJson('/api/v1/auth/me', ['theme' => 'dark'])
+            ->assertOk()
+            ->assertJsonPath('data.theme', 'dark');
+
+        $this->getJson('/api/v1/auth/me')
+            ->assertJsonPath('data.theme', 'dark');
+
+        $this->assertSame('light', $other->fresh()->theme);
+    }
+
+    public function test_only_the_theme_can_be_changed_and_only_to_a_known_one(): void
+    {
+        $user = User::factory()->create(['email' => 'before@example.com']);
+
+        $this->patchJson('/api/v1/auth/me', ['theme' => 'dark'])
+            ->assertUnauthorized();
+
+        $this->actingAs($user, 'api');
+
+        $this->patchJson('/api/v1/auth/me', ['theme' => 'pink'])
+            ->assertJsonValidationErrors('theme');
+
+        $this->patchJson('/api/v1/auth/me', [])
+            ->assertJsonValidationErrors('theme');
+
+        $this->patchJson('/api/v1/auth/me', [
+            'theme' => 'dark',
+            'email' => 'after@example.com',
+        ])->assertOk();
+
+        $this->assertSame('before@example.com', $user->fresh()->email);
+    }
+
     public function test_unauthenticated_user_cannot_access_me(): void
     {
         $this->getJson('/api/v1/auth/me')

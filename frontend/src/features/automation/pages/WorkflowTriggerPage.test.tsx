@@ -59,6 +59,7 @@ const signIn = (...permissions: string[]) =>
             id: 1,
             name: "Ann",
             email: "ann@example.com",
+            theme: "light",
             current_organization_id: "org",
             organizations: [
                 { id: "org", name: "Org", slug: "org", role: "", permissions },
