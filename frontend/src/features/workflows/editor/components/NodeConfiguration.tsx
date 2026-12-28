@@ -141,6 +141,9 @@ export default function NodeConfiguration({
 
                 {node.type === 'connector' && (
                     <ConnectorNodeSettings
+                        key={node.id}
+                        organizationId={organizationId}
+                        readOnly={readOnly}
                         data={node.data}
                         update={update}
                     />

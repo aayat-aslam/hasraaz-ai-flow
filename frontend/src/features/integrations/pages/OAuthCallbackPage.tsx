@@ -9,6 +9,9 @@ import {
     useParams,
 } from 'react-router-dom';
 
+import { PRIMARY_BUTTON } from '../../../utils/depth';
+import { errorMessage } from '../../../utils/errorMessage';
+
 import {
     useAuthStore,
 } from '../../auth/authStore';
@@ -144,11 +147,12 @@ export default function OAuthCallbackPage() {
                 { replace: true }
             );
 
-        } catch {
+        } catch (error) {
 
-            setError(
+            setError(errorMessage(
+                error,
                 'Connection could not be completed. Start a new authorization.'
-            );
+            ));
 
         } finally {
 
@@ -160,7 +164,7 @@ export default function OAuthCallbackPage() {
 
         <main className="mx-auto max-w-lg space-y-5 p-8">
 
-            <h1 className="text-2xl font-semibold">
+            <h1 className="text-2xl font-bold">
                 Complete integration
             </h1>
 
@@ -168,14 +172,14 @@ export default function OAuthCallbackPage() {
 
                 <>
 
-                    <p className="text-slate-600">
+                    <p className="text-gray-600">
                         Confirm that you want to connect this application
                         to your current organization.
                     </p>
 
                     <button
 
-                        className="rounded-lg bg-blue-600 px-5 py-2 text-white disabled:opacity-50"
+                        className={`rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-blue-dark disabled:opacity-50 ${PRIMARY_BUTTON}`}
 
                         disabled={saving}
 
@@ -195,7 +199,7 @@ export default function OAuthCallbackPage() {
 
                 <p
                     role="alert"
-                    className="rounded-lg bg-amber-50 p-4 text-amber-800"
+                    className="rounded-lg bg-brand-red-light p-4 text-sm text-brand-red-dark"
                 >
 
                     {error
@@ -209,7 +213,7 @@ export default function OAuthCallbackPage() {
 
                 <Link
                     to="/integrations"
-                    className="text-sm text-blue-600"
+                    className="text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
                 >
                     Return to integrations
                 </Link>

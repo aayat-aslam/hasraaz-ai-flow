@@ -7,9 +7,7 @@ import {
     Link,
 } from 'react-router-dom';
 
-import {
-    useAuthStore,
-} from '../../auth/authStore';
+import { PLAIN_BUTTON } from '../../../utils/depth';
 
 import {
     integrationApi,
@@ -21,20 +19,35 @@ import type {
 } from '../types/integration';
 
 interface Props {
+    // The workflow's organization, which owns the connections it can use.
+    organizationId: string;
+    readOnly: boolean;
     data: Record<string, unknown>;
     update: (key: string, value: string) => void;
 }
 
 const inputClass =
-    'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
+    'w-full rounded-lg border border-slate-200 p-3 text-sm';
 
-function Settings({
-                      data,
-                      update,
-                      organizationId,
-                  }: Props & {
-    organizationId: string;
-}) {
+// What an action reads from its input. Without it, the run fails.
+const TEXT_HINT =
+    'Sends the "text" field of its input. If your message has another name, set the input mapping below, for example {"text":"message"}.';
+
+const inputHints: Record<string, string> = {
+    'gmail.send_email': TEXT_HINT,
+    'slack.send_message': TEXT_HINT,
+    'teams.send_message': TEXT_HINT,
+    'discord.send_message': TEXT_HINT,
+    'google_sheets.append_rows':
+        'Adds the "rows" field of its input, which is a list of rows, for example [["Ann", 5], ["Ben", 7]].',
+};
+
+export default function ConnectorNodeSettings({
+                                                  organizationId,
+                                                  readOnly,
+                                                  data,
+                                                  update,
+                                              }: Props) {
 
     const [catalog, setCatalog] =
         useState<IntegrationCatalog | null>(null);
@@ -104,13 +117,19 @@ function Settings({
             connection => connection.id === connectionId
         );
 
+    // A saved choice stays visible while it can't be offered.
+    const placeholder = error ? 'Could not be loaded' : 'Loading...';
+
     return (
 
-        <div className="space-y-4">
+        <fieldset
+            disabled={readOnly}
+            className="min-w-0 space-y-4"
+        >
 
             {error && (
 
-                <p className="text-sm text-red-600">
+                <p role="alert" className="text-sm text-brand-red-dark">
                     {error}
                 </p>
             )}
@@ -127,6 +146,12 @@ function Settings({
 
                     value={actionId}
 
+                    aria-describedby={
+                        inputHints[actionId]
+                            ? 'connector-input-hint'
+                            : undefined
+                    }
+
                     onChange={event =>
                         update(
                             'connector_action',
@@ -139,21 +164,52 @@ function Settings({
                         Select an action
                     </option>
 
-                    {catalog?.actions.map(item => (
+                    {actionId && !action && (
 
-                        <option
-                            key={item.id}
-                            value={item.id}
+                        <option value={actionId}>
+                            {catalog
+                                ? `${actionId} (unavailable)`
+                                : placeholder}
+                        </option>
+                    )}
+
+                    {catalog?.providers.map(provider => (
+
+                        <optgroup
+                            key={provider.id}
+                            label={provider.name}
                         >
 
-                            {item.provider} — {item.label}
+                            {catalog.actions
+                                .filter(item =>
+                                    item.provider === provider.id
+                                )
+                                .map(item => (
 
-                        </option>
+                                    <option
+                                        key={item.id}
+                                        value={item.id}
+                                    >
+                                        {item.label}
+                                    </option>
+                                ))}
+
+                        </optgroup>
                     ))}
 
                 </select>
 
             </label>
+
+            {inputHints[actionId] && (
+
+                <p
+                    id="connector-input-hint"
+                    className="text-xs break-words text-gray-600"
+                >
+                    {inputHints[actionId]}
+                </p>
+            )}
 
             <label className="block space-y-2">
 
@@ -165,11 +221,7 @@ function Settings({
 
                     className={inputClass}
 
-                    value={
-                        validConnection
-                            ? connectionId
-                            : ''
-                    }
+                    value={connectionId}
 
                     onChange={event =>
                         update(
@@ -182,6 +234,19 @@ function Settings({
                     <option value="">
                         Select a connection
                     </option>
+
+                    {connectionId && !validConnection && (
+
+                        <option value={connectionId}>
+                            {catalog
+                                ? `${
+                                    connections.find(
+                                        item => item.id === connectionId
+                                    )?.name ?? 'Connection'
+                                } (unavailable)`
+                                : placeholder}
+                        </option>
+                    )}
 
                     {eligibleConnections.map(connection => (
 
@@ -205,7 +270,7 @@ function Settings({
 
                     to="/integrations"
 
-                    className="text-sm text-blue-600"
+                    className="text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
 
                 >
 
@@ -214,9 +279,10 @@ function Settings({
                 </Link>
             )}
 
-            {connectionId && !validConnection && (
+            {/* Nothing is known until the connections are loaded. */}
+            {catalog && connectionId && !validConnection && (
 
-                <p className="text-xs text-amber-700">
+                <p className="rounded-lg bg-brand-amber/20 p-3 text-xs text-slate-900">
 
                     The selected connection is unavailable
                     or does not match this action.
@@ -254,7 +320,9 @@ function Settings({
 
                 <button
 
-                    className="rounded-lg border px-3 py-2 text-xs"
+                    type="button"
+
+                    className={`rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium disabled:opacity-50 ${PLAIN_BUTTON}`}
 
                     onClick={() =>
 
@@ -277,7 +345,7 @@ function Settings({
                 </button>
             )}
 
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-gray-600">
 
                 Use input mapping to provide dynamic data.
                 Destination parameters are configured in
@@ -285,32 +353,6 @@ function Settings({
 
             </p>
 
-        </div>
-    );
-}
-
-export default function ConnectorNodeSettings(
-    props: Props
-) {
-
-    const organizationId = useAuthStore(
-
-        state =>
-            state.user?.current_organization_id
-            ?? state.user?.organizations[0]?.id
-    );
-
-    if (!organizationId) {
-
-        return null;
-    }
-
-    return (
-
-        <Settings
-            key={organizationId}
-            organizationId={organizationId}
-            {...props}
-        />
+        </fieldset>
     );
 }

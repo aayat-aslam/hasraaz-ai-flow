@@ -1,7 +1,13 @@
 import {
     useEffect,
     useState,
+    type FormEvent,
 } from 'react';
+
+import GlassCard from '../../../components/GlassCard';
+import Loader from '../../../components/Loader';
+import { PLAIN_BUTTON, PRIMARY_BUTTON } from '../../../utils/depth';
+import { errorMessage } from '../../../utils/errorMessage';
 
 import {
     useAuthStore,
@@ -12,6 +18,7 @@ import {
 } from '../../../api/integrationApi';
 
 import type {
+    ConnectionStatus,
     IntegrationCatalog,
     IntegrationConnection,
     IntegrationProviderDefinition,
@@ -27,8 +34,26 @@ const descriptions: Record<string, string> = {
     http: 'Connect authenticated external APIs.',
 };
 
+const statuses: Record<
+    ConnectionStatus,
+    { label: string; className: string }
+> = {
+    active: {
+        label: 'Connected',
+        className: 'bg-brand-green-light text-brand-green-dark',
+    },
+    reconnect_required: {
+        label: 'Needs reconnecting',
+        className: 'bg-brand-amber/20 text-slate-900',
+    },
+    disconnected: {
+        label: 'Disconnected',
+        className: 'bg-slate-100 text-slate-700',
+    },
+};
+
 const inputClass =
-    'w-full rounded-lg border border-slate-300 px-3 py-2';
+    'w-full rounded-lg border border-slate-200 bg-white p-3 text-sm';
 
 interface Props {
     organizationId: string;
@@ -80,11 +105,14 @@ function Marketplace({
 
             setConnections(connectionResult);
 
-        }).catch(() => {
+        }).catch(error => {
 
             if (active) {
 
-                setError('Unable to load integrations.');
+                setError(errorMessage(
+                    error,
+                    'Unable to load integrations.'
+                ));
             }
 
         }).finally(() => {
@@ -132,7 +160,11 @@ function Marketplace({
         setName('');
     }
 
-    async function connect() {
+    async function connect(
+        event: FormEvent<HTMLFormElement>
+    ) {
+
+        event.preventDefault();
 
         if (
             !selected
@@ -210,11 +242,13 @@ function Marketplace({
 
             closeForm();
 
-        } catch {
+        } catch (error) {
 
-            setError(
+            // The form stays as it is, so a mistake can be corrected.
+            setError(errorMessage(
+                error,
                 'Unable to create connection. Check the configuration.'
-            );
+            ));
 
         } finally {
 
@@ -261,11 +295,12 @@ function Marketplace({
                 )
             );
 
-        } catch {
+        } catch (error) {
 
-            setError(
+            setError(errorMessage(
+                error,
                 'Unable to disconnect integration.'
-            );
+            ));
 
         } finally {
 
@@ -282,23 +317,21 @@ function Marketplace({
     if (loading) {
 
         return (
-            <p className="p-6">
-                Loading integrations...
-            </p>
+            <Loader label="Loading integrations..." />
         );
     }
 
     return (
 
-        <main className="mx-auto max-w-7xl space-y-8 p-6">
+        <main className="mx-auto max-w-6xl space-y-8 px-6 py-8">
 
             <header className="space-y-2">
 
-                <h1 className="text-3xl font-semibold">
+                <h1 className="text-2xl font-bold">
                     Integrations
                 </h1>
 
-                <p className="text-slate-500">
+                <p className="text-gray-600">
                     Connect external applications
                     to your workflows.
                 </p>
@@ -309,116 +342,40 @@ function Marketplace({
 
                 <div
                     role="alert"
-                    className="rounded-lg bg-red-50 p-4 text-red-700"
+                    className="rounded-lg bg-brand-red-light p-4 text-sm text-brand-red-dark"
                 >
                     {error}
                 </div>
             )}
 
-            <input
-
-                className={`${inputClass} max-w-md`}
-
-                placeholder="Search integrations..."
-
-                aria-label="Search integrations"
-
-                value={search}
-
-                onChange={event =>
-                    setSearch(event.target.value)
-                }
-            />
-
-            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-
-                {providers.map(provider => {
-
-                    const activeCount = connections.filter(
-
-                        connection =>
-                            connection.provider === provider.id
-                            && connection.status === 'active'
-
-                    ).length;
-
-                    return (
-
-                        <article
-
-                            key={provider.id}
-
-                            className="space-y-4 rounded-xl border bg-white p-5"
-
-                        >
-
-                            <div className="flex items-center justify-between">
-
-                                <h2 className="font-semibold">
-                                    {provider.name}
-                                </h2>
-
-                                {activeCount > 0 && (
-
-                                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700">
-
-                                        {activeCount} connected
-
-                                    </span>
-                                )}
-                            </div>
-
-                            <p className="text-sm text-slate-500">
-                                {descriptions[provider.id]}
-                            </p>
-
-                            {!provider.available && (
-
-                                <p className="text-sm text-amber-700">
-                                    Provider configuration required.
-                                </p>
-                            )}
-
-                            <button
-
-                                className="w-full rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-50"
-
-                                disabled={
-                                    !canManage
-                                    || !provider.available
-                                    || saving
-                                }
-
-                                onClick={() =>
-                                    selectProvider(provider)
-                                }
-
-                            >
-
-                                {activeCount > 0
-                                    ? 'Add connection'
-                                    : 'Connect'}
-
-                            </button>
-                        </article>
-                    );
-                })}
-
-            </section>
-
             {selected && (
 
-                <section className="space-y-4 rounded-xl border bg-white p-6">
+                <GlassCard
+                    colour="var(--color-brand-blue)"
+                    className="p-6"
+                >
 
-                    <h2 className="text-xl font-semibold">
+                    <form onSubmit={connect} className="space-y-4">
+
+                    <h2 className="text-lg font-semibold">
                         Connect {selected.name}
                     </h2>
 
                     <label className="block space-y-2">
 
-                        <span>Connection name</span>
+                        <span className="text-sm font-medium">Connection name</span>
 
                         <input
+
+                            // Choosing a service moves the focus here, which
+                            // also scrolls the form into view.
+                            key={selected.id}
+
+                            autoFocus
+
+                            required
+
+                            maxLength={100}
 
                             className={inputClass}
 
@@ -435,11 +392,13 @@ function Marketplace({
 
                         <label className="block space-y-2">
 
-                            <span>Discord webhook URL</span>
+                            <span className="text-sm font-medium">Discord webhook URL</span>
 
                             <input
 
                                 type="password"
+
+                                required
 
                                 autoComplete="off"
 
@@ -466,9 +425,11 @@ function Marketplace({
 
                             <label className="block space-y-2">
 
-                                <span>Approved HTTPS URL</span>
+                                <span className="text-sm font-medium">Approved HTTPS URL</span>
 
                                 <input
+
+                                    required
 
                                     className={inputClass}
 
@@ -488,7 +449,7 @@ function Marketplace({
 
                             <label className="block space-y-2">
 
-                                <span>HTTP method</span>
+                                <span className="text-sm font-medium">HTTP method</span>
 
                                 <select
 
@@ -526,7 +487,7 @@ function Marketplace({
 
                             <label className="block space-y-2">
 
-                                <span>Authentication type</span>
+                                <span className="text-sm font-medium">Authentication type</span>
 
                                 <select
 
@@ -574,9 +535,11 @@ function Marketplace({
 
                                         <label className="block space-y-2">
 
-                                            <span>Username</span>
+                                            <span className="text-sm font-medium">Username</span>
 
                                             <input
+
+                                                required
 
                                                 className={inputClass}
 
@@ -598,11 +561,13 @@ function Marketplace({
 
                                         <label className="block space-y-2">
 
-                                            <span>Password</span>
+                                            <span className="text-sm font-medium">Password</span>
 
                                             <input
 
                                                 type="password"
+
+                                                required
 
                                                 autoComplete="new-password"
 
@@ -628,11 +593,13 @@ function Marketplace({
 
                                     <label className="block space-y-2">
 
-                                        <span>Token or API key</span>
+                                        <span className="text-sm font-medium">Token or API key</span>
 
                                         <input
 
                                             type="password"
+
+                                            required
 
                                             autoComplete="off"
 
@@ -662,9 +629,7 @@ function Marketplace({
 
                             disabled={saving}
 
-                            className="rounded-lg bg-blue-600 px-5 py-2 text-white disabled:opacity-50"
-
-                            onClick={connect}
+                            className={`rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-blue-dark disabled:opacity-50 ${PRIMARY_BUTTON}`}
 
                         >
 
@@ -676,9 +641,11 @@ function Marketplace({
 
                         <button
 
+                            type="button"
+
                             disabled={saving}
 
-                            className="rounded-lg border px-5 py-2"
+                            className={`rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium disabled:opacity-50 ${PLAIN_BUTTON}`}
 
                             onClick={closeForm}
 
@@ -690,18 +657,119 @@ function Marketplace({
 
                     </div>
 
-                </section>
+                    </form>
+
+                </GlassCard>
             )}
+
+            <input
+
+                className={`${inputClass} max-w-md`}
+
+                placeholder="Search integrations..."
+
+                aria-label="Search integrations"
+
+                value={search}
+
+                onChange={event =>
+                    setSearch(event.target.value)
+                }
+            />
+
+            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+
+                {providers.map(provider => {
+
+                    const activeCount = connections.filter(
+
+                        connection =>
+                            connection.provider === provider.id
+                            && connection.status === 'active'
+
+                    ).length;
+
+                    return (
+
+                        <article
+
+                            key={provider.id}
+
+                            className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5"
+
+                        >
+
+                            <div className="flex items-center justify-between">
+
+                                <h2 className="font-semibold">
+                                    {provider.name}
+                                </h2>
+
+                                {activeCount > 0 && (
+
+                                    <span className="rounded-full bg-brand-green-light px-3 py-1 text-xs font-medium text-brand-green-dark">
+
+                                        {activeCount} connected
+
+                                    </span>
+                                )}
+                            </div>
+
+                            <p className="text-sm text-gray-600">
+                                {descriptions[provider.id]}
+                            </p>
+
+                            {!provider.available && (
+
+                                <p className="rounded-lg bg-brand-amber/20 px-3 py-2 text-sm text-slate-900">
+                                    Provider configuration required.
+                                </p>
+                            )}
+
+                            <button
+
+                                type="button"
+
+                                aria-label={`${
+                                    activeCount > 0
+                                        ? 'Add connection'
+                                        : 'Connect'
+                                }: ${provider.name}`}
+
+                                className={`mt-auto w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium disabled:opacity-50 ${PLAIN_BUTTON}`}
+
+                                disabled={
+                                    !canManage
+                                    || !provider.available
+                                    || saving
+                                }
+
+                                onClick={() =>
+                                    selectProvider(provider)
+                                }
+
+                            >
+
+                                {activeCount > 0
+                                    ? 'Add connection'
+                                    : 'Connect'}
+
+                            </button>
+                        </article>
+                    );
+                })}
+
+            </section>
 
             <section className="space-y-4">
 
-                <h2 className="text-xl font-semibold">
+                <h2 className="text-lg font-semibold">
                     My connections
                 </h2>
 
-                {!connections.length && (
+                {catalog && !connections.length && (
 
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-gray-600">
                         No integrations connected yet.
                     </p>
                 )}
@@ -712,25 +780,33 @@ function Marketplace({
 
                         key={connection.id}
 
-                        className="flex items-center justify-between gap-4 rounded-xl border p-4"
+                        className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white p-4"
 
                     >
 
-                        <div>
+                        <div className="min-w-0 flex-1">
 
-                            <h3 className="font-medium">
+                            <h3 className="font-medium break-words">
                                 {connection.name}
                             </h3>
 
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-gray-600">
 
-                                {connection.provider}
-                                {' · '}
-                                {connection.status}
+                                {catalog?.providers.find(
+                                    item => item.id === connection.provider
+                                )?.name ?? connection.provider}
 
                             </p>
 
                         </div>
+
+                        <span
+                            className={`rounded-full px-3 py-1 text-xs font-medium ${
+                                statuses[connection.status].className
+                            }`}
+                        >
+                            {statuses[connection.status].label}
+                        </span>
 
                         {connection.status !== 'disconnected'
                             && canManage && (
@@ -743,7 +819,11 @@ function Marketplace({
                                         disconnect(connection)
                                     }
 
-                                    className="text-sm font-medium text-red-600"
+                                    type="button"
+
+                                    aria-label={`Disconnect ${connection.name}`}
+
+                                    className="text-sm font-medium text-brand-red-dark disabled:opacity-50"
 
                                 >
 
