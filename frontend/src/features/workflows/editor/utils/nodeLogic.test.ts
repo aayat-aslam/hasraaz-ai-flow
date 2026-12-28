@@ -18,6 +18,14 @@ const complete: [WorkflowNodeType, Record<string, unknown>, string][] = [
     ["transform", { expression: "$" }, "Pass on the whole input"],
     ["output", {}, "Return the whole input"],
     ["output", { field: "total" }, "Return total"],
+    ["condition", { rules_json: '[{},{}]', rules_mode: "any" }, "If any of 2 rules match"],
+    ["switch", { switch_field: "kind", cases_json: '[{"id":"a","value":1}]' }, "Choose a branch by kind"],
+    ["loop", { collection_field: "$", item_field: "$" }, "Take each item in the input"],
+    ["loop", { collection_field: "rows", item_field: "id" }, "Take id of each item in rows"],
+    ["merge", {}, "Combine the data of all incoming branches"],
+    ["filter", { collection_field: "rows", rules_json: "[{}]" }, "Keep items in rows if its rule matches"],
+    ["filter", { collection_field: "rows", rules_json: "[{},{}]", rules_mode: "all" }, "Keep items in rows if all 2 rules match"],
+    ["delay", { seconds: "30" }, "Wait 30 seconds"],
 ];
 
 it.each(complete)("describes a %s node %j", (type, data, text) => {
@@ -36,6 +44,14 @@ const unfinished: [WorkflowNodeType, Record<string, unknown>, string][] = [
     ["transform", {}, "Enter a field to pass on"],
     ["transform", { expression: "upper(a)" }, "Fix the transformation expression"],
     ["output", { field: "a b" }, "Fix the output field"],
+    ["condition", { rules_json: "[" }, "Fix the rules"],
+    ["switch", { switch_field: "a b", cases_json: "[]" }, "Fix the switch field"],
+    ["switch", { switch_field: "a", cases_json: "oops" }, "Fix the switch cases"],
+    ["loop", { collection_field: "", item_field: "$" }, "Fix the list field"],
+    ["loop", { collection_field: "$", item_field: "a b" }, "Fix the item field"],
+    ["filter", { collection_field: "$", rules_json: "{}" }, "Fix the filter rules"],
+    ["delay", { seconds: "0" }, "Enter 1 to 3600 seconds"],
+    ["delay", { seconds: "3601" }, "Enter 1 to 3600 seconds"],
 ];
 
 it.each(unfinished)("says what a %s node %j still needs", (type, data, text) => {

@@ -7,6 +7,7 @@ use Illuminate\Validation\ValidationException;
 use App\Services\AI\AiNodeConfiguration;
 use App\Services\Automation\GraphExtensions;
 use App\Services\Automation\Predicate;
+use App\Services\Automation\Triggers\CronSchedule;
 
 class WorkflowGraphValidator
 {
@@ -218,7 +219,7 @@ class WorkflowGraphValidator
 
                 'trigger' => [
                     'mode' => 'sometimes|in:manual,webhook,schedule',
-                    'cron' => 'required_if:mode,schedule|string|max:120',
+                    'cron' => 'required_if:mode,schedule|nullable|string|max:120',
                 ],
 
                 // GraphExtensions checks the rules of rules_json.
@@ -250,6 +251,22 @@ class WorkflowGraphValidator
                     $field,
                     $validator->errors()->first($field)
                 );
+            }
+
+            if (
+                $node['type'] === 'trigger'
+                && ($node['data']['mode'] ?? 'manual') === 'schedule'
+            ) {
+                try {
+                    // The same check as when the schedule is enabled.
+                    (new CronSchedule())->next($node['data']['cron'], now());
+                } catch (ValidationException $exception) {
+                    $this->failNode(
+                        $node,
+                        'cron',
+                        $exception->validator->errors()->first()
+                    );
+                }
             }
 
             if ($node['type'] === 'condition') {

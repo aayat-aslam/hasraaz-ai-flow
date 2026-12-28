@@ -1,5 +1,6 @@
 import type { WorkflowNodeType } from "../../types/workflow";
 import { isFieldPath } from "./fieldPath";
+import { parseSwitchCases } from "./nodeHandles";
 
 interface NodeLogic {
     text: string;
@@ -13,7 +14,22 @@ const operators: Record<string, string> = {
     equals: "is",
     not_equals: "is not",
     contains: "contains",
+    gt: "is more than",
+    gte: "is at least",
+    lt: "is less than",
+    lte: "is at most",
 };
+
+/** The number of rules in a rule list, or 0 if it can't be read. */
+function countRules(json: string): number {
+    try {
+        const rules: unknown = JSON.parse(json);
+
+        return Array.isArray(rules) ? rules.length : 0;
+    } catch {
+        return 0;
+    }
+}
 
 /** What a node does with its current settings, in plain words. */
 export function describeNode(
@@ -25,6 +41,16 @@ export function describeNode(
     // Field paths are not trimmed, because the API rejects the spaces too.
     const path = (key: string) => String(data[key] ?? "");
     const named = (field: string) => (field === "$" ? "the input" : field);
+
+    const rules = () => {
+        const count = countRules(value("rules_json"));
+
+        if (count < 2) return count ? "its rule matches" : null;
+
+        return value("rules_mode") === "any"
+            ? `any of ${count} rules match`
+            : `all ${count} rules match`;
+    };
 
     switch (type) {
         case "trigger":
@@ -52,6 +78,12 @@ export function describeNode(
         }
 
         case "condition": {
+            if (value("rules_json")) {
+                return rules()
+                    ? { text: `If ${rules()}` }
+                    : incomplete("Fix the rules");
+            }
+
             const field = path("field");
 
             if (!field) return incomplete("Enter a field to check");
@@ -63,10 +95,18 @@ export function describeNode(
                 return { text: `If ${named(field)} exists` };
             }
 
+            if (operator === "not_exists") {
+                return { text: `If ${named(field)} does not exist` };
+            }
+
             if (!operators[operator]) return incomplete("Choose an operator");
 
+            // The typed value replaces the plain one, as in the API.
+            const compared =
+                value("value_json") || `"${String(data.value ?? "")}"`;
+
             return {
-                text: `If ${named(field)} ${operators[operator]} "${String(data.value ?? "")}"`,
+                text: `If ${named(field)} ${operators[operator]} ${compared}`,
             };
         }
 
@@ -97,6 +137,53 @@ export function describeNode(
 
             return {
                 text: `Return ${!field || field === "$" ? "the whole input" : field}`,
+            };
+        }
+
+        case "switch": {
+            const field = path("switch_field");
+
+            if (!isFieldPath(field)) return incomplete("Fix the switch field");
+            if (!parseSwitchCases(data.cases_json).length) {
+                return incomplete("Fix the switch cases");
+            }
+
+            return { text: `Choose a branch by ${named(field)}` };
+        }
+
+        case "loop": {
+            const list = path("collection_field");
+            const item = path("item_field");
+
+            if (!isFieldPath(list)) return incomplete("Fix the list field");
+            if (!isFieldPath(item)) return incomplete("Fix the item field");
+
+            return {
+                text: `Take ${item === "$" ? "each item" : `${item} of each item`} in ${named(list)}`,
+            };
+        }
+
+        case "merge":
+            return { text: "Combine the data of all incoming branches" };
+
+        case "filter": {
+            const list = path("collection_field");
+
+            if (!isFieldPath(list)) return incomplete("Fix the list field");
+            if (!rules()) return incomplete("Fix the filter rules");
+
+            return { text: `Keep items in ${named(list)} if ${rules()}` };
+        }
+
+        case "delay": {
+            const seconds = value("seconds");
+
+            if (!/^\d+$/.test(seconds) || +seconds < 1 || +seconds > 3600) {
+                return incomplete("Enter 1 to 3600 seconds");
+            }
+
+            return {
+                text: `Wait ${seconds} ${+seconds === 1 ? "second" : "seconds"}`,
             };
         }
     }

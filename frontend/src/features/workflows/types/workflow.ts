@@ -4,12 +4,17 @@ export type WorkflowStatus =
     | "archived";
 
 export type WorkflowNodeType =
-    | "trigger"
-    | "ai"
-    | "condition"
-    | "http"
-    | "transform"
-    | "output";
+    | 'trigger'
+    | 'ai'
+    | 'http'
+    | 'condition'
+    | 'transform'
+    | 'output'
+    | 'switch'
+    | 'loop'
+    | 'merge'
+    | 'filter'
+    | 'delay';
 
 export interface WorkflowNode {
     id: string;

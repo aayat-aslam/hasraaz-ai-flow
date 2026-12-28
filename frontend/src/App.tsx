@@ -29,6 +29,9 @@ import AiProvidersPage from
 import AiUsagePage from
         "./features/ai/pages/AiUsagePage";
 
+import WorkflowTriggerPage from
+        "./features/automation/pages/WorkflowTriggerPage";
+
 function AppContent() {
   const fetchUser = useAuthStore(
       (state) => state.fetchUser
@@ -71,6 +74,11 @@ function AppContent() {
             <Route
                 path="/workflows/:id/versions"
                 element={<WorkflowVersionsPage />}
+            />
+
+            <Route
+                path="/workflows/:id/triggers"
+                element={<WorkflowTriggerPage />}
             />
 
             <Route

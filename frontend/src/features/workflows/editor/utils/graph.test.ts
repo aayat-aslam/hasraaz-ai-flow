@@ -8,6 +8,7 @@ import {
     freePosition,
     hasCycle,
     removeNode,
+    updateNodeData,
 } from "./graph";
 
 import type {
@@ -88,6 +89,31 @@ describe("canConnect", () => {
                 edge("c", "o", "false")
             )
         ).toBe(true);
+    });
+
+    it("only allows the current branches of a switch", () => {
+        const before = graph({ s: "switch", o: "output" });
+        before.nodes[0].data = { cases_json: '[{"id":"new","value":1}]' };
+
+        const allowed = (handle?: string) =>
+            canConnect(before, edge("s", "o", handle));
+
+        expect(allowed("case-new")).toBe(true);
+        expect(allowed("default")).toBe(true);
+        expect(allowed("case-old")).toBe(false);
+        expect(allowed()).toBe(false);
+    });
+
+    it("rejects a branch on a node with one output", () => {
+        expect(canConnect(graph(flow), edge("t", "a", "true"))).toBe(false);
+    });
+
+    it("rejects a loop through a switch", () => {
+        const nodes = { s: "switch", a: "transform" } as const;
+
+        expect(
+            canConnect(graph(nodes, [["a", "s"]]), edge("s", "a", "default"))
+        ).toBe(false);
     });
 });
 
@@ -177,6 +203,24 @@ describe("createNextNode", () => {
     });
 });
 
+it("adds the next node to a switch's first free branch", () => {
+    const before = graph({ s: "switch" });
+    before.nodes[0].data = {
+        cases_json: '[{"id":"a","value":1},{"id":"b","value":2}]',
+    };
+
+    const used: (string | null | undefined)[] = [];
+
+    for (let index = 0; index < 4; index++) {
+        const { node, edge } = createNextNode(before, before.nodes[0], "output");
+        before.nodes.push(node);
+        before.edges.push(edge);
+        used.push(edge.sourceHandle);
+    }
+
+    expect(used).toEqual(["case-a", "case-b", "default", "case-a"]);
+});
+
 describe("duplicateNode", () => {
     it("copies the settings, not the ID, and fits the label limit", () => {
         const before = graph({ a: "transform" });
@@ -189,5 +233,68 @@ describe("duplicateNode", () => {
         expect(copy.data.expression).toBe("name");
         expect(String(copy.data.label)).toHaveLength(120);
         expect(String(copy.data.label).endsWith(" copy")).toBe(true);
+    });
+});
+
+describe("updateNodeData on a switch", () => {
+    const cases = (...ids: string[]) => ({
+        cases_json: JSON.stringify(ids.map((id) => ({ id, value: id }))),
+    });
+
+    const before = graph(
+        { s: "switch", x: "output", y: "output", z: "output" },
+        [
+            ["s", "x", "case-a"],
+            ["s", "y", "case-b"],
+            ["s", "z", "default"],
+        ]
+    );
+
+    const handles = (data: Record<string, unknown>, previous?: string[]) =>
+        updateNodeData(before, "s", data, previous).edges.map(
+            (edge) => `${edge.target}:${edge.sourceHandle}`
+        );
+
+    it("moves the connection of a renamed case", () => {
+        expect(handles(cases("paid", "b"), ["a", "b"])).toEqual([
+            "x:case-paid",
+            "y:case-b",
+            "z:default",
+        ]);
+    });
+
+    it.each([
+        ["removed", cases("b")],
+        ["replaced by a case at another place", cases("b", "c")],
+    ])("removes the connection of a case that was %s", (_, data) => {
+        expect(handles(data, ["a", "b"])).toEqual(["y:case-b", "z:default"]);
+    });
+
+    it("keeps connections when cases swap places or are added", () => {
+        const all = ["x:case-a", "y:case-b", "z:default"];
+
+        expect(handles(cases("b", "a"), ["a", "b"])).toEqual(all);
+        expect(handles(cases("a", "b", "c"), ["a", "b"])).toEqual(all);
+    });
+
+    it.each(["", "[", "[]", '[{"id":"","value":1}]'])(
+        "keeps everything while the cases read %j",
+        (cases_json) => {
+            const next = updateNodeData(before, "s", { cases_json }, [
+                "a",
+                "b",
+            ]);
+
+            expect(next.edges).toBe(before.edges);
+            expect(next.nodes[0].data).toEqual({ cases_json });
+        }
+    );
+
+    it("leaves other nodes and their connections alone", () => {
+        const other = graph({ t: "trigger", o: "output" }, [["t", "o"]]);
+
+        expect(updateNodeData(other, "t", { mode: "webhook" }).edges).toBe(
+            other.edges
+        );
     });
 });

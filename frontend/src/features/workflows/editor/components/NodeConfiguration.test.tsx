@@ -29,7 +29,6 @@ const show = (type: WorkflowNodeType, data: Record<string, unknown>) => {
 };
 
 const boxes: [WorkflowNodeType, string, string, RegExp][] = [
-    ["condition", "field", "Input Field", /^Required\./],
     ["transform", "expression", "Transformation Expression", /^Required\./],
     ["output", "field", "Output Field", /^Optional\./],
 ];
