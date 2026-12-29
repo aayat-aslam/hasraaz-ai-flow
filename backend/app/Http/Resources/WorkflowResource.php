@@ -54,6 +54,11 @@ class WorkflowResource extends JsonResource
                     'delete',
                     $this->resource
                 ),
+
+                'execute' => Gate::allows(
+                    'execute',
+                    $this->resource
+                ),
             ],
 
             'published_at' => $this->published_at,

@@ -102,7 +102,7 @@ const show = (page: React.ReactNode) =>
 
 const subscribe = () =>
     screen.findByRole<HTMLButtonElement>("button", {
-        name: "Subscribe with Stripe: Starter",
+        name: "Start Subscription: Starter",
     });
 
 beforeEach(() => {
@@ -302,4 +302,23 @@ it("cancels the renewal once", async () => {
     await screen.findByText("Ends with the paid period");
     expect(screen.queryByText("Cancel renewal")).toBeNull();
     expect(billingApi.cancel).toHaveBeenCalledTimes(1);
+});
+
+it("hides the cancellation message once the plan has ended", async () => {
+    vi.stubGlobal("confirm", () => true);
+    vi.mocked(billingApi.cancel).mockResolvedValue();
+    vi.mocked(billingApi.summary).mockResolvedValue(
+        summary({ subscription: subscription({}) })
+    );
+    show(<BillingPage />);
+    const button = await screen.findByText("Cancel renewal");
+
+    vi.useFakeTimers();
+    fireEvent.click(button);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByText("Your cancellation was requested.")).toBeTruthy();
+
+    vi.mocked(billingApi.summary).mockResolvedValue(summary());
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(screen.queryByText("Your cancellation was requested.")).toBeNull();
 });

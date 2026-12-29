@@ -1,13 +1,10 @@
 import type { CSSProperties } from "react";
 
+import { Link } from "react-router-dom";
+
 import GlassCard from "../../../components/GlassCard";
 import type { BillingInvoice } from "../types/billing";
-import {
-    formatBillingDate,
-    formatMoney,
-    isSafeProviderUrl,
-    providerNames,
-} from "../utils";
+import { formatBillingDate, formatMoney, providerNames } from "../utils";
 import Badge from "./Badge";
 
 export default function InvoiceTable({
@@ -52,7 +49,7 @@ export default function InvoiceTable({
                                     }
                                 >
                                     <td className="p-4 font-medium whitespace-nowrap">
-                                        {invoice.number ?? "Invoice"}
+                                        {invoice.number}
                                     </td>
                                     <td className="p-4">
                                         {providerNames[invoice.provider]}
@@ -76,20 +73,13 @@ export default function InvoiceTable({
                                         )}
                                     </td>
                                     <td className="p-4 text-right whitespace-nowrap">
-                                        {invoice.hosted_url &&
-                                            isSafeProviderUrl(
-                                                invoice.hosted_url
-                                            ) && (
-                                                <a
-                                                    href={invoice.hosted_url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    aria-label={`View invoice ${invoice.number ?? ""} (opens in a new tab)`}
-                                                    className="font-medium text-brand-blue hover:text-brand-blue-dark"
-                                                >
-                                                    View invoice
-                                                </a>
-                                            )}
+                                        <Link
+                                            to={`/billing/invoices/${invoice.id}`}
+                                            aria-label={`View invoice ${invoice.number}`}
+                                            className="font-medium text-brand-blue hover:text-brand-blue-dark"
+                                        >
+                                            View invoice
+                                        </Link>
                                     </td>
                                 </tr>
                             );

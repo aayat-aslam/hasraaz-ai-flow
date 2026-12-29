@@ -7,6 +7,14 @@ return [
         'http://localhost:5173'
     ),
 
+    // Printed on the invoices. Empty ones are left out.
+    'seller' => [
+        'name' => env('BILLING_SELLER_NAME', 'Hasraaz AI Flow'),
+        'address' => env('BILLING_SELLER_ADDRESS'),
+        'email' => env('BILLING_SELLER_EMAIL'),
+        'tax_id' => env('BILLING_SELLER_TAX_ID'),
+    ],
+
     'trial_days' => 14,
 
     'verification_max_age_minutes' => 60,
@@ -29,12 +37,12 @@ return [
         'total_count' => 120,
     ],
 
-    // Amounts are in the smallest unit, so 99900 is 999.00 INR.
+    // Amounts are in the smallest unit, so 9900 is 99.00 INR.
     'prices' => [
 
         'starter' => [
             'currency' => 'INR',
-            'amount_minor' => 99900,
+            'amount_minor' => 9900,
 
             'stripe' => env('STRIPE_STARTER_PRICE_ID'),
             'razorpay' => env('RAZORPAY_STARTER_PLAN_ID'),
@@ -42,7 +50,7 @@ return [
 
         'pro' => [
             'currency' => 'INR',
-            'amount_minor' => 299900,
+            'amount_minor' => 29900,
 
             'stripe' => env('STRIPE_PRO_PRICE_ID'),
             'razorpay' => env('RAZORPAY_PRO_PLAN_ID'),
@@ -50,7 +58,7 @@ return [
 
         'business' => [
             'currency' => 'INR',
-            'amount_minor' => 799900,
+            'amount_minor' => 79900,
 
             'stripe' => env('STRIPE_BUSINESS_PRICE_ID'),
             'razorpay' => env('RAZORPAY_BUSINESS_PLAN_ID'),

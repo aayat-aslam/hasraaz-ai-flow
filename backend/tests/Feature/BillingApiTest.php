@@ -101,7 +101,7 @@ class BillingApiTest extends AutomationTestCase
     {
         $price = [
             'id' => 'price_1', 'livemode' => false, 'active' => true,
-            'currency' => 'inr', 'unit_amount' => 99900,
+            'currency' => 'inr', 'unit_amount' => 9900,
             'recurring' => ['interval' => 'month', 'interval_count' => 1],
         ];
         $start = now()->timestamp;
@@ -132,7 +132,7 @@ class BillingApiTest extends AutomationTestCase
                 ],
                 str_contains($request->url(), '/invoices') => ['data' => [[
                     'id' => 'in_1', 'livemode' => false, 'status' => 'paid',
-                    'number' => 'INV-1', 'currency' => 'inr', 'amount_paid' => 99900,
+                    'number' => 'INV-1', 'currency' => 'inr', 'amount_paid' => 9900,
                     'hosted_invoice_url' => 'https://invoice.stripe.com/i/1',
                     'parent' => ['subscription_details' => ['subscription' => 'sub_1']],
                     'lines' => ['data' => [[
@@ -183,8 +183,10 @@ class BillingApiTest extends AutomationTestCase
             ->assertJsonPath('data.subscription.status', 'active');
         $this->send('GET', '/invoices')->assertOk()
             ->assertJsonPath('data.0.number', 'INV-1')
-            ->assertJsonPath('data.0.amount_paid_minor', 99900)
+            ->assertJsonPath('data.0.amount_paid_minor', 9900)
             ->assertJsonPath('data.0.hosted_url', 'https://invoice.stripe.com/i/1');
+
+        $this->checkInvoice();
 
         $this->send('POST', '/cancel')->assertAccepted();
         $this->artisan('billing:dispatch')->assertSuccessful();
@@ -193,6 +195,37 @@ class BillingApiTest extends AutomationTestCase
         $this->send('GET', '')->assertOk()
             ->assertJsonPath('data.subscription.cancel_state', 'sent')
             ->assertJsonPath('data.entitlement.status', 'active');
+    }
+
+    private function checkInvoice(): void
+    {
+        $id = DB::table('billing_invoices')->value('id');
+
+        $this->send('GET', "/invoices/{$id}")->assertOk()
+            ->assertJsonPath('data.number', 'INV-1')
+            ->assertJsonPath('data.plan_name', 'Starter')
+            ->assertJsonPath('data.total_minor', 9900)
+            ->assertJsonPath('data.test', true)
+            ->assertJsonPath('data.customer.organization', 'Company')
+            ->assertJsonPath('data.customer.email', $this->owner->email);
+
+        // Razorpay often gives no number.
+        DB::table('billing_invoices')->update(['number' => null]);
+        $this->send('GET', "/invoices/{$id}")
+            ->assertJsonPath('data.number', 'in_1');
+
+        $this->send('GET', "/invoices/{$id}", user: $this->member('viewer'))
+            ->assertOk();
+        $this->send('GET', "/invoices/{$id}", user: $this->member('member'))
+            ->assertForbidden();
+        $this->send('GET', '/invoices/'.Str::uuid())->assertNotFound();
+
+        // Another organization's invoice doesn't exist for this one.
+        $other = app(OrganizationService::class)
+            ->createForUser($this->owner, 'Other');
+        $this->send('GET', "/invoices/{$id}", headers: [
+            'X-Organization-Id' => $other->id,
+        ])->assertNotFound();
     }
 
     private function razorpay(): void
@@ -211,12 +244,12 @@ class BillingApiTest extends AutomationTestCase
         $price ??= $provider === 'stripe'
             ? [
                 'livemode' => false, 'active' => true, 'currency' => 'inr',
-                'unit_amount' => 99900,
+                'unit_amount' => 9900,
                 'recurring' => ['interval' => 'month', 'interval_count' => 1],
             ]
             : [
                 'period' => 'monthly', 'interval' => 1,
-                'item' => ['currency' => 'INR', 'amount' => 99900],
+                'item' => ['currency' => 'INR', 'amount' => 9900],
             ];
 
         Http::fake(function (Request $request) use ($price, $creation) {

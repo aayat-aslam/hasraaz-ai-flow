@@ -73,7 +73,7 @@ export interface BillingSummary {
 
 export interface BillingInvoice {
     id: string;
-    number: string | null;
+    number: string;
     provider: BillingProvider;
     status: string;
     currency: string;
@@ -81,6 +81,28 @@ export interface BillingInvoice {
     period_start: string | null;
     period_end: string | null;
     hosted_url: string | null;
+}
+
+export interface BillingInvoiceDetails extends BillingInvoice {
+    plan_name: string;
+    total_minor: number;
+    issued_at: string;
+
+    // Paid with a provider's test account, so without real money.
+    test: boolean;
+
+    seller: {
+        name: string;
+        address: string | null;
+        email: string | null;
+        tax_id: string | null;
+    };
+
+    customer: {
+        organization: string;
+        name: string | null;
+        email: string | null;
+    };
 }
 
 export interface PaginatedInvoices {

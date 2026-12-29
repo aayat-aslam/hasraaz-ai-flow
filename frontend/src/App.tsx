@@ -45,6 +45,9 @@ import ExecutionMonitorPage from
 import MonitoringDashboardPage from
         "./features/monitoring/pages/MonitoringDashboardPage";
 
+import InvoicePage from
+        "./features/billing/pages/InvoicePage";
+
 import BillingPage from
         "./features/billing/pages/BillingPage";
 
@@ -153,6 +156,11 @@ function AppContent() {
             <Route
                 path="/billing"
                 element={<BillingPage />}
+            />
+
+            <Route
+                path="/billing/invoices/:id"
+                element={<InvoicePage />}
             />
 
             <Route

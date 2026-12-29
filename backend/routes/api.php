@@ -308,6 +308,11 @@ Route::prefix('v1')->group(function () {
                     [BillingController::class, 'invoices']
                 );
 
+                Route::get(
+                    '/invoices/{invoice}',
+                    [BillingController::class, 'invoice']
+                )->whereUuid('invoice');
+
                 Route::post(
                     '/checkout',
                     [BillingController::class, 'checkout']

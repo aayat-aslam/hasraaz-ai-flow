@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import Loader from "../../../components/Loader";
+import RunWorkflow from "../components/RunWorkflow";
 import WorkflowForm from "../components/WorkflowForm";
 import WorkflowStatus from "../components/WorkflowStatus";
 
@@ -162,6 +163,11 @@ export default function WorkflowEditPage() {
                 >
                     {publishing ? "Publishing..." : "Publish Workflow"}
                 </button>
+
+                <RunWorkflow
+                    workflow={selectedWorkflow}
+                    className={`rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-medium ${PLAIN_BUTTON}`}
+                />
 
                 <Link
                     to={`/workflows/${id}/versions`}

@@ -42,6 +42,12 @@ export default function PlanCard({
 }: Props) {
     const { icon, tone } = looks[plan.code];
 
+    // The provider only matters while there is a choice.
+    const label = (provider: BillingProvider) =>
+        plan.providers.length > 1
+            ? `Start Subscription with ${providerNames[provider]}`
+            : "Start Subscription";
+
     const features: [LucideIcon, string][] = [
         [Workflow, `${plan.execution_limit.toLocaleString()} workflow runs`],
         [Bot, `${plan.ai_token_limit.toLocaleString()} AI tokens`],
@@ -102,12 +108,12 @@ export default function PlanCard({
                         <button
                             key={provider}
                             type="button"
-                            aria-label={`Subscribe with ${providerNames[provider]}: ${plan.name}`}
+                            aria-label={`${label(provider)}: ${plan.name}`}
                             disabled={disabled}
                             onClick={() => onSubscribe(provider)}
                             className={`w-full rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50 ${PRIMARY_BUTTON}`}
                         >
-                            Subscribe with {providerNames[provider]}
+                            {label(provider)}
                         </button>
                     ))}
                 </div>

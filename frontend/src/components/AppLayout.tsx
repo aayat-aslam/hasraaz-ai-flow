@@ -116,7 +116,7 @@ export default function AppLayout() {
     return (
         <div className="min-h-screen">
 
-            <header ref={header} className="nav-bar sticky top-0 z-30">
+            <header ref={header} className="nav-bar sticky top-0 z-30 print:hidden">
                 <div className="flex items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
                     <Link
                         to="/dashboard"

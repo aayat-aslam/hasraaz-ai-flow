@@ -150,6 +150,40 @@ body,
   --logo-tint: 14%;
 }
 
+/* An invoice is paper: light in the dark theme too, on screen and in print. */
+.invoice-paper {
+  color-scheme: light;
+  color: #0f172a;
+  background-color: white;
+  print-color-adjust: exact;
+
+  --color-gray-600: #4b5563;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-700: #334155;
+  --color-amber-100: #fef3c7;
+  --color-amber-900: #78350f;
+  --color-brand-green-light: #ecfbe6;
+  --text-color-brand-blue: var(--color-brand-blue);
+  --text-color-brand-green-dark: var(--color-brand-green-dark);
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  /* Or the dark theme would print a black sheet. */
+  :root[data-theme="dark"] {
+    color-scheme: light;
+  }
+
+  body {
+    background: none;
+  }
+}
+
 /* React Flow would follow the computer's setting instead of the theme. */
 :root .workflow-canvas {
   color-scheme: inherit;

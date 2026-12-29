@@ -66,8 +66,7 @@ class BillingController extends Controller
             return [
                 'trial_ends_at' => $account->trial_ends_at,
 
-                'entitlement' =>
-                    $accounts->entitlement($account),
+                'entitlement' => $accounts->entitlement($account),
 
                 'subscription' => $billing->serialize(
                     $accounts->currentSubscription($id),
@@ -95,8 +94,7 @@ class BillingController extends Controller
         $data = Validator::make([
             ...$request->only(['plan', 'provider']),
 
-            'idempotency_key' =>
-                $request->header('Idempotency-Key'),
+            'idempotency_key' => $request->header('Idempotency-Key'),
         ], [
             'plan' => [
                 'required',
@@ -156,28 +154,82 @@ class BillingController extends Controller
             ->orderByDesc('id')
             ->paginate(20);
 
-        $invoices->through(function (object $invoice) {
-            return [
-                'id' => $invoice->id,
-                'number' => $invoice->number,
-
-                'provider' => $invoice->provider,
-                'status' => $invoice->status,
-
-                'currency' => $invoice->currency,
-
-                'amount_paid_minor' =>
-                    (int) $invoice->amount_paid_minor,
-
-                'period_start' => $invoice->period_start,
-                'period_end' => $invoice->period_end,
-
-                'hosted_url' => $invoice->hosted_url
-                    ? Crypt::decryptString($invoice->hosted_url)
-                    : null,
-            ];
-        });
+        $invoices->through($this->invoiceData(...));
 
         return response()->json($invoices);
+    }
+
+    /** Everything that is printed on one invoice. */
+    public function invoice(Request $request, string $invoice)
+    {
+        $org = $this->organization($request);
+
+        $row = DB::table('billing_invoices')
+            ->where('organization_id', $org->id)
+            ->where('id', $invoice)
+            ->first();
+
+        abort_unless($row, 404, 'Invoice not found.');
+
+        $subscription = DB::table('billing_subscriptions')
+            ->join('billing_plans', 'code', '=', 'plan_code')
+            ->where('id', $row->subscription_id)
+            ->first(['name', 'amount_minor']);
+
+        $data = $this->invoiceData($row);
+
+        return response()->json([
+            'data' => [
+                ...$data,
+
+                'plan_name' => $subscription->name,
+
+                // Taxes or discounts of the provider can change the amount.
+                'total_minor' => $data['status'] === 'paid'
+                    ? $data['amount_paid_minor']
+                    : (int) $subscription->amount_minor,
+
+                'issued_at' => $row->period_start ?? $row->created_at,
+
+                'test' => $row->provider === 'stripe'
+                    ? ! config('billing.stripe.live_mode')
+                    : str_starts_with(
+                        (string) config('billing.razorpay.key_id'),
+                        'rzp_test_'
+                    ),
+
+                'seller' => config('billing.seller'),
+
+                'customer' => [
+                    'organization' => $org->name,
+                    'name' => $org->owner?->name,
+                    'email' => $org->owner?->email,
+                ],
+            ],
+        ]);
+    }
+
+    private function invoiceData(object $invoice): array
+    {
+        return [
+            'id' => $invoice->id,
+
+            // Razorpay often gives no number, but always an ID.
+            'number' => $invoice->number ?: $invoice->external_id,
+
+            'provider' => $invoice->provider,
+            'status' => $invoice->status,
+
+            'currency' => $invoice->currency,
+
+            'amount_paid_minor' => (int) $invoice->amount_paid_minor,
+
+            'period_start' => $invoice->period_start,
+            'period_end' => $invoice->period_end,
+
+            'hosted_url' => $invoice->hosted_url
+                ? Crypt::decryptString($invoice->hosted_url)
+                : null,
+        ];
     }
 }

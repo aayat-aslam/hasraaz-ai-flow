@@ -102,6 +102,27 @@ export const workflowApi = {
         return response.data;
     },
 
+    /** Starts the published version. The same key never starts a second run. */
+    async run(
+        id: string,
+        input: Record<string, unknown>,
+        idempotencyKey: string,
+        organizationId: string
+    ) {
+        const response = await api.post<{ data: { id: string } }>(
+            `/workflows/${id}/executions`,
+            { input },
+            {
+                headers: {
+                    "X-Organization-Id": organizationId,
+                    "Idempotency-Key": idempotencyKey,
+                },
+            }
+        );
+
+        return response.data.data;
+    },
+
     async versions(id: string, page = 1) {
         const response = await api.get<
             PaginatedResponse<WorkflowVersion>

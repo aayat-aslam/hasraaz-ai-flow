@@ -145,7 +145,7 @@ class BillingSubscriptionTest extends BillingTestCase
                         'number' => 'INV-001',
                         'status' => 'paid',
                         'currency' => 'INR',
-                        'amount_paid_minor' => 99900,
+                        'amount_paid_minor' => 9900,
                         'period_start' => now()->timestamp,
                         'period_end' => now()->addMonth()->timestamp,
                         'hosted_url' => 'https://invoice.stripe.com/test',
@@ -168,7 +168,7 @@ class BillingSubscriptionTest extends BillingTestCase
             'organization_id' => $org,
             'external_id' => 'in_test_123',
             'status' => 'paid',
-            'amount_paid_minor' => 99900,
+            'amount_paid_minor' => 9900,
         ]);
     }
 }

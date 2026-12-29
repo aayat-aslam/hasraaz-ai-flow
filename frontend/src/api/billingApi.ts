@@ -1,6 +1,7 @@
 import { api } from '../services/api';
 
 import type {
+    BillingInvoiceDetails,
     BillingPlan,
     BillingProvider,
     BillingSubscription,
@@ -73,5 +74,16 @@ export const billingApi = {
         });
 
         return response.data;
+    },
+
+    async invoice(
+        organizationId: string,
+        id: string
+    ): Promise<BillingInvoiceDetails> {
+        const response = await api.get(`/billing/invoices/${id}`, {
+            headers: headers(organizationId),
+        });
+
+        return response.data.data;
     },
 };

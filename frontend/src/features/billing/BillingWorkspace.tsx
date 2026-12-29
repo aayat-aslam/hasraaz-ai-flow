@@ -61,6 +61,9 @@ export default function BillingWorkspace({
     const [message, setMessage] = useState<{
         text: string;
         failed?: boolean;
+
+        // Shown only as long as this subscription is the current one.
+        subscriptionId?: string;
     } | null>(null);
 
     // Raised to load at once instead of with the next refresh.
@@ -201,7 +204,10 @@ export default function BillingWorkspace({
             await billingApi.cancel(organizationId);
 
             showSubscription({ ...subscription, cancel_state: "requested" });
-            setMessage({ text: "Your cancellation was requested." });
+            setMessage({
+                text: "Your cancellation was requested.",
+                subscriptionId: subscription.id,
+            });
         } catch (error) {
             setMessage({
                 text:
@@ -220,6 +226,9 @@ export default function BillingWorkspace({
     const currentPlan = summary?.entitlement.plan;
     const usage = summary?.usage;
     const invoices = data?.invoices;
+
+    const messageApplies =
+        !message?.subscriptionId || message.subscriptionId === subscription?.id;
 
     const confirming =
         returned &&
@@ -302,7 +311,7 @@ export default function BillingWorkspace({
                 </p>
             )}
 
-            {message && (
+            {message && messageApplies && (
                 <p
                     role={message.failed ? "alert" : "status"}
                     className={`rounded-lg p-4 text-sm ${

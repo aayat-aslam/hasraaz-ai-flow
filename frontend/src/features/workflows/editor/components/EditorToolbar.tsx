@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import ThemeToggle from "../../../theme/ThemeToggle";
+import RunWorkflow from "../../components/RunWorkflow";
 import type { WorkflowSync } from "../hooks/useWorkflowAutosave";
 
 export type Panel = "library" | "settings";
@@ -152,6 +153,12 @@ export default function EditorToolbar({
                     <Save size={16} />
                     Save
                 </button>
+
+                <RunWorkflow
+                    workflow={sync.workflow}
+                    disabled={sync.publishing}
+                    className="rounded-lg border border-slate-200 px-4 py-2"
+                />
 
                 <button
                     disabled={

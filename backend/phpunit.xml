@@ -43,5 +43,21 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+
+        <!-- Tests must never use the real payment accounts in .env. -->
+        <env name="BILLING_STRIPE_ENABLED" value="false"/>
+        <env name="STRIPE_SECRET_KEY" value=""/>
+        <env name="STRIPE_WEBHOOK_SECRET" value=""/>
+        <env name="STRIPE_LIVE_MODE" value="false"/>
+        <env name="STRIPE_STARTER_PRICE_ID" value=""/>
+        <env name="STRIPE_PRO_PRICE_ID" value=""/>
+        <env name="STRIPE_BUSINESS_PRICE_ID" value=""/>
+        <env name="BILLING_RAZORPAY_ENABLED" value="false"/>
+        <env name="RAZORPAY_KEY_ID" value=""/>
+        <env name="RAZORPAY_KEY_SECRET" value=""/>
+        <env name="RAZORPAY_WEBHOOK_SECRET" value=""/>
+        <env name="RAZORPAY_STARTER_PLAN_ID" value=""/>
+        <env name="RAZORPAY_PRO_PLAN_ID" value=""/>
+        <env name="RAZORPAY_BUSINESS_PLAN_ID" value=""/>
     </php>
 </phpunit>
