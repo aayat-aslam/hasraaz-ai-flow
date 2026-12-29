@@ -3,9 +3,11 @@
 namespace Tests\Feature\Billing;
 
 use App\Contracts\Billing\BillingGateway;
+use App\Services\Billing\BillingCatalog;
 use App\Services\Billing\BillingGatewayRegistry;
 use App\Services\Billing\BillingReconciler;
 use App\Services\Billing\BillingService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Mockery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -131,7 +133,7 @@ class BillingSubscriptionTest extends BillingTestCase
         );
 
         $gateway->shouldReceive('inspect')
-            ->once()
+            ->times(3)
             ->andReturn([
                 'subscription_ref' => 'sub_test_123',
                 'provider_status' => 'active',
@@ -169,6 +171,39 @@ class BillingSubscriptionTest extends BillingTestCase
             'external_id' => 'in_test_123',
             'status' => 'paid',
             'amount_paid_minor' => 9900,
+            'is_test' => true,
         ]);
+
+        $number = DB::table('billing_invoices')->value('id');
+
+        // The next sync, after a change to live keys, keeps the mark.
+        config(['billing.stripe.live_mode' => true]);
+        DB::table('billing_subscriptions')->update(['next_sync_at' => null]);
+        app(BillingReconciler::class)->sync($row->id);
+
+        $this->assertDatabaseHas('billing_invoices', [
+            'id' => $number,
+            'is_test' => true,
+        ]);
+
+        // An invoice first seen with live keys is a real one.
+        DB::table('billing_invoices')->delete();
+        DB::table('billing_subscriptions')->update(['next_sync_at' => null]);
+        app(BillingReconciler::class)->sync($row->id);
+
+        // Numbers go up and are never used again.
+        $this->assertDatabaseHas('billing_invoices', [
+            'id' => $number + 1,
+            'is_test' => false,
+        ]);
+    }
+
+    public function test_razorpay_keys_show_the_mode(): void
+    {
+        config(['billing.razorpay.key_id' => 'rzp_test_1']);
+        $this->assertTrue(BillingCatalog::inTestMode('razorpay'));
+
+        config(['billing.razorpay.key_id' => 'rzp_live_1']);
+        $this->assertFalse(BillingCatalog::inTestMode('razorpay'));
     }
 }

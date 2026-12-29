@@ -72,8 +72,11 @@ export interface BillingSummary {
 }
 
 export interface BillingInvoice {
-    id: string;
-    number: string;
+    // Also the invoice number that customers see.
+    id: number;
+
+    // The provider's own number or ID.
+    reference: string;
     provider: BillingProvider;
     status: string;
     currency: string;

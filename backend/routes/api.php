@@ -311,7 +311,7 @@ Route::prefix('v1')->group(function () {
                 Route::get(
                     '/invoices/{invoice}',
                     [BillingController::class, 'invoice']
-                )->whereUuid('invoice');
+                )->where('invoice', '[0-9]{1,18}');
 
                 Route::post(
                     '/checkout',

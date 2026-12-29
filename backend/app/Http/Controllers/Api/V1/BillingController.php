@@ -191,12 +191,7 @@ class BillingController extends Controller
 
                 'issued_at' => $row->period_start ?? $row->created_at,
 
-                'test' => $row->provider === 'stripe'
-                    ? ! config('billing.stripe.live_mode')
-                    : str_starts_with(
-                        (string) config('billing.razorpay.key_id'),
-                        'rzp_test_'
-                    ),
+                'test' => (bool) $row->is_test,
 
                 'seller' => config('billing.seller'),
 
@@ -214,8 +209,8 @@ class BillingController extends Controller
         return [
             'id' => $invoice->id,
 
-            // Razorpay often gives no number, but always an ID.
-            'number' => $invoice->number ?: $invoice->external_id,
+            // The provider's own. Razorpay often gives no number, but an ID.
+            'reference' => $invoice->number ?: $invoice->external_id,
 
             'provider' => $invoice->provider,
             'status' => $invoice->status,

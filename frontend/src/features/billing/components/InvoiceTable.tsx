@@ -49,7 +49,7 @@ export default function InvoiceTable({
                                     }
                                 >
                                     <td className="p-4 font-medium whitespace-nowrap">
-                                        {invoice.number}
+                                        #{invoice.id}
                                     </td>
                                     <td className="p-4">
                                         {providerNames[invoice.provider]}
@@ -75,7 +75,7 @@ export default function InvoiceTable({
                                     <td className="p-4 text-right whitespace-nowrap">
                                         <Link
                                             to={`/billing/invoices/${invoice.id}`}
-                                            aria-label={`View invoice ${invoice.number}`}
+                                            aria-label={`View invoice ${invoice.id}`}
                                             className="font-medium text-brand-blue hover:text-brand-blue-dark"
                                         >
                                             View invoice

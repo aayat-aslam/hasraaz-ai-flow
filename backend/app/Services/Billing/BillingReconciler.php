@@ -128,11 +128,14 @@ class BillingReconciler
                                 'external_id' => $invoice['external_id'],
                             ],
                             [
-                                'id' => $existing->id
-                                    ?? (string) Str::uuid(),
-
                                 'subscription_id' => $row->id,
                                 'organization_id' => $row->organization_id,
+
+                                // Stays, also after a change to live keys.
+                                'is_test' => $existing->is_test
+                                    ?? BillingCatalog::inTestMode(
+                                        $row->provider
+                                    ),
 
                                 'number' => $invoice['number'],
                                 'status' => $invoice['status'],

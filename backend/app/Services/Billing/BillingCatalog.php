@@ -6,6 +6,17 @@ use Illuminate\Support\Facades\DB;
 
 class BillingCatalog
 {
+    /** Whether the provider's keys belong to a test account. */
+    public static function inTestMode(string $provider): bool
+    {
+        return $provider === 'stripe'
+            ? ! config('billing.stripe.live_mode')
+            : str_starts_with(
+                (string) config('billing.razorpay.key_id'),
+                'rzp_test_'
+            );
+    }
+
     public function plan(string $code): object
     {
         $plan = DB::table('billing_plans')

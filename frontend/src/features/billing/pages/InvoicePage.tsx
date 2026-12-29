@@ -38,7 +38,7 @@ function Invoice({ id, organizationId }: { id: string; organizationId: string })
     }, [id, organizationId]);
 
     // The browser suggests it as the name of the PDF.
-    const number = invoice?.number;
+    const number = invoice?.id;
 
     useEffect(() => {
         if (!number) return;

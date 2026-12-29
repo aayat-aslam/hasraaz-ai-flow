@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -15,8 +21,8 @@ vi.mock("../../../api/billingApi", () => ({
 const invoice = (
     changes: Partial<BillingInvoiceDetails> = {}
 ): BillingInvoiceDetails => ({
-    id: "i1",
-    number: "inv_1",
+    id: 10_000,
+    reference: "inv_1",
     provider: "razorpay",
     status: "paid",
     currency: "INR",
@@ -48,7 +54,7 @@ const show = (...permissions: string[]) => {
     });
 
     render(
-        <MemoryRouter initialEntries={["/billing/invoices/i1"]}>
+        <MemoryRouter initialEntries={["/billing/invoices/10000"]}>
             <Routes>
                 <Route path="/billing/invoices/:id" element={<InvoicePage />} />
             </Routes>
@@ -73,13 +79,15 @@ it("shows and prints the invoice", async () => {
     show("billing.view");
 
     await screen.findByText("Company");
-    expect(billingApi.invoice).toHaveBeenCalledWith("org", "i1");
-    expect(screen.getByText("Starter plan, monthly subscription")).toBeTruthy();
+    expect(billingApi.invoice).toHaveBeenCalledWith("org", "10000");
+    expect(screen.getByText("Starter plan")).toBeTruthy();
+    expect(screen.getByText("No. 10000")).toBeTruthy();
+    expect(screen.getByText("inv_1")).toBeTruthy();
     expect(screen.getByText("29 Dec 2026 – 28 Jan 2027")).toBeTruthy();
-    expect(screen.getAllByText("₹99.00")).toHaveLength(3);
+    expect(screen.getAllByText("₹99.00")).toHaveLength(4);
     expect(screen.getByText(/No real money was charged/)).toBeTruthy();
     expect(screen.queryByText(/Tax ID/)).toBeNull();
-    expect(document.title).toBe("Invoice inv_1");
+    await waitFor(() => expect(document.title).toBe("Invoice 10000"));
 
     fireEvent.click(screen.getByText("Print or save as PDF"));
     expect(print).toHaveBeenCalledTimes(1);
@@ -106,6 +114,19 @@ it("shows the tax ID, but no unsafe link", async () => {
     await screen.findByText("Tax ID: TAX1");
     expect(screen.queryByText(/original/)).toBeNull();
     expect(screen.queryByText(/No real money/)).toBeNull();
+});
+
+it("doesn't call an open invoice paid", async () => {
+    vi.mocked(billingApi.invoice).mockResolvedValue(
+        invoice({ status: "past_due", amount_paid_minor: 0 })
+    );
+    show("billing.view");
+
+    await screen.findByText("past due");
+    expect(screen.queryByText("Paid")).toBeNull();
+    expect(screen.queryByText(/Thank you/)).toBeNull();
+    expect(screen.getAllByText("₹99.00")).toHaveLength(3);
+    expect(screen.getByText("₹0.00")).toBeTruthy();
 });
 
 it("explains an invoice of another organization", async () => {

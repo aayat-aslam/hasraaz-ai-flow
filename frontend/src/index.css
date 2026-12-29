@@ -168,6 +168,15 @@ body,
   --text-color-brand-green-dark: var(--color-brand-green-dark);
 }
 
+/* The logo's blue, with faint rings that recall its round shape. */
+.invoice-hero {
+  background:
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.1) 5rem, transparent calc(5rem + 1px)),
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.07) 9rem, transparent calc(9rem + 1px)),
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.05) 14rem, transparent calc(14rem + 1px)),
+    linear-gradient(120deg, #0a1766, var(--color-brand-blue));
+}
+
 @media print {
   @page {
     size: A4;

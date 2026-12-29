@@ -182,7 +182,7 @@ class BillingApiTest extends AutomationTestCase
             ->assertJsonPath('data.entitlement.plan.code', 'starter')
             ->assertJsonPath('data.subscription.status', 'active');
         $this->send('GET', '/invoices')->assertOk()
-            ->assertJsonPath('data.0.number', 'INV-1')
+            ->assertJsonPath('data.0.reference', 'INV-1')
             ->assertJsonPath('data.0.amount_paid_minor', 9900)
             ->assertJsonPath('data.0.hosted_url', 'https://invoice.stripe.com/i/1');
 
@@ -200,24 +200,34 @@ class BillingApiTest extends AutomationTestCase
     private function checkInvoice(): void
     {
         $id = DB::table('billing_invoices')->value('id');
+        $this->assertIsInt($id);
+        $this->assertGreaterThanOrEqual(10000, $id);
 
         $this->send('GET', "/invoices/{$id}")->assertOk()
-            ->assertJsonPath('data.number', 'INV-1')
+            ->assertJsonPath('data.id', $id)
+            ->assertJsonPath('data.reference', 'INV-1')
             ->assertJsonPath('data.plan_name', 'Starter')
             ->assertJsonPath('data.total_minor', 9900)
             ->assertJsonPath('data.test', true)
             ->assertJsonPath('data.customer.organization', 'Company')
             ->assertJsonPath('data.customer.email', $this->owner->email);
 
+        // A test payment stays one after a change to live keys.
+        config(['billing.stripe.live_mode' => true]);
+        $this->send('GET', "/invoices/{$id}")
+            ->assertJsonPath('data.test', true);
+        config(['billing.stripe.live_mode' => false]);
+
         // Razorpay often gives no number.
         DB::table('billing_invoices')->update(['number' => null]);
         $this->send('GET', "/invoices/{$id}")
-            ->assertJsonPath('data.number', 'in_1');
+            ->assertJsonPath('data.reference', 'in_1');
 
         $this->send('GET', "/invoices/{$id}", user: $this->member('viewer'))
             ->assertOk();
         $this->send('GET', "/invoices/{$id}", user: $this->member('member'))
             ->assertForbidden();
+        $this->send('GET', '/invoices/'.($id + 1))->assertNotFound();
         $this->send('GET', '/invoices/'.Str::uuid())->assertNotFound();
 
         // Another organization's invoice doesn't exist for this one.
