@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { Building2, Check, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../features/auth/authStore";
 import { PLAIN_BUTTON, PRIMARY_BUTTON } from "../utils/depth";
 import { errorMessage } from "../utils/errorMessage";
+import { useDismiss } from "../utils/useDismiss";
 import IconInput from "./IconInput";
 
 /** Shows the current organization, switches it and creates new ones. */
@@ -28,28 +29,7 @@ export default function OrganizationMenu() {
     const menu = useRef<HTMLDivElement>(null);
     const button = useRef<HTMLButtonElement>(null);
 
-    useEffect(() => {
-        if (!open) return;
-
-        const onPointerDown = (event: PointerEvent) => {
-            if (!menu.current?.contains(event.target as Node)) setOpen(false);
-        };
-
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key !== "Escape") return;
-
-            setOpen(false);
-            button.current?.focus();
-        };
-
-        document.addEventListener("pointerdown", onPointerDown);
-        document.addEventListener("keydown", onKeyDown);
-
-        return () => {
-            document.removeEventListener("pointerdown", onPointerDown);
-            document.removeEventListener("keydown", onKeyDown);
-        };
-    }, [open]);
+    useDismiss(open, setOpen, menu, button);
 
     if (!user) return null;
 

@@ -78,6 +78,7 @@ class AuthController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'theme' => $user->theme,
+                'avatar' => $user->avatar,
 
                 'current_organization_id' => $user->current_organization_id,
 

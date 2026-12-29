@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react";
 
 import {
-    Bot,
     CircleCheck,
-    CircleDollarSign,
     Clock,
     ReceiptText,
-    Workflow,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
@@ -20,11 +17,11 @@ import BillingHeader from "../components/BillingHeader";
 import BillingMessage from "../components/BillingMessage";
 import CurrentPlan from "../components/CurrentPlan";
 import InvoiceTable from "../components/InvoiceTable";
-import UsageMeter from "../components/UsageMeter";
+import UsageMeters from "../components/UsageMeters";
 import { answerTo, useBilling } from "../hooks/useBilling";
 import { useBillingAccess } from "../hooks/useBillingAccess";
 import type { InvoicePage } from "../types";
-import { formatBillingMonth, formatMicros } from "../utils/billingFormat";
+import { formatBillingMonth } from "../utils/billingFormat";
 
 const INVOICES_MS = 15_000;
 
@@ -201,34 +198,7 @@ function BillingContent({ organizationId, canManage }: Props) {
                         with each month, in UTC.
                     </p>
 
-                    <div className="grid gap-6 lg:grid-cols-3">
-                        <UsageMeter
-                            icon={Workflow}
-                            tone="blue"
-                            title="Workflow runs"
-                            used={usage.execution_count}
-                            limit={plan.execution_limit}
-                        />
-
-                        <UsageMeter
-                            icon={Bot}
-                            tone="amber"
-                            title="AI tokens"
-                            used={usage.ai_tokens_used}
-                            reserved={usage.ai_tokens_reserved}
-                            limit={plan.ai_token_limit}
-                        />
-
-                        <UsageMeter
-                            icon={CircleDollarSign}
-                            tone="green"
-                            title="Estimated AI cost"
-                            used={usage.ai_cost_used_micros}
-                            reserved={usage.ai_cost_reserved_micros}
-                            limit={plan.ai_cost_limit_micros}
-                            format={formatMicros}
-                        />
-                    </div>
+                    <UsageMeters plan={plan} usage={usage} />
                 </section>
             )}
 

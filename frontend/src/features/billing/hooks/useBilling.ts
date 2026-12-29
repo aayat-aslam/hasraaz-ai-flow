@@ -11,7 +11,7 @@ export const answerTo = (error: unknown) =>
     isAxiosError<{ message?: string }>(error) ? error.response : undefined;
 
 /** The billing of one organization. Pages use a key to start over for another. */
-export function useBilling(organizationId: string) {
+export function useBilling(organizationId: string, refreshMs = REFRESH_MS) {
     const [billing, setBilling] = useState<BillingSummary | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export function useBilling(organizationId: string) {
             const goOn = await refresh();
 
             if (active && goOn) {
-                timer = setTimeout(() => void poll(), REFRESH_MS);
+                timer = setTimeout(() => void poll(), refreshMs);
             }
         };
 
@@ -76,7 +76,7 @@ export function useBilling(organizationId: string) {
             sequence.current += 1;
             clearTimeout(timer);
         };
-    }, [refresh]);
+    }, [refresh, refreshMs]);
 
     /** Shown at once, so nothing can be sent twice until it is loaded again. */
     const showSubscription = useCallback(

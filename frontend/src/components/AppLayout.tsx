@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import {
     Activity,
@@ -6,7 +6,6 @@ import {
     ChartColumn,
     CreditCard,
     LayoutDashboard,
-    LogOut,
     Menu,
     Plug,
     Tags,
@@ -19,8 +18,10 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { useAuthStore } from "../features/auth/authStore";
 import ThemeToggle from "../features/theme/ThemeToggle";
 import { PLAIN_BUTTON, TILE_SHADOW } from "../utils/depth";
+import { useDismiss } from "../utils/useDismiss";
 import Logo from "./Logo";
 import OrganizationMenu from "./OrganizationMenu";
+import ProfileMenu from "./ProfileMenu";
 
 // A link with a permission is only shown to roles that have it.
 const links: {
@@ -70,9 +71,6 @@ const links: {
 ];
 
 export default function AppLayout() {
-    const logout = useAuthStore(
-        (state) => state.logout
-    );
     const user = useAuthStore((state) => state.user);
 
     // Small screens show the links in a menu.
@@ -80,28 +78,7 @@ export default function AppLayout() {
     const header = useRef<HTMLElement>(null);
     const menuButton = useRef<HTMLButtonElement>(null);
 
-    useEffect(() => {
-        if (!open) return;
-
-        const onPointerDown = (event: PointerEvent) => {
-            if (!header.current?.contains(event.target as Node)) setOpen(false);
-        };
-
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key !== "Escape") return;
-
-            setOpen(false);
-            menuButton.current?.focus();
-        };
-
-        document.addEventListener("pointerdown", onPointerDown);
-        document.addEventListener("keydown", onKeyDown);
-
-        return () => {
-            document.removeEventListener("pointerdown", onPointerDown);
-            document.removeEventListener("keydown", onKeyDown);
-        };
-    }, [open]);
+    useDismiss(open, setOpen, header, menuButton);
 
     const organizationId =
         user?.current_organization_id ?? user?.organizations[0]?.id;
@@ -166,18 +143,7 @@ export default function AppLayout() {
                             className={`border-slate-300 bg-white p-2 sm:p-2.5 ${PLAIN_BUTTON}`}
                         />
 
-                        <button
-                            type="button"
-                            title="Logout"
-                            onClick={logout}
-                            className={`flex items-center gap-2 rounded-lg border border-slate-300 bg-white p-2 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:p-2.5 sm:px-3.5 xl:max-2xl:px-2.5 ${PLAIN_BUTTON}`}
-                        >
-                            <LogOut aria-hidden="true" size={18} />
-                            {/* Between these sizes the links need the room. */}
-                            <span className="max-sm:sr-only xl:max-2xl:sr-only">
-                                Logout
-                            </span>
-                        </button>
+                        <ProfileMenu />
 
                         <button
                             ref={menuButton}

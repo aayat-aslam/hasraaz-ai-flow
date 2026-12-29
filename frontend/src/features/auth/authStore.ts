@@ -9,6 +9,8 @@ interface User {
     name: string;
     email: string;
     theme: Theme;
+    // The name of the file, see avatarUrl.
+    avatar?: string | null;
     current_organization_id: string | null;
     organizations: Array<{
         id: string;
@@ -56,6 +58,9 @@ interface AuthState {
 
     /** Shows at once, and goes back if it could not be saved. */
     setTheme: (theme: Theme) => Promise<void>;
+
+    /** Null removes the photo. */
+    setAvatar: (photo: Blob | null) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -216,5 +221,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
             throw error;
         }
+    },
+
+    setAvatar: async (photo) => {
+        const before = get().user;
+
+        if (!before) return;
+
+        let avatar: string | null = null;
+
+        if (photo) {
+            avatar = await authService.uploadAvatar(photo);
+        } else {
+            await authService.deleteAvatar();
+        }
+
+        set(({ user }) =>
+            // Someone else may have logged in meanwhile.
+            user?.id === before.id ? { user: { ...user, avatar } } : {}
+        );
     },
 }));
