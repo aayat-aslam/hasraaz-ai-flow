@@ -42,7 +42,7 @@ const workflow = (revision: number, update = true): Workflow => ({
     created_at: "",
     updated_at: "",
     revision,
-    can: { update, publish: true, delete: true },
+    can: { update, publish: true, delete: true, execute: true },
 });
 
 const failure = (status: number, message: string) =>

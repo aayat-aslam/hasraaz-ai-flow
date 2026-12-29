@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\Billing\SyncSubscription;
 use App\Jobs\PublishExecutionEvent;
 use App\Jobs\RunWorkflowNode;
-use App\Jobs\SyncBillingSubscription;
 use App\Models\User;
 use App\Services\Monitoring\OperationalIncidents;
 use App\Services\Monitoring\OperationalMetrics;
+use App\Services\OrganizationService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -111,7 +113,7 @@ class OperationalMonitoringTest extends TestCase
             $supervisors = collect($plan->toSupervisorOptions()[$environment] ?? $plan->toSupervisorOptions()['*'])
                 ->keyBy('queue');
 
-            foreach ([new RunWorkflowNode('n'), new PublishExecutionEvent('e'), new SyncBillingSubscription('b')] as $job) {
+            foreach ([new RunWorkflowNode('n'), new PublishExecutionEvent('e'), new SyncSubscription('b')] as $job) {
                 $this->assertGreaterThanOrEqual($job->timeout, $supervisors[$job->queue]->timeout);
                 $this->assertLessThan(
                     config('queue.connections.redis.retry_after'),
@@ -201,6 +203,43 @@ class OperationalMonitoringTest extends TestCase
         $this->assertSame('warning', $health['status']);
         $this->assertSame('warning', $health['checks']['failed_jobs']['status']);
         $this->assertSame('warning', $health['checks']['live_updates']['status']);
+    }
+
+    public function test_health_warns_about_payments_that_need_attention(): void
+    {
+        $this->assertSame('ok', $this->health()[1]['checks']['billing']['status']);
+
+        $this->seed(RolePermissionSeeder::class);
+
+        foreach ([['unknown', 'none'], ['active', 'none'], ['past_due', 'unknown']] as [$status, $cancel]) {
+            $organization = app(OrganizationService::class)
+                ->createForUser(User::factory()->create(), 'Company');
+
+            DB::table('billing_subscriptions')->insert([
+                'id' => (string) Str::uuid(),
+                'organization_id' => $organization->id,
+                'plan_code' => 'starter',
+                'provider' => 'razorpay',
+                'idempotency_key' => (string) Str::uuid(),
+                'price_reference' => 'plan_1',
+                'currency' => 'INR',
+                'amount_minor' => 9900,
+                'status' => $status,
+                'cancel_state' => $cancel,
+                'last_verified_at' => now()->subMinutes(61),
+            ]);
+        }
+
+        $check = $this->health()[1]['checks']['billing'];
+
+        $this->assertSame('warning', $check['status']);
+        $this->assertSame(
+            '1 checkouts not confirmed, 1 cancellations not confirmed, 1 paid plans not verified in time.',
+            $check['message']
+        );
+        $this->assertSame(3, $check['open_subscriptions']);
+        $this->assertSame(0, $check['queue_depth']);
+        $this->assertSame(0, $check['unknown_ai_reservations']);
     }
 
     public function test_a_check_that_breaks_does_not_hide_the_others(): void

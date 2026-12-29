@@ -45,6 +45,15 @@ import ExecutionMonitorPage from
 import MonitoringDashboardPage from
         "./features/monitoring/pages/MonitoringDashboardPage";
 
+import InvoicePage from
+        "./features/billing/pages/InvoicePage";
+
+import BillingPage from
+        "./features/billing/pages/BillingPage";
+
+import PricingPage from
+        "./features/billing/pages/PricingPage";
+
 function AppContent() {
   const fetchUser = useAuthStore(
       (state) => state.fetchUser
@@ -53,6 +62,20 @@ function AppContent() {
   useEffect(() => {
     fetchUser();
   }, [fetchUser]);
+
+  // Another tab switched the organization. This one would go on showing the old
+  // one, but save to the new one.
+  useEffect(() => {
+    const onStorage = ({ key, oldValue, newValue }: StorageEvent) => {
+      if (key === "current_organization_id" && oldValue && newValue) {
+        window.location.assign("/dashboard");
+      }
+    };
+
+    window.addEventListener("storage", onStorage);
+
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const theme = useAuthStore((state) => state.user?.theme);
 
@@ -128,6 +151,21 @@ function AppContent() {
             <Route
                 path="/executions/:id/monitor"
                 element={<ExecutionMonitorPage />}
+            />
+
+            <Route
+                path="/billing"
+                element={<BillingPage />}
+            />
+
+            <Route
+                path="/billing/invoices/:id"
+                element={<InvoicePage />}
+            />
+
+            <Route
+                path="/pricing"
+                element={<PricingPage />}
             />
 
           </Route>

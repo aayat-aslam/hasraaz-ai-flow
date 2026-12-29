@@ -53,6 +53,14 @@
   --glass-middle: 62%;
   --glass-bottom: 76%;
   --glass-light: 1;
+
+  /* Code, in the colours of VS Code. */
+  --code-page: #ffffff;
+  --code-bar: #f8f8f8;
+  --code-border: #e5e5e5;
+  --code-text: #3b3b3b;
+  --code-number: #6e7681;
+  --code-accent: #005fb8;
 }
 
 /* The dark theme. Classes such as bg-white and text-gray-700 follow it by
@@ -77,6 +85,13 @@
   --glass-middle: 72%;
   --glass-bottom: 78%;
   --glass-light: 0.16;
+
+  --code-page: #1f1f1f;
+  --code-bar: #181818;
+  --code-border: #2b2b2b;
+  --code-text: #cccccc;
+  --code-number: #6e7681;
+  --code-accent: #0078d4;
 
   /* The underside of a block is lighter, or it would disappear. */
   --shade: 82%;
@@ -150,6 +165,49 @@ body,
   --logo-tint: 14%;
 }
 
+/* An invoice is paper: light in the dark theme too, on screen and in print. */
+.invoice-paper {
+  color-scheme: light;
+  color: #0f172a;
+  background-color: white;
+  print-color-adjust: exact;
+
+  --color-gray-600: #4b5563;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-700: #334155;
+  --color-amber-100: #fef3c7;
+  --color-amber-900: #78350f;
+  --color-brand-green-light: #ecfbe6;
+  --text-color-brand-blue: var(--color-brand-blue);
+  --text-color-brand-green-dark: var(--color-brand-green-dark);
+}
+
+/* The logo's blue, with faint rings that recall its round shape. */
+.invoice-hero {
+  background:
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.1) 5rem, transparent calc(5rem + 1px)),
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.07) 9rem, transparent calc(9rem + 1px)),
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.05) 14rem, transparent calc(14rem + 1px)),
+    linear-gradient(120deg, #0a1766, var(--color-brand-blue));
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  /* Or the dark theme would print a black sheet. */
+  :root[data-theme="dark"] {
+    color-scheme: light;
+  }
+
+  body {
+    background: none;
+  }
+}
+
 /* React Flow would follow the computer's setting instead of the theme. */
 :root .workflow-canvas {
   color-scheme: inherit;
@@ -160,6 +218,15 @@ body,
   --xy-controls-button-background-color-hover: var(--color-slate-100);
   --xy-controls-button-border-color: var(--color-slate-200);
   --xy-minimap-background-color: var(--background-color-white);
+}
+
+/* A word in code has its colour in both themes. */
+.code-token {
+  color: var(--code-light);
+}
+
+[data-theme="dark"] .code-token {
+  color: var(--code-dark);
 }
 
 /* The front of a glass card. --glass is the card's colour. */

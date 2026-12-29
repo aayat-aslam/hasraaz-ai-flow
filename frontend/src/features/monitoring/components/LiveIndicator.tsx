@@ -10,7 +10,7 @@ const looks: Record<Connection, { label: string; dot: string }> = {
         label: `Updates every ${POLL_MS / 1000} seconds`,
         dot: "bg-brand-amber",
     },
-    stopped: { label: "Final result", dot: "bg-slate-300" },
+    stopped: { label: "Run finished", dot: "bg-slate-300" },
 };
 
 export default function LiveIndicator({

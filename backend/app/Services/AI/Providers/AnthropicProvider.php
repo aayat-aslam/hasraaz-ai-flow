@@ -29,7 +29,19 @@ class AnthropicProvider implements AIProviderInterface
             'messages' => [
                 [
                     'role' => 'user',
-                    'content' => $request->input,
+                    'content' => $request->images === []
+                        ? $request->input
+                        : [
+                            ...array_map(static fn (array $image) => [
+                                'type' => 'image',
+                                'source' => [
+                                    'type' => 'base64',
+                                    'media_type' => $image['type'],
+                                    'data' => $image['data'],
+                                ],
+                            ], $request->images),
+                            ['type' => 'text', 'text' => $request->input],
+                        ],
                 ],
             ],
         ];

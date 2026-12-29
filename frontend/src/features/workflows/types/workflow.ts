@@ -67,6 +67,7 @@ export interface Workflow {
         update: boolean;
         publish: boolean;
         delete: boolean;
+        execute: boolean;
     };
 }
 

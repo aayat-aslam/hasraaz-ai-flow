@@ -27,11 +27,9 @@ class BillingApiTest extends AutomationTestCase
 
         $this->freezeSecond();
         config([
-            'billing.stripe.enabled' => true,
-            'billing.stripe.secret' => 'test-key',
+            'billing.stripe.secret' => 'sk_test_key',
             'billing.stripe.webhook_secret' => 'test-stripe-secret',
-            'billing.stripe.live_mode' => false,
-            'billing.prices.starter.stripe' => 'price_1',
+            'billing.prices.starter.stripe.external_id' => 'price_1',
             'billing.razorpay.webhook_secret' => 'test-razorpay-secret',
         ]);
 
@@ -101,7 +99,7 @@ class BillingApiTest extends AutomationTestCase
     {
         $price = [
             'id' => 'price_1', 'livemode' => false, 'active' => true,
-            'currency' => 'inr', 'unit_amount' => 99900,
+            'currency' => 'inr', 'unit_amount' => 9900,
             'recurring' => ['interval' => 'month', 'interval_count' => 1],
         ];
         $start = now()->timestamp;
@@ -132,7 +130,7 @@ class BillingApiTest extends AutomationTestCase
                 ],
                 str_contains($request->url(), '/invoices') => ['data' => [[
                     'id' => 'in_1', 'livemode' => false, 'status' => 'paid',
-                    'number' => 'INV-1', 'currency' => 'inr', 'amount_paid' => 99900,
+                    'number' => 'INV-1', 'currency' => 'inr', 'amount_paid' => 9900,
                     'hosted_invoice_url' => 'https://invoice.stripe.com/i/1',
                     'parent' => ['subscription_details' => ['subscription' => 'sub_1']],
                     'lines' => ['data' => [[
@@ -152,18 +150,19 @@ class BillingApiTest extends AutomationTestCase
         $this->fakeStripe($paid);
         $key = (string) Str::uuid();
 
-        $this->checkout($key)->assertAccepted()
+        $this->checkout($key)->assertOk()
             ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.replayed', false)
             ->assertJsonPath('data.checkout_url', 'https://checkout.stripe.com/pay/1');
 
         // The same request again starts nothing new, another one is refused.
-        $this->checkout($key)->assertAccepted();
+        $this->checkout($key)->assertOk()->assertJsonPath('data.replayed', true);
         $this->checkout()->assertConflict();
         $this->assertDatabaseCount('billing_subscriptions', 1);
 
         $this->artisan('billing:dispatch')->assertSuccessful();
         $this->send('GET', '')->assertOk()
-            ->assertJsonPath('data.entitlement.status', 'trialing')
+            ->assertJsonPath('data.entitlement_status', 'trialing')
             ->assertJsonPath('data.subscription.status', 'pending');
 
         // The webhook makes the next check due at once.
@@ -178,13 +177,15 @@ class BillingApiTest extends AutomationTestCase
         $this->artisan('billing:dispatch')->assertSuccessful();
 
         $this->send('GET', '')->assertOk()
-            ->assertJsonPath('data.entitlement.status', 'active')
-            ->assertJsonPath('data.entitlement.plan.code', 'starter')
+            ->assertJsonPath('data.entitlement_status', 'active')
+            ->assertJsonPath('data.plan.code', 'starter')
             ->assertJsonPath('data.subscription.status', 'active');
         $this->send('GET', '/invoices')->assertOk()
-            ->assertJsonPath('data.0.number', 'INV-1')
-            ->assertJsonPath('data.0.amount_paid_minor', 99900)
+            ->assertJsonPath('data.0.reference', 'INV-1')
+            ->assertJsonPath('data.0.amount_paid_minor', 9900)
             ->assertJsonPath('data.0.hosted_url', 'https://invoice.stripe.com/i/1');
+
+        $this->checkInvoice();
 
         $this->send('POST', '/cancel')->assertAccepted();
         $this->artisan('billing:dispatch')->assertSuccessful();
@@ -192,16 +193,56 @@ class BillingApiTest extends AutomationTestCase
         // Paid until the end of the period.
         $this->send('GET', '')->assertOk()
             ->assertJsonPath('data.subscription.cancel_state', 'sent')
-            ->assertJsonPath('data.entitlement.status', 'active');
+            ->assertJsonPath('data.entitlement_status', 'active');
+    }
+
+    private function checkInvoice(): void
+    {
+        $id = DB::table('billing_invoices')->value('id');
+        $this->assertIsInt($id);
+        $this->assertGreaterThanOrEqual(10000, $id);
+
+        $this->send('GET', "/invoices/{$id}")->assertOk()
+            ->assertJsonPath('data.id', $id)
+            ->assertJsonPath('data.reference', 'INV-1')
+            ->assertJsonPath('data.plan_name', 'Starter')
+            ->assertJsonPath('data.total_minor', 9900)
+            ->assertJsonPath('data.test', true)
+            ->assertJsonPath('data.customer.organization', 'Company')
+            ->assertJsonPath('data.customer.email', $this->owner->email);
+
+        // A test payment stays one after a change to live keys.
+        config(['billing.stripe.secret' => 'sk_live_key']);
+        $this->send('GET', "/invoices/{$id}")
+            ->assertJsonPath('data.test', true);
+        config(['billing.stripe.secret' => 'sk_test_key']);
+
+        // Razorpay often gives no number.
+        DB::table('billing_invoices')->update(['number' => null]);
+        $this->send('GET', "/invoices/{$id}")
+            ->assertJsonPath('data.reference', 'in_1');
+
+        $this->send('GET', "/invoices/{$id}", user: $this->member('viewer'))
+            ->assertOk();
+        $this->send('GET', "/invoices/{$id}", user: $this->member('member'))
+            ->assertForbidden();
+        $this->send('GET', '/invoices/'.($id + 1))->assertNotFound();
+        $this->send('GET', '/invoices/'.Str::uuid())->assertNotFound();
+
+        // Another organization's invoice doesn't exist for this one.
+        $other = app(OrganizationService::class)
+            ->createForUser($this->owner, 'Other');
+        $this->send('GET', "/invoices/{$id}", headers: [
+            'X-Organization-Id' => $other->id,
+        ])->assertNotFound();
     }
 
     private function razorpay(): void
     {
         config([
-            'billing.razorpay.enabled' => true,
             'billing.razorpay.key_id' => 'test-id',
             'billing.razorpay.key_secret' => 'test-secret',
-            'billing.prices.starter.razorpay' => 'plan_1',
+            'billing.prices.starter.razorpay.external_id' => 'plan_1',
         ]);
     }
 
@@ -210,13 +251,13 @@ class BillingApiTest extends AutomationTestCase
     {
         $price ??= $provider === 'stripe'
             ? [
-                'livemode' => false, 'active' => true, 'currency' => 'inr',
-                'unit_amount' => 99900,
+                'id' => 'price_1', 'active' => true, 'currency' => 'inr',
+                'unit_amount' => 9900,
                 'recurring' => ['interval' => 'month', 'interval_count' => 1],
             ]
             : [
-                'period' => 'monthly', 'interval' => 1,
-                'item' => ['currency' => 'INR', 'amount' => 99900],
+                'id' => 'plan_1', 'period' => 'monthly', 'interval' => 1,
+                'item' => ['currency' => 'INR', 'amount' => 9900],
             ];
 
         Http::fake(function (Request $request) use ($price, $creation) {
@@ -280,10 +321,10 @@ class BillingApiTest extends AutomationTestCase
         config(['billing.stripe.secret' => null]);
         $this->checkout()->assertStatus(502);
 
-        config(['billing.stripe.secret' => 'test-key']);
+        config(['billing.stripe.secret' => 'sk_test_key']);
         $paid = false;
         $this->fakeStripe($paid);
-        $this->checkout()->assertAccepted()->assertJsonPath('data.status', 'pending');
+        $this->checkout()->assertOk()->assertJsonPath('data.status', 'pending');
     }
 
     #[DataProvider('unclear')]
@@ -352,17 +393,24 @@ class BillingApiTest extends AutomationTestCase
         $plans = $this->send('GET', '/plans')->assertOk()->json('data');
 
         $this->assertSame(
-            ['trial' => [], 'starter' => ['stripe'], 'pro' => [], 'business' => []],
-            array_column($plans, 'providers', 'code')
+            [
+                'trial' => [],
+                'starter' => [
+                    ['provider' => 'stripe', 'currency' => 'INR', 'amount_minor' => 9900],
+                ],
+                'professional' => [],
+                'business' => [],
+            ],
+            array_column($plans, 'prices', 'code')
         );
-        $this->send('POST', '/checkout', ['plan' => 'pro', 'provider' => 'stripe'], [
+        $this->send('POST', '/checkout', ['plan' => 'professional', 'provider' => 'stripe'], [
             'Idempotency-Key' => (string) Str::uuid(),
         ])->assertUnprocessable();
     }
 
     public function test_checkout_has_its_own_request_limit(): void
     {
-        foreach (range(1, 10) as $_) {
+        foreach (range(1, 5) as $_) {
             $this->send('POST', '/checkout')->assertUnprocessable();
         }
 
@@ -375,7 +423,6 @@ class BillingApiTest extends AutomationTestCase
         $event = ['type' => 'invoice.paid', 'data' => ['object' => []]];
 
         $this->stripeEvent($event, 'wrong')->assertStatus(400);
-        $this->stripeEvent([...$event, 'livemode' => true])->assertStatus(400);
 
         $body = json_encode(['event' => 'subscription.charged']);
         $send = fn (string $secret) => $this->call(

@@ -5,7 +5,7 @@ namespace App\Policies;
 use App\Models\Organization;
 use App\Models\User;
 
-class OrganizationBillingPolicy
+final class OrganizationBillingPolicy
 {
     public function view(
         User $user,
@@ -13,7 +13,7 @@ class OrganizationBillingPolicy
     ): bool {
         return $user->hasPermission(
             'billing.view',
-            (string) $organization->id
+            $organization->id
         );
     }
 
@@ -22,8 +22,11 @@ class OrganizationBillingPolicy
         Organization $organization
     ): bool {
         return $user->hasPermission(
+            'billing.view',
+            $organization->id
+        ) && $user->hasPermission(
             'billing.manage',
-            (string) $organization->id
+            $organization->id
         );
     }
 }

@@ -17,6 +17,9 @@ class OrganizationService
     ): Organization {
         return DB::transaction(function () use ($user, $name) {
 
+            // Two at the same time would both get the free trial.
+            User::query()->whereKey($user->id)->lockForUpdate()->first();
+
             $organization = Organization::create([
                 'name' => $name,
                 'slug' => $this->generateSlug($name),
@@ -24,9 +27,9 @@ class OrganizationService
                 'status' => 'active',
             ]);
 
-            // Starts the free trial.
+            // Starts the free trial, if it is the user's first one.
             app(BillingAccounts::class)
-                ->lock((string) $organization->id);
+                ->initialize((string) $organization->id);
 
             $ownerRole = Role::where('slug', 'owner')->firstOrFail();
 
@@ -47,7 +50,8 @@ class OrganizationService
 
     private function generateSlug(string $name): string
     {
-        $baseSlug = Str::slug($name);
+        // The column holds 255 characters, with the ending.
+        $baseSlug = Str::substr(Str::slug($name), 0, 240);
 
         do {
             $slug = $baseSlug.'-'.Str::lower(Str::random(6));

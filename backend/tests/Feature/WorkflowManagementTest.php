@@ -486,18 +486,19 @@ class WorkflowManagementTest extends TestCase
         $workflow = $this->createWorkflow();
 
         $expected = [
-            'admin' => [true, true, true],
-            'member' => [true, false, false],
-            'viewer' => [false, false, false],
+            'admin' => [true, true, true, true],
+            'member' => [true, false, false, true],
+            'viewer' => [false, false, false, false],
         ];
 
-        foreach ($expected as $role => [$update, $publish, $delete]) {
+        foreach ($expected as $role => [$update, $publish, $delete, $execute]) {
             $this->actAs($role);
 
             $this->api()->getJson("/api/v1/workflows/{$workflow->id}")
                 ->assertJsonPath('data.can.update', $update)
                 ->assertJsonPath('data.can.publish', $publish)
-                ->assertJsonPath('data.can.delete', $delete);
+                ->assertJsonPath('data.can.delete', $delete)
+                ->assertJsonPath('data.can.execute', $execute);
         }
     }
 

@@ -48,7 +48,7 @@ class DemoDataTest extends TestCase
         $this->artisan('demo:data')->assertSuccessful();
 
         // The demo organizations can run workflows.
-        $this->assertSame(0, DB::table('billing_accounts')
+        $this->assertSame(0, DB::table('organization_billing')
             ->where('trial_ends_at', '<', now()->addDays(13))->count());
 
         foreach ($this->snapshot() as $table => $rows) {
@@ -101,7 +101,7 @@ class DemoDataTest extends TestCase
         DB::table('billing_usage_months')->insert([
             'organization_id' => DB::table('organizations')
                 ->where('name', 'Demo Company')->value('id'),
-            'period' => now()->startOfMonth()->toDateString(),
+            'period_start' => now()->startOfMonth()->toDateString(),
         ]);
 
         $this->artisan('demo:data --remove')->assertSuccessful();

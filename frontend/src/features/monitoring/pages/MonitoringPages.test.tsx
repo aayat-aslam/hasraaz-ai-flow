@@ -4,9 +4,11 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { monitoringApi } from "../../../api/monitoringApi";
+import { workflowApi } from "../../../api/workflowApi";
 import { createMonitoringEcho } from "../../../services/monitoringEcho";
 import { useAuthStore } from "../../auth/authStore";
 import { POLL_MS, SAFETY_MS, SETTLE_MS } from "../hooks/useLiveMonitoring";
+import type { Workflow } from "../../workflows/types/workflow";
 import type {
     ExecutionEvent,
     ExecutionSnapshot,
@@ -21,7 +23,12 @@ vi.mock("../../../api/monitoringApi", () => ({
         executions: vi.fn(),
         snapshot: vi.fn(),
         events: vi.fn(),
+        nodeData: vi.fn(),
     },
+}));
+
+vi.mock("../../../api/workflowApi", () => ({
+    workflowApi: { get: vi.fn(), run: vi.fn(), uploadImage: vi.fn() },
 }));
 
 vi.mock("../../../services/monitoringEcho", () => ({
@@ -170,6 +177,7 @@ beforeEach(() => {
     vi.resetAllMocks();
     signIn("workflows.view");
     vi.mocked(createMonitoringEcho).mockReturnValue(null);
+    vi.mocked(workflowApi.get).mockRejectedValue(refused(404));
     vi.mocked(snapshot).mockResolvedValue(execution());
     vi.mocked(events).mockResolvedValue({
         data: [], last_event_id: 0, has_more: false,
@@ -251,7 +259,7 @@ describe("live updates", () => {
         );
         await open("/executions/run/monitor");
 
-        expect(screen.getByText("Final result")).toBeTruthy();
+        expect(screen.getByText("Run finished")).toBeTruthy();
         expect(screen.getByText("1 min 5 s")).toBeTruthy();
         expect(disconnect).toHaveBeenCalled();
         await later(SAFETY_MS * 2);
@@ -357,6 +365,265 @@ describe("run page", () => {
     });
 });
 
+describe("node data", () => {
+    const { nodeData } = monitoringApi;
+    const [start, answer] = execution().nodes;
+    const output = {
+        ...start, id: "n3", name: "Done", node_key: "c", node_type: "output",
+    };
+    const finished = (nodes = [start, output]) =>
+        vi.mocked(snapshot).mockResolvedValue(
+            execution({
+                status: "succeeded", finished_at: "2026-12-28T10:01:05Z", nodes,
+            })
+        );
+    const click = async (name: string) => {
+        fireEvent.click(screen.getByRole("button", { name }));
+        await later(0);
+    };
+
+    it("shows the result of a run that succeeded", async () => {
+        finished();
+        vi.mocked(nodeData).mockResolvedValue({
+            input: null, output: { summary: "Short." },
+        });
+        await open("/executions/run/monitor");
+
+        expect(nodeData).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(nodeData).mock.calls[0].slice(0, 3)).toEqual([
+            "org", "run", "n3",
+        ]);
+        expect(
+            screen.getByRole("region", { name: "Result of Done" }).textContent
+        ).toBe("Short.");
+    });
+
+    it("closes the result and opens it again without loading it again", async () => {
+        finished();
+        vi.mocked(nodeData).mockResolvedValue({ input: null, output: { summary: "Sunny." } });
+        await open("/executions/run/monitor");
+
+        const button = screen.getByRole("button", { name: "Result" });
+        const result = () => screen.queryByRole("region", { name: "Result of Done" });
+
+        expect(button.getAttribute("aria-expanded")).toBe("true");
+        expect(result()).toBeTruthy();
+
+        await click("Result");
+        expect(button.getAttribute("aria-expanded")).toBe("false");
+        expect(result()).toBeNull();
+
+        await click("Result");
+        expect(result()).toBeTruthy();
+        expect(nodeData).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows what a node passed on once, as text", async () => {
+        finished([start, answer]);
+        vi.mocked(nodeData).mockResolvedValue({
+            input: { text: "Weather?" }, output: { text: "Weather?" },
+        });
+        await open("/executions/run/monitor");
+        await click("Show data of Start");
+
+        expect(
+            screen.getByRole("region", { name: "Input of Start" }).textContent
+        ).toBe("Weather?");
+        expect(screen.queryByRole("region", { name: "Result of Start" })).toBeNull();
+    });
+
+    it("shows both when the result differs from the input", async () => {
+        finished([start, { ...answer, status: "succeeded" }]);
+        vi.mocked(nodeData).mockResolvedValue({
+            input: { text: "Weather?" }, output: { summary: "Sunny." },
+        });
+        await open("/executions/run/monitor");
+        await click("Show data of Answer");
+
+        expect(
+            screen.getByRole("region", { name: "Input of Answer" }).textContent
+        ).toBe("Weather?");
+        expect(
+            screen.getByRole("region", { name: "Result of Answer" }).textContent
+        ).toBe("Sunny.");
+    });
+
+    it("says whether a condition was met, and why", async () => {
+        const check = {
+            ...answer, name: "Has my email?", node_type: "condition",
+            status: "succeeded" as const,
+        };
+        const rule = {
+            field: "text", operator: "contains", value: "sara", found: true,
+            met: false,
+        };
+        const text = { text: "Weather?" };
+        finished([check]);
+        vi.mocked(nodeData).mockResolvedValue({
+            input: text, output: text,
+            condition: {
+                met: false, mode: "all", rules: [rule],
+                next: ["Summarize"], skipped: ["Send email"],
+            },
+        });
+        await open("/executions/run/monitor");
+        await click("Show data of Has my email?");
+
+        expect(screen.getByText("Weather?")).toBeTruthy();
+        expect(screen.getByText("Condition not met")).toBeTruthy();
+        expect(screen.getByText('Doesn\'t contain "sara"')).toBeTruthy();
+        expect(screen.getByText(/^So, I will/).textContent).toBe(
+            "So, I will not run Send email. Instead, I will run Summarize."
+        );
+        expect(screen.getByText("Summarize").tagName).toBe("STRONG");
+
+        // With more fields, each rule names its own.
+        const order = { ...text, total: 7 };
+        await click("Hide data of Has my email?");
+        vi.mocked(nodeData).mockResolvedValue({
+            input: order, output: order,
+            condition: {
+                met: true, mode: "any", next: ["Merge", "Log"], skipped: [],
+                rules: [
+                    rule,
+                    { ...rule, field: "total", operator: "gt", value: 5, met: true },
+                    { ...rule, field: "name", found: false },
+                ],
+            },
+        });
+        await click("Show data of Has my email?");
+
+        expect(screen.getByText("Condition met (any rule is enough)")).toBeTruthy();
+        expect(screen.getByText('text doesn\'t contain "sara"')).toBeTruthy();
+        expect(screen.getByText("total is more than 5")).toBeTruthy();
+        expect(screen.getByText(/^So, I will/).textContent).toBe(
+            "So, I will run Merge and Log."
+        );
+        expect(screen.getByText("name is not in the input")).toBeTruthy();
+    });
+
+    it("shows what an output node returned as the final result", async () => {
+        finished();
+        const passedOn = { summary: "Sunny." };
+        vi.mocked(nodeData).mockResolvedValue({ input: passedOn, output: passedOn });
+        await open("/executions/run/monitor");
+        await click("Show data of Done");
+
+        expect(
+            screen.getByRole("region", { name: "Final result of Done" }).textContent
+        ).toBe("Sunny.");
+        expect(screen.queryByText("Input")).toBeNull();
+        // The card at the top.
+        expect(screen.getByRole("region", { name: "Result of Done" })).toBeTruthy();
+    });
+
+    it("keeps the input of an output node that returned a part of it", async () => {
+        finished();
+        vi.mocked(nodeData).mockResolvedValue({
+            input: { summary: "Sunny.", language: "en" }, output: "Sunny.",
+        });
+        await open("/executions/run/monitor");
+        await click("Show data of Done");
+
+        expect(screen.getByRole("region", { name: "Input of Done" })).toBeTruthy();
+        expect(
+            screen.getByRole("region", { name: "Final result of Done" }).textContent
+        ).toBe("Sunny.");
+    });
+
+    it.each([
+        ["several fields", { summary: "Short.", language: "en" }],
+        ["a number", { total: 5 }],
+        ["a list", ["Short."]],
+    ])("keeps the fields of a result with %s", async (_, result) => {
+        finished();
+        vi.mocked(nodeData).mockResolvedValue({ input: null, output: result });
+        await open("/executions/run/monitor");
+
+        expect(
+            screen.getByRole("region", { name: "Result of Done" }).textContent
+        ).toBe(JSON.stringify(result, null, 2));
+    });
+
+    it("shows code in an answer as code", async () => {
+        finished();
+        vi.mocked(nodeData).mockResolvedValue({
+            input: null,
+            output: { summary: "Here it is:\n```php\n<?php\necho 1;\n```\nDone." },
+        });
+        await open("/executions/run/monitor");
+
+        expect(screen.getByText("Here it is:")).toBeTruthy();
+        expect(screen.getByText("Done.")).toBeTruthy();
+        expect(
+            screen.getByRole("region", { name: "Code in PHP" }).textContent
+        ).toBe("<?php\necho 1;\n");
+        expect(screen.queryByText(/```/)).toBeNull();
+    });
+
+    it("shows no result before the run succeeded", async () => {
+        await open("/executions/run/monitor");
+
+        expect(screen.queryByText("Result")).toBeNull();
+        expect(nodeData).not.toHaveBeenCalled();
+    });
+
+    it("loads the data of a node when asked, and hides it again", async () => {
+        const skipped = {
+            ...answer, id: "n4", name: "Other", status: "skipped" as const,
+            started_at: null,
+        };
+        finished([start, skipped]);
+        vi.mocked(nodeData).mockResolvedValue({ input: [], output: "Line 1\nLine 2" });
+        await open("/executions/run/monitor");
+
+        expect(nodeData).not.toHaveBeenCalled();
+        expect(screen.queryByRole("button", { name: "Show data of Other" })).toBeNull();
+
+        await click("Show data of Start");
+        expect(screen.getByText("Empty")).toBeTruthy();
+        expect(
+            screen.getByRole("region", { name: "Result of Start" }).textContent
+        ).toBe("Line 1\nLine 2");
+
+        await click("Hide data of Start");
+        expect(screen.queryByText("Empty")).toBeNull();
+    });
+
+    it("loads again once an open node has finished", async () => {
+        vi.mocked(nodeData).mockResolvedValue({ input: "Question", output: null });
+        await open("/executions/run/monitor");
+        await click("Show data of Answer");
+
+        expect(screen.getByText("Question")).toBeTruthy();
+        expect(screen.queryByText("Result")).toBeNull();
+
+        vi.mocked(nodeData).mockResolvedValue({ input: "Question", output: "Reply" });
+        vi.mocked(snapshot).mockResolvedValue(
+            execution({ nodes: [start, { ...answer, status: "succeeded" }] })
+        );
+        await later(POLL_MS);
+        expect(screen.getByText("Reply")).toBeTruthy();
+
+        // Not with every poll.
+        await later(POLL_MS * 2);
+        expect(nodeData).toHaveBeenCalledTimes(2);
+    });
+
+    it("can be tried again after an error", async () => {
+        finished();
+        vi.mocked(nodeData)
+            .mockRejectedValueOnce(refused(500))
+            .mockResolvedValue({ input: null, output: false });
+        await open("/executions/run/monitor");
+
+        expect(screen.getByRole("alert").textContent).toContain("Unable to load");
+        await click("Try again");
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(screen.getByText("false")).toBeTruthy();
+    });
+});
+
 describe("monitoring page", () => {
     it("shows totals, problems and links to each run", async () => {
         vi.mocked(monitoringApi.dashboard).mockResolvedValue(
@@ -436,5 +703,92 @@ describe("monitoring page", () => {
 
         expect(screen.getByText("Monitoring is unavailable.")).toBeTruthy();
         expect(monitoringApi.dashboard).not.toHaveBeenCalled();
+    });
+});
+
+describe("run again", () => {
+    const fields = [
+        { name: "text", type: "text", required: true },
+        { name: "photo", type: "image", required: true },
+        { name: "urgent", type: "yes_no" },
+    ];
+    const input = {
+        text: "Hello", photo: { file: "a.jpg", name: "cat.png" }, urgent: true,
+    };
+    const workflow = (execute = true) =>
+        vi.mocked(workflowApi.get).mockResolvedValue({
+            id: "wf", organization_id: "org", status: "published",
+            published_version_id: "v2", can: { execute },
+            published_version: {
+                definition: {
+                    nodes: [{
+                        id: "a", type: "trigger", position: { x: 0, y: 0 },
+                        data: { input_fields: JSON.stringify(fields) },
+                    }],
+                    edges: [], settings: {},
+                },
+            },
+        } as unknown as Workflow);
+    const finished = (changes: Partial<ExecutionSnapshot> = {}) =>
+        vi.mocked(snapshot).mockResolvedValue(
+            execution({
+                trigger_type: "manual", status: "failed",
+                finished_at: "2026-12-28T10:01:05Z", ...changes,
+            })
+        );
+    const button = () => screen.queryByRole("button", { name: "Run again" });
+
+    beforeEach(() => {
+        HTMLDialogElement.prototype.showModal = function () {
+            this.open = true;
+        };
+    });
+
+    it("starts a new run with the same input, and opens it", async () => {
+        finished();
+        workflow();
+        vi.mocked(monitoringApi.nodeData).mockResolvedValue({ input, output: input });
+        vi.mocked(workflowApi.run).mockResolvedValue({ id: "run-2" });
+        await open("/executions/run/monitor");
+
+        fireEvent.click(button()!);
+        await later(0);
+        expect(screen.getByLabelText<HTMLInputElement>("Text").value).toBe("Hello");
+        expect(screen.getByLabelText<HTMLInputElement>("Urgent").checked).toBe(true);
+        expect(screen.getByText(/The file of the last run is used/)).toBeTruthy();
+
+        fireEvent.click(screen.getByText("Start run"));
+        await later(0);
+        expect(vi.mocked(workflowApi.run).mock.calls[0].slice(0, 2)).toEqual([
+            "wf", input,
+        ]);
+        expect(vi.mocked(snapshot).mock.lastCall![1]).toBe("run-2");
+    });
+
+    it("keeps what was changed when the dialog is opened again", async () => {
+        finished();
+        workflow();
+        vi.mocked(monitoringApi.nodeData).mockResolvedValue({ input, output: input });
+        await open("/executions/run/monitor");
+        fireEvent.click(button()!);
+        await later(0);
+        fireEvent.change(screen.getByLabelText("Text"), { target: { value: "New" } });
+        fireEvent.click(button()!);
+        await later(0);
+
+        expect(screen.getByLabelText<HTMLInputElement>("Text").value).toBe("New");
+    });
+
+    it.each<[string, Partial<ExecutionSnapshot>, boolean]>([
+        ["a scheduled run", { trigger_type: "schedule" }, true],
+        ["a run that goes on", { status: "running", finished_at: null }, true],
+        ["someone who may not run it", {}, false],
+    ])("is not there for %s", async (_, changes, execute) => {
+        finished(changes);
+        workflow(execute);
+        await open("/executions/run/monitor");
+
+        expect(screen.getByText("Nodes finished")).toBeTruthy();
+        expect(button()).toBeNull();
     });
 });

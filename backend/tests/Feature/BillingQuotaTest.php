@@ -59,7 +59,7 @@ class BillingQuotaTest extends AutomationTestCase
 
         $this->startRun($workflow, $user)->assertAccepted();
         $this->startRun($workflow, $user)->assertTooManyRequests()
-            ->assertJsonPath('message', 'Monthly workflow execution limit exceeded.');
+            ->assertJsonPath('message', 'Monthly workflow execution quota exceeded.');
         $this->assertDatabaseCount('workflow_executions', 1);
 
         // Each organization has its own.
@@ -112,7 +112,7 @@ class BillingQuotaTest extends AutomationTestCase
 
         // Once it is allowed, the next one starts.
         $this->limit(5);
-        DB::table('billing_accounts')->update(['trial_ends_at' => now()->addDay()]);
+        DB::table('organization_billing')->update(['trial_ends_at' => now()->addDay()]);
         $this->travel(61)->seconds();
 
         $this->assertTrue($manager->runDue($trigger->id));

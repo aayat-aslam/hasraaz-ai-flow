@@ -50,6 +50,7 @@ class OperationalMetrics
             'workflow_nodes' => $this->check($this->workflowNodes(...)),
             'live_updates' => $this->check($this->liveUpdates(...)),
             'failed_jobs' => $this->check($this->failedJobs(...)),
+            'billing' => $this->check($this->billing(...)),
         ];
     }
 
@@ -174,6 +175,58 @@ class OperationalMetrics
             $recent ? 'warning' : 'ok',
             "{$recent} in the last hour.",
             ['last_hour' => $recent]
+        );
+    }
+
+    /** Payments that need someone to look at them. */
+    private function billing(): array
+    {
+        $subscriptions = fn () => DB::table('billing_subscriptions');
+
+        $numbers = [
+            'queue_depth' => Queue::connection('redis')->size('billing'),
+
+            'open_subscriptions' => $subscriptions()
+                ->where('is_open', true)
+                ->count(),
+
+            'unknown_checkouts' => $subscriptions()
+                ->where('status', 'unknown')
+                ->count(),
+
+            'unknown_cancellations' => $subscriptions()
+                ->where('cancel_state', 'unknown')
+                ->count(),
+
+            // Paid, but without access until it is verified again.
+            'stale_verifications' => $subscriptions()
+                ->where('status', 'active')
+                ->where(
+                    'last_verified_at',
+                    '<',
+                    now()->subMinutes(config('billing.reverify_minutes'))
+                )
+                ->count(),
+
+            'unknown_ai_reservations' => DB::table('billing_ai_reservations')
+                ->where('status', 'unknown')
+                ->count(),
+        ];
+
+        $problems = array_filter([
+            'checkouts not confirmed' => $numbers['unknown_checkouts'],
+            'cancellations not confirmed' => $numbers['unknown_cancellations'],
+            'paid plans not verified in time' => $numbers['stale_verifications'],
+        ]);
+
+        return $this->result(
+            $problems ? 'warning' : 'ok',
+            $problems
+                ? collect($problems)
+                    ->map(fn (int $count, string $what) => "{$count} {$what}")
+                    ->implode(', ').'.'
+                : "{$numbers['open_subscriptions']} open subscriptions, all confirmed.",
+            $numbers
         );
     }
 

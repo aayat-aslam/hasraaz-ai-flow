@@ -24,7 +24,18 @@ class OpenAIProvider implements AIProviderInterface
 
             'instructions' => $request->instructions,
 
-            'input' => $request->input,
+            'input' => $request->images === []
+                ? $request->input
+                : [[
+                    'role' => 'user',
+                    'content' => [
+                        ...array_map(static fn (array $image) => [
+                            'type' => 'input_image',
+                            'image_url' => "data:{$image['type']};base64,{$image['data']}",
+                        ], $request->images),
+                        ['type' => 'input_text', 'text' => $request->input],
+                    ],
+                ]],
 
             'max_output_tokens' => $request->maxOutputTokens,
 

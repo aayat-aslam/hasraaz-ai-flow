@@ -1,15 +1,13 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Jobs\Billing;
 
-use App\Services\Billing\BillingReconciler;
+use App\Services\Billing\SubscriptionSynchronizer;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-class SyncBillingSubscription implements
-    ShouldQueue,
-    ShouldBeUniqueUntilProcessing
+final class SyncSubscription implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
 
@@ -17,10 +15,10 @@ class SyncBillingSubscription implements
 
     public int $timeout = 60;
 
-    public int $uniqueFor = 90;
+    public int $uniqueFor = 120;
 
     public function __construct(
-        public readonly string $subscriptionId
+        public string $subscriptionId
     ) {
         $this->onQueue('billing');
     }
@@ -30,8 +28,11 @@ class SyncBillingSubscription implements
         return $this->subscriptionId;
     }
 
-    public function handle(BillingReconciler $reconciler): void
-    {
-        $reconciler->sync($this->subscriptionId);
+    public function handle(
+        SubscriptionSynchronizer $synchronizer
+    ): void {
+        $synchronizer->sync(
+            $this->subscriptionId
+        );
     }
 }

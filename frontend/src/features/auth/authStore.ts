@@ -9,6 +9,8 @@ interface User {
     name: string;
     email: string;
     theme: Theme;
+    // The name of the file, see avatarUrl.
+    avatar?: string | null;
     current_organization_id: string | null;
     organizations: Array<{
         id: string;
@@ -17,6 +19,16 @@ interface User {
         role: string;
         permissions: string[];
     }>;
+}
+
+/** Names the organization for requests that don't do so themselves. */
+function rememberOrganization(user: User) {
+    const organizationId =
+        user.current_organization_id ?? user.organizations[0]?.id;
+
+    if (organizationId) {
+        localStorage.setItem("current_organization_id", organizationId);
+    }
 }
 
 interface AuthState {
@@ -39,8 +51,16 @@ interface AuthState {
 
     logout: () => Promise<void>;
 
+    switchOrganization: (organizationId: string) => Promise<void>;
+
+    /** Also switches to the new one. */
+    createOrganization: (name: string) => Promise<void>;
+
     /** Shows at once, and goes back if it could not be saved. */
     setTheme: (theme: Theme) => Promise<void>;
+
+    /** Null removes the photo. */
+    setAvatar: (photo: Blob | null) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -62,16 +82,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         const user = await authService.me();
 
-        const organizationId =
-            user.current_organization_id ??
-            user.organizations[0]?.id;
-
-        if (organizationId) {
-            localStorage.setItem(
-                "current_organization_id",
-                organizationId
-            );
-        }
+        rememberOrganization(user);
 
         set({
             user,
@@ -120,6 +131,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         try {
             const user = await authService.me();
 
+            // It may have been switched on another device.
+            rememberOrganization(user);
+
             set({
                 user,
                 authenticated: true,
@@ -159,6 +173,34 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
     },
 
+    switchOrganization: async (organizationId) => {
+        await authService.switchOrganization(organizationId);
+
+        const { user } = get();
+
+        if (!user) return;
+
+        const changed = { ...user, current_organization_id: organizationId };
+
+        rememberOrganization(changed);
+        set({ user: changed });
+    },
+
+    createOrganization: async (name) => {
+        await authService.createOrganization(name);
+
+        try {
+            const user = await authService.me();
+
+            rememberOrganization(user);
+            set({ user });
+        } catch {
+            // It exists, so this is no reason to create it again. Asks to
+            // load everything again instead.
+            set({ user: null, authenticated: false, connectionError: true });
+        }
+    },
+
     setTheme: async (theme) => {
         const before = get().user;
 
@@ -179,5 +221,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
             throw error;
         }
+    },
+
+    setAvatar: async (photo) => {
+        const before = get().user;
+
+        if (!before) return;
+
+        let avatar: string | null = null;
+
+        if (photo) {
+            avatar = await authService.uploadAvatar(photo);
+        } else {
+            await authService.deleteAvatar();
+        }
+
+        set(({ user }) =>
+            // Someone else may have logged in meanwhile.
+            user?.id === before.id ? { user: { ...user, avatar } } : {}
+        );
     },
 }));

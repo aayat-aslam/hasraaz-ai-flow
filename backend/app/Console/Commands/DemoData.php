@@ -14,6 +14,7 @@ use App\Models\WorkflowExecution;
 use App\Services\Automation\Http\HttpTransport;
 use App\Services\Automation\Triggers\TriggerManager;
 use App\Services\Billing\BillingAccounts;
+use App\Services\Billing\BillingEntitlements;
 use App\Services\Billing\BillingUsage;
 use App\Services\Connectors\Http\ConnectorRequest;
 use App\Services\Connectors\Http\ConnectorResponse;
@@ -127,12 +128,12 @@ class DemoData extends Command
         // Made-up runs must not use up what the plan includes.
         $this->laravel->instance(
             BillingUsage::class,
-            new class(app(BillingAccounts::class)) extends BillingUsage
+            new class(app(BillingAccounts::class), app(BillingEntitlements::class)) extends BillingUsage
             {
-                public function reserveExecution(string $org): void {}
+                public function reserveExecution(string $organizationId): void {}
 
                 public function reserveAi(
-                    string $org,
+                    string $organizationId,
                     string $nodeExecutionId,
                     int $estimatedInputTokens,
                     int $maxOutputTokens,
@@ -141,7 +142,7 @@ class DemoData extends Command
                 ): void {}
 
                 public function settleAi(
-                    string $org,
+                    string $organizationId,
                     string $nodeExecutionId,
                     ?int $actualInputTokens,
                     ?int $actualOutputTokens
@@ -230,7 +231,7 @@ class DemoData extends Command
 
         // The organizations are a month old, so their trial would be over.
         Carbon::setTestNow();
-        DB::table('billing_accounts')
+        DB::table('organization_billing')
             ->whereIn('organization_id', [$company->id, $agency->id])
             ->update([
                 'trial_started_at' => now(),
@@ -966,7 +967,7 @@ class DemoData extends Command
             // In this order, because they refer to each other.
             foreach ([
                 'billing_ai_reservations', 'billing_usage_months',
-                'billing_invoices', 'billing_subscriptions', 'billing_accounts',
+                'billing_invoices', 'billing_subscriptions', 'organization_billing',
             ] as $table) {
                 DB::table($table)->whereIn('organization_id', $organizations)->delete();
             }

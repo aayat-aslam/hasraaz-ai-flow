@@ -102,6 +102,51 @@ export const workflowApi = {
         return response.data;
     },
 
+    /** Starts the published version. The same key never starts a second run. */
+    async run(
+        id: string,
+        input: Record<string, unknown>,
+        idempotencyKey: string,
+        organizationId: string
+    ) {
+        const response = await api.post<{ data: { id: string } }>(
+            `/workflows/${id}/executions`,
+            { input },
+            {
+                headers: {
+                    "X-Organization-Id": organizationId,
+                    "Idempotency-Key": idempotencyKey,
+                },
+            }
+        );
+
+        return response.data.data;
+    },
+
+    /** Saves an image, and answers with what to put in the input for it. */
+    async uploadImage(
+        id: string,
+        image: Blob,
+        name: string,
+        organizationId: string
+    ) {
+        const form = new FormData();
+        form.append("image", image, name);
+
+        const response = await api.post<{ data: Record<string, string> }>(
+            `/workflows/${id}/files`,
+            form,
+            {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                    "X-Organization-Id": organizationId,
+                },
+            }
+        );
+
+        return response.data.data;
+    },
+
     async versions(id: string, page = 1) {
         const response = await api.get<
             PaginatedResponse<WorkflowVersion>

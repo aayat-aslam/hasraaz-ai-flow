@@ -238,6 +238,80 @@ class WorkflowExecutionTest extends TestCase
         ];
     }
 
+    public function test_condition_tells_which_rules_matched(): void
+    {
+        $id = $this->start($this->workflow(
+            ['t' => 'trigger', 'n' => 'condition', 'm' => 'transform', 'yes' => 'output', 'no' => 'output'],
+            [['t', 'n'], ['n', 'm', 'true'], ['m', 'yes'], ['n', 'no', 'false']],
+            [
+                'input_mapping' => '{"message":"body.text"}',
+                'rules_json' => json_encode([
+                    ['field' => 'message', 'operator' => 'contains', 'value' => 'ok'],
+                    ['field' => 'total', 'operator' => 'gt', 'value' => 5],
+                ]),
+            ],
+            ['label' => 'Send email', 'expression' => '$']
+        ), ['body' => ['text' => 'all ok']])->assertAccepted()->json('data.id');
+
+        $path = "/api/v1/executions/{$id}/nodes/";
+
+        $this->getJson($path.$this->node($id, 'n')->id, $this->headers())
+            ->assertOk()
+            ->assertJsonPath('data.condition', [
+                'met' => false,
+                'mode' => 'all',
+                'rules' => [
+                    ['field' => 'message', 'operator' => 'contains', 'value' => 'ok', 'found' => true, 'met' => true],
+                    ['field' => 'total', 'operator' => 'gt', 'value' => 5, 'found' => false, 'met' => false],
+                ],
+                'next' => ['Output'],
+                'skipped' => ['Send email'],
+            ]);
+
+        $this->getJson($path.$this->node($id, 't')->id, $this->headers())
+            ->assertOk()
+            ->assertJsonPath('data.condition', null);
+    }
+
+    public function test_condition_does_not_call_a_node_skipped_that_ran(): void
+    {
+        // The merge follows both branches.
+        $id = $this->start($this->workflow(
+            ['t' => 'trigger', 'n' => 'condition', 'm' => 'merge', 'o' => 'output'],
+            [['t', 'n'], ['n', 'm', 'true'], ['n', 'm', 'false'], ['m', 'o']],
+            ['field' => 'v', 'operator' => 'equals', 'value' => 'ok']
+        ), ['v' => 'no'])->assertAccepted()->json('data.id');
+
+        $this->getJson(
+            "/api/v1/executions/{$id}/nodes/{$this->node($id, 'n')->id}",
+            $this->headers()
+        )
+            ->assertOk()
+            ->assertJsonPath('data.condition.next', ['Merge'])
+            ->assertJsonPath('data.condition.skipped', []);
+    }
+
+    #[DataProvider('conditions')]
+    public function test_condition_outcome_agrees_with_the_branch(
+        string $operator,
+        array $input,
+        bool $expected
+    ): void {
+        $id = $this->start($this->workflow(
+            ['t' => 'trigger', 'n' => 'condition', 'yes' => 'output', 'no' => 'output'],
+            [['t', 'n'], ['n', 'yes', 'true'], ['n', 'no', 'false']],
+            ['field' => 'v', 'operator' => $operator, 'value' => 'ok']
+        ), $input)->json('data.id');
+
+        $this->getJson(
+            "/api/v1/executions/{$id}/nodes/{$this->node($id, 'n')->id}",
+            $this->headers()
+        )
+            ->assertOk()
+            ->assertJsonPath('data.condition.met', $expected)
+            ->assertJsonPath('data.condition.rules.0.met', $expected);
+    }
+
     /**
      * Condition values are typed as text in the editor.
      */

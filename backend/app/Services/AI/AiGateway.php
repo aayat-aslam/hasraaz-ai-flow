@@ -11,6 +11,7 @@ use App\Services\AI\DTO\AiRequest;
 use App\Services\AI\DTO\AiResponse;
 use App\Services\Billing\BillingUsage;
 use App\Services\Execution\ExecutionContext;
+use App\Services\Execution\RunFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -22,6 +23,10 @@ class AiGateway
     // The provider refused the request without processing it, so this is the
     // only failure after which it may be sent again.
     private const RATE_LIMITED = 'provider_http_429';
+
+    // Reserved for one image, more than most models count for it. What it
+    // really used is settled after the answer.
+    private const IMAGE_TOKENS = 5000;
 
     public function __construct(
         private readonly AiProviderRegistry $registry,
@@ -36,6 +41,13 @@ class AiGateway
     ): mixed {
         $configuration = AiNodeConfiguration::parse(
             $node['data']
+        );
+
+        [$input, $images] = RunFiles::extract(
+            $input,
+            WorkflowExecution::query()
+                ->whereKey($context->executionId)
+                ->value('organization_id')
         );
 
         $serializedInput = json_encode(
@@ -71,7 +83,7 @@ class AiGateway
                 JSON_THROW_ON_ERROR |
                 JSON_UNESCAPED_UNICODE
             )
-        ) + 512;
+        ) + 512 + count($images) * self::IMAGE_TOKENS;
 
         $reservation = $this->reserve(
             $node,
@@ -98,7 +110,9 @@ class AiGateway
 
             maxOutputTokens: $reservation['max_output_tokens'],
 
-            schema: $configuration['schema']
+            schema: $configuration['schema'],
+
+            images: $images
         );
 
         $call = $reservation['call'];

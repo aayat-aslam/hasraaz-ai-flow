@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\WorkflowExecutionResource;
 use App\Models\Workflow;
 use App\Models\WorkflowExecution;
+use App\Services\Automation\ConditionOutcome;
 use App\Services\Execution\ExecutionEngine;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -184,6 +185,8 @@ class WorkflowExecutionController extends Controller
                 'input' => $nodeExecution->input_data['value'] ?? null,
 
                 'output' => $nodeExecution->output_data['value'] ?? null,
+
+                'condition' => ConditionOutcome::for($nodeExecution),
 
                 'error_message' => $nodeExecution->error_message,
             ],

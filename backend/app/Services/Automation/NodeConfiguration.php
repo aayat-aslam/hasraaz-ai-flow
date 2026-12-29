@@ -47,6 +47,11 @@ class NodeConfiguration
                     self::invalid('Invalid trigger type.');
                 }
 
+                // Only a manual run has a form.
+                if (($data['mode'] ?? 'manual') === 'manual') {
+                    InputFields::validate($data['input_fields'] ?? null);
+                }
+
                 break;
 
             case 'condition':

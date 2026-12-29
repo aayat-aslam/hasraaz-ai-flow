@@ -4,56 +4,61 @@ namespace App\Services\Billing;
 
 use Illuminate\Support\Facades\DB;
 
-class BillingCatalog
+final class BillingCatalog
 {
+    /** Whether the provider's keys belong to a test account. */
+    public static function inTestMode(string $provider): bool
+    {
+        return str_contains(
+            (string) config(
+                $provider === 'stripe'
+                    ? 'billing.stripe.secret'
+                    : 'billing.razorpay.key_id'
+            ),
+            '_test_'
+        );
+    }
+
     public function plan(string $code): object
     {
         $plan = DB::table('billing_plans')
             ->where('code', $code)
             ->first();
 
-        abort_unless($plan, 422, 'Unknown billing plan.');
+        abort_unless($plan, 404, 'Billing plan not found.');
 
         return $plan;
     }
 
-    public function price(string $code, string $provider): array
-    {
+    public function price(
+        string $plan,
+        string $provider
+    ): array {
         abort_unless(
             in_array($provider, ['stripe', 'razorpay'], true),
             422,
             'Unsupported payment provider.'
         );
 
-        abort_unless(
-            config("billing.{$provider}.enabled"),
-            422,
-            'Payment provider is unavailable.'
-        );
-
-        $plan = $this->plan($code);
+        $definition = $this->plan($plan);
 
         abort_unless(
-            $plan->enabled && $code !== 'trial',
+            $definition->enabled && $plan !== 'trial',
             422,
-            'This plan is unavailable.'
+            'Plan unavailable.'
         );
 
-        $price = config("billing.prices.{$code}");
+        $price = config("billing.prices.{$plan}.{$provider}");
 
         abort_unless(
-            is_array($price) && ! empty($price[$provider]),
+            is_array($price)
+                && ! empty($price['external_id'])
+                && $price['amount_minor'] > 0,
             422,
-            'Payment price is not configured.'
+            'This payment option is not configured.'
         );
 
-        return [
-            'plan_code' => $code,
-            'provider' => $provider,
-            'provider_price_id' => $price[$provider],
-            'currency' => $price['currency'],
-            'amount_minor' => $price['amount_minor'],
-        ];
+        return $price;
     }
 
     public function all(): array
@@ -62,30 +67,34 @@ class BillingCatalog
             ->where('enabled', true)
             ->orderBy('execution_limit')
             ->get()
-            ->map(function (object $plan) {
-                $price = config("billing.prices.{$plan->code}");
-
-                $providers = [];
+            ->map(function (object $plan): array {
+                $prices = [];
 
                 foreach (['stripe', 'razorpay'] as $provider) {
-                    if (
-                        config("billing.{$provider}.enabled")
-                        && ! empty($price[$provider])
-                    ) {
-                        $providers[] = $provider;
+                    $price = config(
+                        "billing.prices.{$plan->code}.{$provider}"
+                    );
+
+                    if (! empty($price['external_id'])) {
+                        $prices[] = [
+                            'provider' => $provider,
+                            'currency' => $price['currency'],
+                            'amount_minor' => (int) $price['amount_minor'],
+                        ];
                     }
                 }
 
                 return [
                     'code' => $plan->code,
                     'name' => $plan->name,
-                    'execution_limit' => $plan->execution_limit,
-                    'ai_token_limit' => $plan->ai_token_limit,
-                    'ai_cost_limit_micros' => $plan->ai_cost_limit_micros,
 
-                    'amount_minor' => $price['amount_minor'] ?? 0,
-                    'currency' => $price['currency'] ?? 'INR',
-                    'providers' => $providers,
+                    'execution_limit' => (int) $plan->execution_limit,
+
+                    'ai_token_limit' => (int) $plan->ai_token_limit,
+
+                    'ai_cost_limit_micros' => (int) $plan->ai_cost_limit_micros,
+
+                    'prices' => $prices,
                 ];
             })
             ->all();

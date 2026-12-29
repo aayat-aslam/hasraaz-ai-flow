@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Billing;
+namespace App\Services\Billing\Gateways;
 
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;

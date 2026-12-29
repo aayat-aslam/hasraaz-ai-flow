@@ -1,4 +1,6 @@
-import { Box } from "lucide-react";
+import { useState } from "react";
+
+import { Box, ChevronDown } from "lucide-react";
 
 import GlassCard from "../../../components/GlassCard";
 import { nodeIcons } from "../../workflows/editor/components/nodeIcons";
@@ -6,6 +8,7 @@ import { useNow } from "../hooks/useNow";
 import type { MonitoredNode } from "../types/monitoring";
 import { between, time } from "../utils/format";
 import { statuses } from "../utils/statuses";
+import NodeData from "./NodeData";
 import StatusBadge from "./StatusBadge";
 
 function detail(node: MonitoredNode, now: string) {
@@ -32,7 +35,26 @@ function detail(node: MonitoredNode, now: string) {
     return parts.join(" · ");
 }
 
-export default function NodeList({ nodes }: { nodes: MonitoredNode[] }) {
+interface Props {
+    organizationId: string;
+    executionId: string;
+    nodes: MonitoredNode[];
+}
+
+export default function NodeList({
+    organizationId,
+    executionId,
+    nodes,
+}: Props) {
+    const [shown, setShown] = useState<string[]>([]);
+
+    const toggle = (id: string) =>
+        setShown((before) =>
+            before.includes(id)
+                ? before.filter((item) => item !== id)
+                : [...before, id]
+        );
+
     const now = useNow(nodes.some(({ status }) => status === "running"));
 
     return (
@@ -41,6 +63,7 @@ export default function NodeList({ nodes }: { nodes: MonitoredNode[] }) {
                 const Icon =
                     nodeIcons[node.node_type as keyof typeof nodeIcons] ?? Box;
                 const text = detail(node, now);
+                const open = shown.includes(node.id);
 
                 return (
                     <li key={node.id}>
@@ -73,6 +96,39 @@ export default function NodeList({ nodes }: { nodes: MonitoredNode[] }) {
                                 <p className="mt-3 text-sm break-words text-gray-700">
                                     {node.error_message}
                                 </p>
+                            )}
+
+                            {/* Others, such as skipped ones, have no data. */}
+                            {node.started_at && (
+                                <button
+                                    type="button"
+                                    aria-expanded={open}
+                                    aria-label={`${open ? "Hide" : "Show"} data of ${node.name}`}
+                                    onClick={() => toggle(node.id)}
+                                    className="mt-3 flex items-center gap-1 text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
+                                >
+                                    {open ? "Hide data" : "Show data"}
+                                    <ChevronDown
+                                        aria-hidden="true"
+                                        size={16}
+                                        className={open ? "rotate-180" : ""}
+                                    />
+                                </button>
+                            )}
+
+                            {node.started_at && open && (
+                                <div className="mt-3 border-t border-slate-900/10 pt-3">
+                                    <NodeData
+                                        key={`${node.status}/${node.attempts}`}
+                                        organizationId={organizationId}
+                                        executionId={executionId}
+                                        nodeId={node.id}
+                                        name={node.name}
+                                        showInput
+                                        showResult={node.status === "succeeded"}
+                                        isFinal={node.node_type === "output"}
+                                    />
+                                </div>
                             )}
                         </GlassCard>
                     </li>

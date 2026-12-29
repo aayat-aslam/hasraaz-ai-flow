@@ -6,9 +6,11 @@ use App\Http\Controllers\Api\V1\AiCatalogController;
 use App\Http\Controllers\Api\V1\AiCredentialController;
 use App\Http\Controllers\Api\V1\AiStreamController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\AvatarController;
 use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\BillingWebhookController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\RunFileController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\WorkflowExecutionController;
 use App\Http\Controllers\Api\WebhookController;
@@ -49,6 +51,9 @@ Route::prefix('v1')->group(function () {
 
     });
 
+    Route::get('/avatars/{avatar}', [AvatarController::class, 'show'])
+        ->where('avatar', '[A-Za-z0-9]{40}\.(jpg|png|webp)');
+
     // Called by other systems, which sign each request with the
     // trigger's secret instead of logging in.
     Route::post(
@@ -87,6 +92,11 @@ Route::prefix('v1')->group(function () {
 
             Route::patch('/me', [AuthController::class, 'update']);
 
+            Route::post('/me/avatar', [AvatarController::class, 'store'])
+                ->middleware('throttle:10,1,avatars');
+
+            Route::delete('/me/avatar', [AvatarController::class, 'destroy']);
+
             Route::post('/logout', [AuthController::class, 'logout']);
 
         });
@@ -105,7 +115,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/organizations', [
             OrganizationController::class,
             'store',
-        ]);
+        ])->middleware('throttle:10,1,organizations');
 
         Route::post('/organizations/switch', [
             OrganizationController::class,
@@ -174,6 +184,11 @@ Route::prefix('v1')->group(function () {
                 '/workflows/{workflow}/executions',
                 [WorkflowExecutionController::class, 'start']
             )->middleware('throttle:30,1,workflow-runs');
+
+            Route::post(
+                '/workflows/{workflow}/files',
+                [RunFileController::class, 'store']
+            )->whereUuid('workflow')->middleware('throttle:30,1,run-files');
 
             Route::get(
                 '/executions',
@@ -308,15 +323,20 @@ Route::prefix('v1')->group(function () {
                     [BillingController::class, 'invoices']
                 );
 
+                Route::get(
+                    '/invoices/{invoice}',
+                    [BillingController::class, 'invoice']
+                )->where('invoice', '[0-9]{1,18}');
+
                 Route::post(
                     '/checkout',
                     [BillingController::class, 'checkout']
-                )->middleware('throttle:10,1,billing');
+                )->middleware('throttle:5,1,billing');
 
                 Route::post(
                     '/cancel',
                     [BillingController::class, 'cancel']
-                )->middleware('throttle:10,1,billing');
+                )->middleware('throttle:5,1,billing');
             });
 
         });
