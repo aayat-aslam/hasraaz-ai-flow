@@ -6,6 +6,7 @@ import type {
 } from "../../types/workflow";
 import { AUTOMATION_NODES } from './automationNodes';
 import { parseSwitchCases, sourceHandles } from "./nodeHandles";
+import { uuid } from "../../../../utils/network";
 
 export const NODE_REGISTRY = {
     trigger: {
@@ -137,7 +138,7 @@ export function createNode(
     const item = NODE_REGISTRY[type];
 
     return {
-        id: crypto.randomUUID(),
+        id: uuid(),
         type,
         position,
         data: {
@@ -388,7 +389,7 @@ export function createNextNode(
     return {
         node,
         edge: {
-            id: crypto.randomUUID(),
+            id: uuid(),
             source: source.id,
             sourceHandle,
             target: node.id,
@@ -408,7 +409,7 @@ export function duplicateNode(
 
     return {
         ...node,
-        id: crypto.randomUUID(),
+        id: uuid(),
         position: moveClear(graph, node.type, {
             x: node.position.x,
             y: node.position.y + GRID,

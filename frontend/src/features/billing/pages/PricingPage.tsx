@@ -13,6 +13,7 @@ import { answerTo, useBilling } from "../hooks/useBilling";
 import { useBillingAccess } from "../hooks/useBillingAccess";
 import type { BillingPlan, PaymentProvider } from "../types";
 import { linkOrNull, trustedCheckoutUrl } from "../utils/billingFormat";
+import { uuid } from "../../../utils/network";
 
 const RETRY_MS = 5_000;
 
@@ -75,7 +76,7 @@ function PricingContent({ organizationId, canManage }: Props) {
 
         const operation = `${plan}:${provider}`;
 
-        keys.current[operation] ??= crypto.randomUUID();
+        keys.current[operation] ??= uuid();
 
         try {
             const result = await createBillingCheckout(

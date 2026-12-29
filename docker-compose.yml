@@ -1,4 +1,116 @@
+# Everything the app needs, for development. See README.md for the commands.
+# The app also opens on phones and computers in the same network.
+
+x-backend: &backend
+  build: ./infrastructure/docker/backend
+  image: hasraaz-ai-flow-backend
+  init: true
+  restart: unless-stopped
+  volumes:
+    - ./backend:/app
+  # Inside Docker the services have other addresses than in backend/.env. Never
+  # add DB_CONNECTION or DB_DATABASE: they would win over phpunit.xml, and the
+  # tests would then empty the real database.
+  environment: &backend-environment
+    DB_HOST: postgres
+    DB_PORT: 5432
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    REVERB_HOST: reverb
+    REVERB_PORT: 8080
+  depends_on:
+    setup:
+      condition: service_completed_successfully
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
 services:
+
+  # Creates .env files, installs packages and updates the database, then stops.
+  setup:
+    <<: *backend
+    command: sh /opt/setup/setup.sh
+    restart: "no"
+    volumes:
+      - ./backend:/app
+      - ./frontend:/frontend
+      - composer_cache:/tmp/composer
+    environment:
+      <<: *backend-environment
+      COMPOSER_CACHE_DIR: /tmp/composer
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local_dev_password}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    # --no-reload, or the addresses above would not reach the app.
+    command: php artisan serve --host=0.0.0.0 --port=8000 --no-reload
+    environment:
+      <<: *backend-environment
+      PHP_CLI_SERVER_WORKERS: 4
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8000/up"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  # Horizon: the workflow, monitoring and billing queues.
+  queue:
+    <<: *backend
+    command: php artisan horizon
+    # Jobs that are running may finish. The longest takes 75 seconds.
+    stop_grace_period: 90s
+    healthcheck:
+      test: ["CMD", "php", "artisan", "horizon:status"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 20s
+
+  scheduler:
+    <<: *backend
+    command: php artisan schedule:work
+
+  # Live updates in the browser.
+  reverb:
+    <<: *backend
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    ports:
+      - "8080:8080"
+
+  frontend:
+    image: node:24-slim
+    init: true
+    restart: unless-stopped
+    working_dir: /app
+    # Installs the packages only when package-lock.json has changed.
+    command:
+      - sh
+      - -c
+      - |
+        cmp -s package-lock.json node_modules/.installed-lock || {
+          npm ci --no-audit --no-fund &&
+          cp package-lock.json node_modules/.installed-lock
+        } || exit 1
+        exec npm run dev
+    volumes:
+      - ./frontend:/app
+      # Its own packages, as those of macOS or Windows don't work in Linux.
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
 
   postgres:
     image: postgres:17-alpine
@@ -48,3 +160,5 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  composer_cache:
+  frontend_node_modules:

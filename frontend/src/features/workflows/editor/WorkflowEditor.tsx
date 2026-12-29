@@ -63,6 +63,7 @@ import type {
     WorkflowNode,
     WorkflowNodeType,
 } from "../types/workflow";
+import { uuid } from "../../../utils/network";
 
 const nodeTypes = {
     trigger: WorkflowNodeCard,
@@ -313,7 +314,7 @@ function Editor({ workflow }: Props) {
                 ...current.edges,
                 {
                     ...connection,
-                    id: crypto.randomUUID(),
+                    id: uuid(),
                 },
             ],
         }));

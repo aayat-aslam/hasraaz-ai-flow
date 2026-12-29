@@ -16,6 +16,7 @@ import {
     type InputField,
 } from "../utils/inputFields";
 import RunField, { isKept, type FieldValue } from "./RunField";
+import { uuid } from "../../../utils/network";
 
 interface Props {
     workflow: Workflow;
@@ -277,7 +278,7 @@ export default function RunWorkflow({
         const sent = JSON.stringify(value);
 
         if (attempt.current?.input !== sent) {
-            attempt.current = { key: crypto.randomUUID(), input: sent };
+            attempt.current = { key: uuid(), input: sent };
         }
 
         try {

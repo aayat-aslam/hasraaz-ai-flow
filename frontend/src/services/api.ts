@@ -1,7 +1,9 @@
 import axios from "axios";
 
+import { reachable } from "../utils/network";
+
 export const api = axios.create({
-    baseURL: import.meta.env.VITE_API_BASE_URL,
+    baseURL: reachable(import.meta.env.VITE_API_BASE_URL),
     headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
