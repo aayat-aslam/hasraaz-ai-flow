@@ -2,9 +2,16 @@
 
 return [
 
+    'trial_days' => (int) env('BILLING_TRIAL_DAYS', 14),
+
     'frontend_url' => env(
         'BILLING_FRONTEND_URL',
         'http://localhost:5173'
+    ),
+
+    'reverify_minutes' => (int) env(
+        'BILLING_REVERIFY_MINUTES',
+        60
     ),
 
     // Printed on the invoices. Empty ones are left out.
@@ -15,53 +22,93 @@ return [
         'tax_id' => env('BILLING_SELLER_TAX_ID'),
     ],
 
-    'trial_days' => 14,
-
-    'verification_max_age_minutes' => 60,
-
     'stripe' => [
-        'enabled' => env('BILLING_STRIPE_ENABLED', false),
-        'secret' => env('STRIPE_SECRET_KEY'),
-        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
-        'live_mode' => env('STRIPE_LIVE_MODE', false),
+        'secret' => env('STRIPE_SECRET'),
+
+        'webhook_secret' => env(
+            'STRIPE_WEBHOOK_SECRET'
+        ),
 
         'api_version' => '2025-03-31.basil',
     ],
 
     'razorpay' => [
-        'enabled' => env('BILLING_RAZORPAY_ENABLED', false),
         'key_id' => env('RAZORPAY_KEY_ID'),
-        'key_secret' => env('RAZORPAY_KEY_SECRET'),
-        'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
 
-        'total_count' => 120,
+        'key_secret' => env('RAZORPAY_KEY_SECRET'),
+
+        'webhook_secret' => env(
+            'RAZORPAY_WEBHOOK_SECRET'
+        ),
+
+        'total_count' => (int) env(
+            'RAZORPAY_TOTAL_COUNT',
+            12
+        ),
     ],
 
-    // Amounts are in the smallest unit, so 9900 is 99.00 INR.
+    // Amounts are in the smallest unit, so 9900 is 99.00 INR. They must equal
+    // the amounts of the plans at Stripe and Razorpay.
     'prices' => [
 
         'starter' => [
-            'currency' => 'INR',
-            'amount_minor' => 9900,
 
-            'stripe' => env('STRIPE_STARTER_PRICE_ID'),
-            'razorpay' => env('RAZORPAY_STARTER_PLAN_ID'),
+            'stripe' => [
+                'external_id' => env(
+                    'STRIPE_STARTER_PRICE_ID'
+                ),
+
+                'currency' => 'INR',
+                'amount_minor' => 9900,
+            ],
+
+            'razorpay' => [
+                'external_id' => env(
+                    'RAZORPAY_STARTER_PLAN_ID'
+                ),
+
+                'currency' => 'INR',
+                'amount_minor' => 9900,
+            ],
         ],
 
-        'pro' => [
-            'currency' => 'INR',
-            'amount_minor' => 29900,
+        'professional' => [
 
-            'stripe' => env('STRIPE_PRO_PRICE_ID'),
-            'razorpay' => env('RAZORPAY_PRO_PLAN_ID'),
+            'stripe' => [
+                'external_id' => env(
+                    'STRIPE_PRO_PRICE_ID'
+                ),
+
+                'currency' => 'INR',
+                'amount_minor' => 29900,
+            ],
+
+            'razorpay' => [
+                'external_id' => env(
+                    'RAZORPAY_PRO_PLAN_ID'
+                ),
+
+                'currency' => 'INR',
+                'amount_minor' => 29900,
+            ],
         ],
 
         'business' => [
-            'currency' => 'INR',
-            'amount_minor' => 79900,
+            'stripe' => [
+                'external_id' => env(
+                    'STRIPE_BUSINESS_PRICE_ID'
+                ),
+                'currency' => 'INR',
+                'amount_minor' => 79900,
+            ],
 
-            'stripe' => env('STRIPE_BUSINESS_PRICE_ID'),
-            'razorpay' => env('RAZORPAY_BUSINESS_PLAN_ID'),
+            'razorpay' => [
+                'external_id' => env(
+                    'RAZORPAY_BUSINESS_PLAN_ID'
+                ),
+                'currency' => 'INR',
+                'amount_minor' => 79900,
+            ],
         ],
     ],
 ];

@@ -2,133 +2,185 @@
 
 namespace Tests\Feature\Billing;
 
+use App\Models\User;
 use App\Services\Billing\BillingAccounts;
 use App\Services\Billing\BillingUsage;
+use App\Services\OrganizationService;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Tests\TestCase;
 
-class BillingUsageTest extends BillingTestCase
+final class BillingUsageTest extends TestCase
 {
-    public function test_new_organization_has_trial(): void
+    use RefreshDatabase;
+
+    private function organization(): string
     {
-        [, $org] = $this->organization();
+        // A new organization needs the owner role.
+        $this->seed(RolePermissionSeeder::class);
 
-        $result = DB::transaction(function () use ($org) {
-            $accounts = app(BillingAccounts::class);
+        $user = User::factory()->create();
 
-            return $accounts->entitlement(
-                $accounts->lock($org)
-            );
-        });
+        app(OrganizationService::class)->createForUser(
+            $user,
+            'Billing Test '.Str::random(8)
+        );
 
-        $this->assertSame('trialing', $result['status']);
+        $id = DB::table('organization_members')
+            ->where('user_id', $user->id)
+            ->value('organization_id');
 
-        $this->assertSame(
-            'trial',
-            $result['plan']->code
+        app(BillingAccounts::class)->initialize($id);
+
+        return $id;
+    }
+
+    public function test_trial_account_is_created(): void
+    {
+        $organizationId = $this->organization();
+
+        $this->assertDatabaseHas(
+            'organization_billing',
+            [
+                'organization_id' => $organizationId,
+            ]
         );
     }
 
-    public function test_execution_reservation_is_counted(): void
+    public function test_execution_consumes_one_quota_unit(): void
     {
-        [, $org] = $this->organization();
+        $organizationId = $this->organization();
 
-        $usage = app(BillingUsage::class);
+        $service = app(BillingUsage::class);
 
         DB::transaction(
-            fn () => $usage->reserveExecution($org)
+            fn () => $service->reserveExecution(
+                $organizationId
+            )
         );
 
         $this->assertSame(
             1,
-            $usage->current($org)['execution_count']
+            $service->current(
+                $organizationId
+            )['execution_count']
         );
     }
 
-    public function test_execution_quota_cannot_be_exceeded(): void
+    public function test_execution_quota_is_enforced(): void
     {
-        [, $org] = $this->organization();
+        $organizationId = $this->organization();
 
         DB::table('billing_plans')
             ->where('code', 'trial')
             ->update(['execution_limit' => 1]);
 
-        $usage = app(BillingUsage::class);
+        $service = app(BillingUsage::class);
 
         DB::transaction(
-            fn () => $usage->reserveExecution($org)
+            fn () => $service->reserveExecution(
+                $organizationId
+            )
         );
 
         try {
             DB::transaction(
-                fn () => $usage->reserveExecution($org)
+                fn () => $service->reserveExecution(
+                    $organizationId
+                )
             );
 
             $this->fail('Expected quota rejection.');
-        } catch (HttpException $e) {
-            $this->assertSame(429, $e->getStatusCode());
+        } catch (HttpExceptionInterface $exception) {
+            $this->assertSame(
+                429,
+                $exception->getStatusCode()
+            );
         }
 
         $this->assertSame(
             1,
-            $usage->current($org)['execution_count']
-        );
-    }
-
-    public function test_reservation_rolls_back(): void
-    {
-        [, $org] = $this->organization();
-
-        $usage = app(BillingUsage::class);
-
-        try {
-            DB::transaction(function () use ($usage, $org) {
-                $usage->reserveExecution($org);
-
-                throw new \RuntimeException('Rollback');
-            });
-        } catch (\RuntimeException) {
-        }
-
-        $this->assertSame(
-            0,
-            $usage->current($org)['execution_count']
+            $service->current(
+                $organizationId
+            )['execution_count']
         );
     }
 
     public function test_expired_trial_blocks_execution(): void
     {
-        [, $org] = $this->organization();
+        $organizationId = $this->organization();
 
-        DB::table('billing_accounts')
-            ->where('organization_id', $org)
-            ->update(['trial_ends_at' => now()->subDay()]);
+        DB::table('organization_billing')
+            ->where(
+                'organization_id',
+                $organizationId
+            )
+            ->update([
+                'trial_ends_at' => now()->subDay(),
+            ]);
 
         try {
             DB::transaction(
                 fn () => app(BillingUsage::class)
-                    ->reserveExecution($org)
+                    ->reserveExecution($organizationId)
             );
 
-            $this->fail('Expected billing rejection.');
-        } catch (HttpException $e) {
-            $this->assertSame(402, $e->getStatusCode());
+            $this->fail('Expected subscription requirement.');
+        } catch (HttpExceptionInterface $exception) {
+            $this->assertSame(
+                402,
+                $exception->getStatusCode()
+            );
         }
+    }
+
+    public function test_execution_rollback_releases_quota(): void
+    {
+        $organizationId = $this->organization();
+
+        $service = app(BillingUsage::class);
+
+        try {
+            DB::transaction(function () use (
+                $service,
+                $organizationId
+            ) {
+                $service->reserveExecution(
+                    $organizationId
+                );
+
+                throw new \RuntimeException(
+                    'Simulated execution failure.'
+                );
+            });
+        } catch (\RuntimeException) {
+            // Expected.
+        }
+
+        $this->assertSame(
+            0,
+            $service->current(
+                $organizationId
+            )['execution_count']
+        );
     }
 
     public function test_ai_reservation_is_idempotent(): void
     {
-        [, $org] = $this->organization();
+        $organizationId = $this->organization();
 
-        $usage = app(BillingUsage::class);
-        $node = (string) Str::uuid();
+        $nodeId = (string) Str::uuid();
+
+        $service = app(BillingUsage::class);
 
         for ($i = 0; $i < 2; $i++) {
             DB::transaction(
-                fn () => $usage->reserveAi(
-                    $org,
-                    $node,
+                fn () => $service->reserveAi(
+                    $organizationId,
+                    $nodeId,
                     100,
                     200,
                     1000000,
@@ -137,144 +189,281 @@ class BillingUsageTest extends BillingTestCase
             );
         }
 
+        $usage = $service->current(
+            $organizationId
+        );
+
         $this->assertSame(
             300,
-            $usage->current($org)['ai_reserved_tokens']
+            $usage['ai_tokens_reserved']
+        );
+
+        $this->assertDatabaseCount(
+            'billing_ai_reservations',
+            1
         );
     }
 
     public function test_ai_settlement_is_idempotent(): void
     {
-        [, $org] = $this->organization();
+        $organizationId = $this->organization();
 
-        $usage = app(BillingUsage::class);
+        $nodeId = (string) Str::uuid();
 
-        $node = (string) Str::uuid();
+        $service = app(BillingUsage::class);
 
         DB::transaction(
-            fn () => $usage->reserveAi(
-                $org, $node, 100, 200, 1000000, 2000000
+            fn () => $service->reserveAi(
+                $organizationId,
+                $nodeId,
+                100,
+                200,
+                1000000,
+                2000000
             )
         );
 
         for ($i = 0; $i < 2; $i++) {
             DB::transaction(
-                fn () => $usage->settleAi(
-                    $org, $node, 80, 120
+                fn () => $service->settleAi(
+                    $organizationId,
+                    $nodeId,
+                    80,
+                    120
                 )
             );
         }
 
-        $current = $usage->current($org);
+        $usage = $service->current(
+            $organizationId
+        );
 
-        $this->assertSame(0, $current['ai_reserved_tokens']);
+        $this->assertSame(
+            200,
+            $usage['ai_tokens_used']
+        );
 
-        $this->assertSame(200, $current['ai_used_tokens']);
+        $this->assertSame(
+            0,
+            $usage['ai_tokens_reserved']
+        );
 
         $this->assertSame(
             320,
-            $current['ai_used_cost_micros']
+            $usage['ai_cost_used_micros']
         );
     }
 
-    public function test_unknown_ai_usage_remains_reserved(): void
+    public function test_unknown_provider_usage_remains_reserved(): void
     {
-        [, $org] = $this->organization();
+        $organizationId = $this->organization();
 
-        $usage = app(BillingUsage::class);
-        $node = (string) Str::uuid();
+        $nodeId = (string) Str::uuid();
 
-        DB::transaction(function () use ($usage, $org, $node) {
-            $usage->reserveAi(
-                $org, $node, 100, 200, 1000000, 2000000
+        $service = app(BillingUsage::class);
+
+        DB::transaction(function () use (
+            $service,
+            $organizationId,
+            $nodeId
+        ) {
+            $service->reserveAi(
+                $organizationId,
+                $nodeId,
+                100,
+                200,
+                1000000,
+                2000000
             );
 
-            $usage->settleAi(
-                $org, $node, null, null
+            $service->settleAi(
+                $organizationId,
+                $nodeId,
+                null,
+                null
             );
         });
 
         $this->assertSame(
             300,
-            $usage->current($org)['ai_reserved_tokens']
+            $service->current(
+                $organizationId
+            )['ai_tokens_reserved']
         );
 
         $this->assertDatabaseHas(
             'billing_ai_reservations',
             [
-                'node_execution_id' => $node,
+                'node_execution_id' => $nodeId,
                 'status' => 'unknown',
             ]
         );
     }
 
-    public function test_ai_cost_limit_is_enforced(): void
+    public function test_ai_token_limit_is_enforced(): void
     {
-        [, $org] = $this->organization();
+        $organizationId = $this->organization();
 
         DB::table('billing_plans')
             ->where('code', 'trial')
-            ->update(['ai_cost_limit_micros' => 10]);
+            ->update(['ai_token_limit' => 10]);
 
         try {
             DB::transaction(
                 fn () => app(BillingUsage::class)->reserveAi(
-                    $org,
+                    $organizationId,
                     (string) Str::uuid(),
                     100,
-                    200,
+                    100,
                     1000000,
-                    2000000
+                    1000000
                 )
             );
 
-            $this->fail('Expected cost limit rejection.');
-        } catch (HttpException $e) {
-            $this->assertSame(429, $e->getStatusCode());
+            $this->fail('Expected token quota rejection.');
+        } catch (HttpExceptionInterface $exception) {
+            $this->assertSame(
+                429,
+                $exception->getStatusCode()
+            );
         }
+
+        $this->assertDatabaseCount(
+            'billing_ai_reservations',
+            0
+        );
+    }
+
+    public function test_ai_cost_limit_is_enforced(): void
+    {
+        $organizationId = $this->organization();
+
+        DB::table('billing_plans')
+            ->where('code', 'trial')
+            ->update([
+                'ai_cost_limit_micros' => 1,
+            ]);
+
+        try {
+            DB::transaction(
+                fn () => app(BillingUsage::class)->reserveAi(
+                    $organizationId,
+                    (string) Str::uuid(),
+                    10,
+                    10,
+                    1000000,
+                    1000000
+                )
+            );
+
+            $this->fail('Expected cost quota rejection.');
+        } catch (HttpExceptionInterface $exception) {
+            $this->assertSame(
+                429,
+                $exception->getStatusCode()
+            );
+        }
+    }
+
+    public function test_month_rollover_does_not_modify_old_usage(): void
+    {
+        $organizationId = $this->organization();
+
+        $service = app(BillingUsage::class);
+
+        DB::transaction(
+            fn () => $service->reserveExecution(
+                $organizationId
+            )
+        );
+
+        $oldPeriod = $service->period();
+
+        $this->travelTo(
+            now()->utc()->startOfMonth()->addMonth()
+        );
+
+        $this->assertSame(
+            0,
+            $service->current(
+                $organizationId
+            )['execution_count']
+        );
+
+        $this->assertDatabaseHas(
+            'billing_usage_months',
+            [
+                'organization_id' => $organizationId,
+                'period_start' => $oldPeriod,
+                'execution_count' => 1,
+            ]
+        );
+
+        $this->travelBack();
     }
 
     public function test_usage_is_isolated_by_organization(): void
     {
-        [, $first] = $this->organization();
-        [, $second] = $this->organization();
-
-        $usage = app(BillingUsage::class);
+        $first = $this->organization();
+        $second = $this->organization();
+        $service = app(BillingUsage::class);
 
         DB::transaction(
-            fn () => $usage->reserveExecution($first)
+            fn () => $service->reserveExecution($first)
         );
 
-        $this->assertSame(
-            1,
-            $usage->current($first)['execution_count']
-        );
-
-        $this->assertSame(
-            0,
-            $usage->current($second)['execution_count']
-        );
+        $this->assertSame(1, $service->current($first)['execution_count']);
+        $this->assertSame(0, $service->current($second)['execution_count']);
     }
 
-    public function test_monthly_usage_resets(): void
+    public function test_usage_is_settled_in_the_month_it_was_reserved(): void
     {
-        [, $org] = $this->organization();
+        $organizationId = $this->organization();
+        $nodeId = (string) Str::uuid();
+        $service = app(BillingUsage::class);
 
-        $usage = app(BillingUsage::class);
+        $this->travelTo(now()->utc()->endOfMonth());
 
         DB::transaction(
-            fn () => $usage->reserveExecution($org)
+            fn () => $service->reserveAi(
+                $organizationId, $nodeId, 100, 200, 1000000, 2000000
+            )
         );
 
-        $this->travelTo(
-            now('UTC')->addMonth()->startOfMonth()
+        $oldPeriod = $service->period();
+
+        $this->travel(1)->minutes();
+
+        DB::transaction(
+            fn () => $service->settleAi($organizationId, $nodeId, 80, 120)
         );
 
-        $this->assertSame(
-            0,
-            $usage->current($org)['execution_count']
-        );
+        $this->assertNotSame($oldPeriod, $service->period());
+        $this->assertSame(0, $service->current($organizationId)['ai_tokens_used']);
+        $this->assertDatabaseHas('billing_usage_months', [
+            'organization_id' => $organizationId,
+            'period_start' => $oldPeriod,
+            'ai_tokens_used' => 200,
+            'ai_tokens_reserved' => 0,
+            'ai_cost_used_micros' => 320,
+        ]);
+    }
 
-        $this->travelBack();
+    public function test_usage_changes_need_a_transaction(): void
+    {
+        // The test itself runs in one.
+        DB::rollBack();
+
+        try {
+            app(BillingUsage::class)->reserveExecution((string) Str::uuid());
+            $this->fail('It must not run outside of a transaction.');
+        } catch (\LogicException $exception) {
+            $this->assertSame(
+                'Usage changes require an outer transaction.',
+                $exception->getMessage()
+            );
+        } finally {
+            DB::beginTransaction();
+        }
     }
 }

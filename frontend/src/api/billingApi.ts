@@ -1,89 +1,91 @@
 import { api } from '../services/api';
 
 import type {
-    BillingInvoiceDetails,
-    BillingPlan,
-    BillingProvider,
-    BillingSubscription,
-    BillingSummary,
-    PaginatedInvoices,
-} from '../features/billing/types/billing';
+  BillingInvoiceDetails,
+  BillingPlan,
+  BillingSummary,
+  CheckoutResult,
+  InvoicePage,
+  PaymentProvider,
+} from '../features/billing/types';
 
-const headers = (organizationId: string) => ({
+function organizationHeaders(organizationId: string) {
+  return {
     'X-Organization-Id': organizationId,
-});
+  };
+}
 
-export const billingApi = {
-    async plans(
-        organizationId: string
-    ): Promise<BillingPlan[]> {
-        const response = await api.get('/billing/plans', {
-            headers: headers(organizationId),
-        });
+export async function getBillingPlans(
+  organizationId: string,
+): Promise<BillingPlan[]> {
+  const response = await api.get('/billing/plans', {
+    headers: organizationHeaders(organizationId),
+  });
 
-        return response.data.data;
+  return response.data.data;
+}
+
+export async function getBillingSummary(
+  organizationId: string,
+): Promise<BillingSummary> {
+  const response = await api.get('/billing', {
+    headers: organizationHeaders(organizationId),
+  });
+
+  return response.data.data;
+}
+
+export async function createBillingCheckout(
+  organizationId: string,
+  plan: string,
+  provider: PaymentProvider,
+  idempotencyKey: string,
+): Promise<CheckoutResult> {
+  const response = await api.post(
+    '/billing/checkout',
+    { plan, provider },
+    {
+      headers: {
+        ...organizationHeaders(organizationId),
+        'Idempotency-Key': idempotencyKey,
+      },
     },
+  );
 
-    async summary(
-        organizationId: string
-    ): Promise<BillingSummary> {
-        const response = await api.get('/billing', {
-            headers: headers(organizationId),
-        });
+  return response.data.data;
+}
 
-        return response.data.data;
+export async function getBillingInvoices(
+  organizationId: string,
+  page = 1,
+): Promise<InvoicePage> {
+  const response = await api.get('/billing/invoices', {
+    params: { page },
+    headers: organizationHeaders(organizationId),
+  });
+
+  return response.data;
+}
+
+export async function getBillingInvoice(
+  organizationId: string,
+  id: string,
+): Promise<BillingInvoiceDetails> {
+  const response = await api.get(`/billing/invoices/${id}`, {
+    headers: organizationHeaders(organizationId),
+  });
+
+  return response.data.data;
+}
+
+export async function cancelBillingSubscription(
+  organizationId: string,
+): Promise<void> {
+  await api.post(
+    '/billing/cancel',
+    {},
+    {
+      headers: organizationHeaders(organizationId),
     },
-
-    async checkout(
-        organizationId: string,
-        plan: string,
-        provider: BillingProvider,
-        idempotencyKey: string
-    ): Promise<BillingSubscription> {
-        const response = await api.post(
-            '/billing/checkout',
-            { plan, provider },
-            {
-                headers: {
-                    ...headers(organizationId),
-                    'Idempotency-Key': idempotencyKey,
-                },
-            }
-        );
-
-        return response.data.data;
-    },
-
-    async cancel(organizationId: string): Promise<void> {
-        await api.post(
-            '/billing/cancel',
-            {},
-            {
-                headers: headers(organizationId),
-            }
-        );
-    },
-
-    async invoices(
-        organizationId: string,
-        page = 1
-    ): Promise<PaginatedInvoices> {
-        const response = await api.get('/billing/invoices', {
-            headers: headers(organizationId),
-            params: { page },
-        });
-
-        return response.data;
-    },
-
-    async invoice(
-        organizationId: string,
-        id: string
-    ): Promise<BillingInvoiceDetails> {
-        const response = await api.get(`/billing/invoices/${id}`, {
-            headers: headers(organizationId),
-        });
-
-        return response.data.data;
-    },
-};
+  );
+}

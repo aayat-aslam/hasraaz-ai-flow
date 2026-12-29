@@ -4,13 +4,17 @@ import { isAxiosError } from "axios";
 import { ArrowLeft, ExternalLink, Printer } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
-import { billingApi } from "../../../api/billingApi";
+import { getBillingInvoice } from "../../../api/billingApi";
 import Loader from "../../../components/Loader";
 import { PLAIN_BUTTON, PRIMARY_BUTTON } from "../../../utils/depth";
 import { useAuthStore } from "../../auth/authStore";
 import InvoiceDocument from "../components/InvoiceDocument";
-import type { BillingInvoiceDetails } from "../types/billing";
-import { isSafeProviderUrl, providerNames } from "../utils";
+import type { BillingInvoiceDetails } from "../types";
+import {
+    linkOrNull,
+    providerNames,
+    trustedInvoiceUrl,
+} from "../utils/billingFormat";
 
 function Invoice({ id, organizationId }: { id: string; organizationId: string }) {
     const [invoice, setInvoice] = useState<BillingInvoiceDetails | null>(null);
@@ -19,8 +23,7 @@ function Invoice({ id, organizationId }: { id: string; organizationId: string })
     useEffect(() => {
         let active = true;
 
-        billingApi
-            .invoice(organizationId, id)
+        getBillingInvoice(organizationId, id)
             .then((result) => active && setInvoice(result))
             .catch((error) => {
                 if (!active) return;
@@ -52,6 +55,10 @@ function Invoice({ id, organizationId }: { id: string; organizationId: string })
         };
     }, [number]);
 
+    const original =
+        invoice &&
+        linkOrNull(trustedInvoiceUrl, invoice.hosted_url, invoice.provider);
+
     return (
         <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 print:max-w-none print:p-0">
             <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
@@ -65,21 +72,20 @@ function Invoice({ id, organizationId }: { id: string; organizationId: string })
 
                 {invoice && (
                     <div className="flex flex-wrap items-center gap-5">
-                        {invoice.hosted_url &&
-                            isSafeProviderUrl(invoice.hosted_url) && (
-                                <a
-                                    href={invoice.hosted_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
-                                >
-                                    {providerNames[invoice.provider]} original
-                                    <ExternalLink
-                                        aria-label="(opens in a new tab)"
-                                        size={14}
-                                    />
-                                </a>
-                            )}
+                        {original && (
+                            <a
+                                href={original}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
+                            >
+                                {providerNames[invoice.provider]} original
+                                <ExternalLink
+                                    aria-label="(opens in a new tab)"
+                                    size={14}
+                                />
+                            </a>
+                        )}
 
                         <button
                             type="button"

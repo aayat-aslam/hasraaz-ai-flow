@@ -29,7 +29,7 @@ class OrganizationService
 
             // Starts the free trial, if it is the user's first one.
             app(BillingAccounts::class)
-                ->lock((string) $organization->id);
+                ->initialize((string) $organization->id);
 
             $ownerRole = Role::where('slug', 'owner')->firstOrFail();
 

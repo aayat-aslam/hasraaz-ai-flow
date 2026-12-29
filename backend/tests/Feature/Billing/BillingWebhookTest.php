@@ -2,8 +2,13 @@
 
 namespace Tests\Feature\Billing;
 
-class BillingWebhookTest extends BillingTestCase
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+final class BillingWebhookTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_invalid_razorpay_signature_is_rejected(): void
     {
         config([
@@ -15,7 +20,7 @@ class BillingWebhookTest extends BillingTestCase
             ['event' => 'subscription.charged'],
             [
                 'X-Razorpay-Signature' => 'invalid',
-                'X-Razorpay-Event-Id' => 'event-1',
+                'X-Razorpay-Event-Id' => 'event_invalid',
             ]
         )->assertStatus(400);
 
@@ -25,19 +30,27 @@ class BillingWebhookTest extends BillingTestCase
         );
     }
 
-    public function test_razorpay_webhook_is_deduplicated(): void
+    public function test_valid_razorpay_event_is_deduplicated(): void
     {
         config([
             'billing.razorpay.webhook_secret' => 'test-secret',
         ]);
 
-        $raw = json_encode([
+        $body = json_encode([
             'event' => 'subscription.charged',
+
+            'payload' => [
+                'subscription' => [
+                    'entity' => [
+                        'id' => 'sub_test123',
+                    ],
+                ],
+            ],
         ], JSON_THROW_ON_ERROR);
 
         $signature = hash_hmac(
             'sha256',
-            $raw,
+            $body,
             'test-secret'
         );
 
@@ -50,12 +63,10 @@ class BillingWebhookTest extends BillingTestCase
                 [],
                 [
                     'CONTENT_TYPE' => 'application/json',
-
                     'HTTP_X_RAZORPAY_SIGNATURE' => $signature,
-
-                    'HTTP_X_RAZORPAY_EVENT_ID' => 'event-unique',
+                    'HTTP_X_RAZORPAY_EVENT_ID' => 'event_test123',
                 ],
-                $raw
+                $body
             )->assertOk();
         }
 
@@ -65,23 +76,38 @@ class BillingWebhookTest extends BillingTestCase
         );
     }
 
-    public function test_valid_stripe_signature_is_accepted(): void
+    public function test_invalid_stripe_signature_is_rejected(): void
     {
         config([
-            'billing.stripe.webhook_secret' => 'whsec_test_secret',
-
-            'billing.stripe.live_mode' => false,
+            'billing.stripe.webhook_secret' => 'whsec_test',
         ]);
 
-        $raw = json_encode([
-            'id' => 'evt_test_123',
+        $this->postJson(
+            '/api/v1/webhooks/billing/stripe',
+            [
+                'id' => 'evt_test123',
+                'type' => 'invoice.paid',
+            ],
+            ['Stripe-Signature' => 'invalid']
+        )->assertStatus(400);
+    }
+
+    public function test_valid_stripe_event_is_deduplicated(): void
+    {
+        $secret = 'whsec_test_secret';
+
+        config([
+            'billing.stripe.webhook_secret' => $secret,
+        ]);
+
+        $body = json_encode([
+            'id' => 'evt_test123',
             'object' => 'event',
             'type' => 'checkout.session.completed',
-            'livemode' => false,
+
             'data' => [
                 'object' => [
-                    'id' => 'cs_test_123',
-                    'object' => 'checkout.session',
+                    'id' => 'cs_test123',
                 ],
             ],
         ], JSON_THROW_ON_ERROR);
@@ -90,30 +116,35 @@ class BillingWebhookTest extends BillingTestCase
 
         $signature = hash_hmac(
             'sha256',
-            $timestamp.'.'.$raw,
-            'whsec_test_secret'
+            $timestamp.'.'.$body,
+            $secret
         );
 
-        $this->call(
-            'POST',
-            '/api/v1/webhooks/billing/stripe',
-            [],
-            [],
-            [],
-            [
-                'CONTENT_TYPE' => 'application/json',
+        for ($i = 0; $i < 2; $i++) {
+            $this->call(
+                'POST',
+                '/api/v1/webhooks/billing/stripe',
+                [],
+                [],
+                [],
+                [
+                    'CONTENT_TYPE' => 'application/json',
 
-                'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
-            ],
-            $raw
-        )->assertOk();
+                    'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+                ],
+                $body
+            )->assertOk();
+        }
 
-        $this->assertDatabaseHas(
+        $this->assertDatabaseCount(
             'billing_webhook_events',
-            [
-                'provider' => 'stripe',
-                'event_id' => 'evt_test_123',
-            ]
+            1
         );
+    }
+
+    public function test_billing_requires_authentication(): void
+    {
+        $this->getJson('/api/v1/billing')
+            ->assertUnauthorized();
     }
 }

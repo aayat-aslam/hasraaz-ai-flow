@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\Billing\BillingAccounts;
+use App\Services\Billing\BillingEntitlements;
 use App\Services\OrganizationService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -34,8 +35,8 @@ class BillingTrialTest extends TestCase
 
     private function entitlement(Organization $organization): string
     {
-        return app(BillingAccounts::class)
-            ->entitlement($this->lock($organization))['status'];
+        return app(BillingEntitlements::class)
+            ->resolve($this->lock($organization), null)['status'];
     }
 
     public function test_a_new_organization_gets_one_trial(): void
@@ -43,7 +44,7 @@ class BillingTrialTest extends TestCase
         $organization = app(OrganizationService::class)
             ->createForUser(User::factory()->create(), 'Company');
 
-        $account = DB::table('billing_accounts')->sole();
+        $account = DB::table('organization_billing')->sole();
 
         $this->assertSame($organization->id, $account->organization_id);
         $this->assertTrue(
@@ -54,8 +55,8 @@ class BillingTrialTest extends TestCase
         $this->travel(14)->days();
 
         // Asking again must not start another one.
-        $this->assertSame('inactive', $this->entitlement($organization));
-        $this->assertSame(1, DB::table('billing_accounts')->count());
+        $this->assertSame('restricted', $this->entitlement($organization));
+        $this->assertSame(1, DB::table('organization_billing')->count());
     }
 
     public function test_an_organization_created_elsewhere_gets_its_trial_later(): void
@@ -67,7 +68,7 @@ class BillingTrialTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->assertSame(0, DB::table('billing_accounts')->count());
+        $this->assertSame(0, DB::table('organization_billing')->count());
 
         $this->travel(3)->days();
 
@@ -91,6 +92,6 @@ class BillingTrialTest extends TestCase
         }
 
         $this->assertSame(0, DB::table('organizations')->count());
-        $this->assertSame(0, DB::table('billing_accounts')->count());
+        $this->assertSame(0, DB::table('organization_billing')->count());
     }
 }

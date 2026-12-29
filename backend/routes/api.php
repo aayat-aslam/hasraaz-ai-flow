@@ -316,12 +316,12 @@ Route::prefix('v1')->group(function () {
                 Route::post(
                     '/checkout',
                     [BillingController::class, 'checkout']
-                )->middleware('throttle:10,1,billing');
+                )->middleware('throttle:5,1,billing');
 
                 Route::post(
                     '/cancel',
                     [BillingController::class, 'cancel']
-                )->middleware('throttle:10,1,billing');
+                )->middleware('throttle:5,1,billing');
             });
 
         });

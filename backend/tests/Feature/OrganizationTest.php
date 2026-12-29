@@ -173,7 +173,7 @@ class OrganizationTest extends TestCase
         return $this->actingAs($user, 'api')
             ->withHeader('X-Organization-Id', $organizationId)
             ->getJson('/api/v1/billing')
-            ->json('data.entitlement.status');
+            ->json('data.entitlement_status');
     }
 
     public function test_user_can_create_an_organization(): void
@@ -203,12 +203,12 @@ class OrganizationTest extends TestCase
         $second = $this->create($user)->assertCreated()->json('data.id');
 
         $this->assertSame('trialing', $this->entitlement($user, $first));
-        $this->assertSame('inactive', $this->entitlement($user, $second));
+        $this->assertSame('restricted', $this->entitlement($user, $second));
 
         // Not even when the first trial is over.
         $this->travel(15)->days();
         $third = $this->create($user)->assertCreated()->json('data.id');
-        $this->assertSame('inactive', $this->entitlement($user, $third));
+        $this->assertSame('restricted', $this->entitlement($user, $third));
     }
 
     public function test_being_a_member_elsewhere_does_not_use_up_the_trial(): void
@@ -266,7 +266,7 @@ class OrganizationTest extends TestCase
             'organization_id' => $left->id,
             'user_id' => $user->id,
             'role_id' => Role::where('slug', 'member')->value('id'),
-            'status' => 'inactive',
+            'status' => 'restricted',
             'joined_at' => now(),
         ]);
 

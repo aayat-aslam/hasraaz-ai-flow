@@ -257,7 +257,7 @@ return [
             'maxJobs' => 500,
             'memory' => 128,
             'tries' => 1,
-            // Longer than SyncBillingSubscription, below retry_after.
+            // Longer than SyncSubscription, below retry_after.
             'timeout' => 65,
             'nice' => 0,
         ],

@@ -9,13 +9,13 @@ import { AxiosError, type AxiosResponse } from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { billingApi } from "../../../api/billingApi";
+import { getBillingInvoice } from "../../../api/billingApi";
 import { useAuthStore } from "../../auth/authStore";
-import type { BillingInvoiceDetails } from "../types/billing";
+import type { BillingInvoiceDetails } from "../types";
 import InvoicePage from "./InvoicePage";
 
 vi.mock("../../../api/billingApi", () => ({
-    billingApi: { invoice: vi.fn() },
+    getBillingInvoice: vi.fn(),
 }));
 
 const invoice = (
@@ -33,6 +33,7 @@ const invoice = (
     period_end: "2027-01-28 18:30:00+00",
     issued_at: "2026-12-29 03:38:22+00",
     hosted_url: "https://rzp.io/rzp/abc",
+    created_at: "2026-12-29 03:40:00+00",
     test: true,
     seller: { name: "Seller", address: null, email: null, tax_id: null },
     customer: { organization: "Company", name: "Ann", email: "a@example.com" },
@@ -64,7 +65,7 @@ const show = (...permissions: string[]) => {
 
 beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(billingApi.invoice).mockResolvedValue(invoice());
+    vi.mocked(getBillingInvoice).mockResolvedValue(invoice());
 });
 
 afterEach(() => {
@@ -79,7 +80,7 @@ it("shows and prints the invoice", async () => {
     show("billing.view");
 
     await screen.findByText("Company");
-    expect(billingApi.invoice).toHaveBeenCalledWith("org", "10000");
+    expect(getBillingInvoice).toHaveBeenCalledWith("org", "10000");
     expect(screen.getByText("Starter plan")).toBeTruthy();
     expect(screen.getByText("No. 10000")).toBeTruthy();
     expect(screen.getByText("inv_1")).toBeTruthy();
@@ -97,7 +98,7 @@ it("shows and prints the invoice", async () => {
 });
 
 it("shows the tax ID, but no unsafe link", async () => {
-    vi.mocked(billingApi.invoice).mockResolvedValue(
+    vi.mocked(getBillingInvoice).mockResolvedValue(
         invoice({
             test: false,
             hosted_url: "https://example.com",
@@ -117,7 +118,7 @@ it("shows the tax ID, but no unsafe link", async () => {
 });
 
 it("doesn't call an open invoice paid", async () => {
-    vi.mocked(billingApi.invoice).mockResolvedValue(
+    vi.mocked(getBillingInvoice).mockResolvedValue(
         invoice({ status: "past_due", amount_paid_minor: 0 })
     );
     show("billing.view");
@@ -130,7 +131,7 @@ it("doesn't call an open invoice paid", async () => {
 });
 
 it("explains an invoice of another organization", async () => {
-    vi.mocked(billingApi.invoice).mockRejectedValue(
+    vi.mocked(getBillingInvoice).mockRejectedValue(
         new AxiosError("", undefined, undefined, undefined, {
             status: 404,
         } as AxiosResponse)
@@ -144,5 +145,5 @@ it("needs billing.view", () => {
     show();
 
     expect(screen.getByText("Billing access denied.")).toBeTruthy();
-    expect(billingApi.invoice).not.toHaveBeenCalled();
+    expect(getBillingInvoice).not.toHaveBeenCalled();
 });

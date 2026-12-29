@@ -455,8 +455,8 @@ class AiNodeTest extends TestCase
         $month = DB::table('billing_usage_months')->sole();
 
         return [
-            'used' => [(int) $month->ai_used_tokens, (int) $month->ai_used_cost_micros],
-            'reserved' => [(int) $month->ai_reserved_tokens, (int) $month->ai_reserved_cost_micros],
+            'used' => [(int) $month->ai_tokens_used, (int) $month->ai_cost_used_micros],
+            'reserved' => [(int) $month->ai_tokens_reserved, (int) $month->ai_cost_reserved_micros],
         ];
     }
 
@@ -507,8 +507,8 @@ class AiNodeTest extends TestCase
         $plan = fn () => DB::table('billing_plans')->where('code', 'trial');
 
         foreach ([
-            ['ai_token_limit', 'Monthly AI token limit exceeded.'],
-            ['ai_cost_limit_micros', 'Monthly AI cost allowance exceeded.'],
+            ['ai_token_limit', 'Monthly AI token quota exceeded.'],
+            ['ai_cost_limit_micros', 'Monthly estimated AI cost budget exceeded.'],
         ] as [$limit, $message]) {
             $before = $plan()->value($limit);
             $plan()->update([$limit => 1000]);
@@ -531,7 +531,7 @@ class AiNodeTest extends TestCase
         AiModel::query()->update(['input_price_micros_per_million' => null]);
 
         $this->assertSame(
-            'AI model pricing is not configured.',
+            'Model pricing is required for budget enforcement.',
             $this->node($this->startRun())->error_message
         );
         Http::assertNothingSent();

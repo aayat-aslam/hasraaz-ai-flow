@@ -19,7 +19,7 @@ class BillingApiTest extends BillingTestCase
             ->getJson('/api/v1/billing')
             ->assertOk()
             ->assertJsonPath(
-                'data.entitlement.status',
+                'data.entitlement_status',
                 'trialing'
             );
     }

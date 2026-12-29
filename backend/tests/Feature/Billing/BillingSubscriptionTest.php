@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Billing\BillingGateway;
 use App\Services\Billing\BillingCatalog;
-use App\Services\Billing\BillingGatewayRegistry;
-use App\Services\Billing\BillingReconciler;
 use App\Services\Billing\BillingService;
+use App\Services\Billing\Gateways\BillingGateway;
+use App\Services\Billing\Gateways\StripeGateway;
+use App\Services\Billing\SubscriptionSynchronizer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Mockery;
@@ -17,9 +17,9 @@ class BillingSubscriptionTest extends BillingTestCase
     private function configure(): void
     {
         config([
-            'billing.stripe.enabled' => true,
+            'billing.stripe.secret' => 'sk_test_example',
 
-            'billing.prices.starter.stripe' => 'price_test_starter',
+            'billing.prices.starter.stripe.external_id' => 'price_test_starter',
         ]);
     }
 
@@ -27,18 +27,7 @@ class BillingSubscriptionTest extends BillingTestCase
     {
         $gateway = Mockery::mock(BillingGateway::class);
 
-        $registry = Mockery::mock(
-            BillingGatewayRegistry::class
-        );
-
-        $registry->shouldReceive('resolve')
-            ->with('stripe')
-            ->andReturn($gateway);
-
-        $this->app->instance(
-            BillingGatewayRegistry::class,
-            $registry
-        );
+        $this->app->instance(StripeGateway::class, $gateway);
 
         return $gateway;
     }
@@ -53,9 +42,9 @@ class BillingSubscriptionTest extends BillingTestCase
             ->shouldReceive('create')
             ->once()
             ->andReturn([
-                'checkout_ref' => 'cs_test_123',
-                'subscription_ref' => null,
-                'checkout_url' => 'https://checkout.stripe.com/c/pay/test',
+                'checkout_reference' => 'cs_test_123',
+                'subscription_reference' => null,
+                'url' => 'https://checkout.stripe.com/c/pay/test',
             ]);
 
         $billing = app(BillingService::class);
@@ -70,9 +59,12 @@ class BillingSubscriptionTest extends BillingTestCase
             $org, 'starter', 'stripe', $key
         );
 
-        $this->assertSame($first->id, $second->id);
+        $this->assertSame($first['id'], $second['id']);
 
-        $this->assertSame('pending', $first->status);
+        $this->assertSame('pending', $first['status']);
+        $this->assertFalse($first['replayed']);
+        $this->assertTrue($second['replayed']);
+        $this->assertSame($first['checkout_url'], $second['checkout_url']);
     }
 
     public function test_ambiguous_checkout_blocks_second_purchase(): void
@@ -95,7 +87,7 @@ class BillingSubscriptionTest extends BillingTestCase
             (string) Str::uuid()
         );
 
-        $this->assertSame('unknown', $row->status);
+        $this->assertSame('unknown', $row['status']);
 
         $this->expectException(
             HttpException::class
@@ -120,9 +112,9 @@ class BillingSubscriptionTest extends BillingTestCase
         $gateway->shouldReceive('create')
             ->once()
             ->andReturn([
-                'checkout_ref' => 'cs_test_123',
-                'subscription_ref' => null,
-                'checkout_url' => 'https://checkout.stripe.com/c/pay/test',
+                'checkout_reference' => 'cs_test_123',
+                'subscription_reference' => null,
+                'url' => 'https://checkout.stripe.com/c/pay/test',
             ]);
 
         $row = app(BillingService::class)->checkout(
@@ -135,7 +127,7 @@ class BillingSubscriptionTest extends BillingTestCase
         $gateway->shouldReceive('inspect')
             ->times(3)
             ->andReturn([
-                'subscription_ref' => 'sub_test_123',
+                'subscription_reference' => 'sub_test_123',
                 'provider_status' => 'active',
                 'status' => 'active',
                 'paid_until' => now()->addMonth()->timestamp,
@@ -155,14 +147,14 @@ class BillingSubscriptionTest extends BillingTestCase
                 ],
             ]);
 
-        app(BillingReconciler::class)->sync($row->id);
+        app(SubscriptionSynchronizer::class)->sync($row['id']);
 
         $this->assertDatabaseHas(
             'billing_subscriptions',
             [
-                'id' => $row->id,
+                'id' => $row['id'],
                 'status' => 'active',
-                'subscription_ref' => 'sub_test_123',
+                'subscription_reference' => 'sub_test_123',
             ]
         );
 
@@ -177,9 +169,9 @@ class BillingSubscriptionTest extends BillingTestCase
         $number = DB::table('billing_invoices')->value('id');
 
         // The next sync, after a change to live keys, keeps the mark.
-        config(['billing.stripe.live_mode' => true]);
+        config(['billing.stripe.secret' => 'sk_live_example']);
         DB::table('billing_subscriptions')->update(['next_sync_at' => null]);
-        app(BillingReconciler::class)->sync($row->id);
+        app(SubscriptionSynchronizer::class)->sync($row['id']);
 
         $this->assertDatabaseHas('billing_invoices', [
             'id' => $number,
@@ -189,7 +181,7 @@ class BillingSubscriptionTest extends BillingTestCase
         // An invoice first seen with live keys is a real one.
         DB::table('billing_invoices')->delete();
         DB::table('billing_subscriptions')->update(['next_sync_at' => null]);
-        app(BillingReconciler::class)->sync($row->id);
+        app(SubscriptionSynchronizer::class)->sync($row['id']);
 
         // Numbers go up and are never used again.
         $this->assertDatabaseHas('billing_invoices', [

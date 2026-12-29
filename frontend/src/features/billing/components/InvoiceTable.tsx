@@ -3,8 +3,8 @@ import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
 import GlassCard from "../../../components/GlassCard";
-import type { BillingInvoice } from "../types/billing";
-import { formatBillingDate, formatMoney, providerNames } from "../utils";
+import type { BillingInvoice } from "../types";
+import { formatBillingDate, formatMoney, providerNames } from "../utils/billingFormat";
 import Badge from "./Badge";
 
 export default function InvoiceTable({

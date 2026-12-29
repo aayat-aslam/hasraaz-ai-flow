@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 
 import logo from "../../../assets/hasraaz_logo.png";
-import type { BillingInvoiceDetails } from "../types/billing";
-import { formatBillingDate, formatMoney, providerNames } from "../utils";
+import type { BillingInvoiceDetails } from "../types";
+import { formatBillingDate, formatMoney, providerNames } from "../utils/billingFormat";
 
 function LogoColours() {
     return (

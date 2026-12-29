@@ -2,115 +2,113 @@
 
 namespace App\Services\Billing;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 use LogicException;
 
+// Not final: the demo data command replaces it.
 class BillingUsage
 {
     public function __construct(
-        private readonly BillingAccounts $accounts
+        private BillingAccounts $accounts,
+        private BillingEntitlements $entitlements,
     ) {}
 
     public function period(): string
     {
-        return now('UTC')->startOfMonth()->toDateString();
+        return CarbonImmutable::now('UTC')
+            ->startOfMonth()
+            ->toDateString();
     }
 
-    private function query(string $org, string $period)
-    {
+    private function monthQuery(
+        string $organizationId,
+        string $period
+    ) {
         return DB::table('billing_usage_months')
-            ->where('organization_id', $org)
-            ->where('period', $period);
+            ->where('organization_id', $organizationId)
+            ->where('period_start', $period);
     }
 
     private function lockMonth(
-        string $org,
+        string $organizationId,
         string $period
     ): object {
         DB::table('billing_usage_months')->insertOrIgnore([
-            'organization_id' => $org,
-            'period' => $period,
+            'organization_id' => $organizationId,
+            'period_start' => $period,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
-        return $this->query($org, $period)
+        return $this->monthQuery($organizationId, $period)
             ->lockForUpdate()
-            ->first();
+            ->firstOrFail();
     }
 
-    public function reserveExecution(string $org): void
+    private function requireTransaction(): void
     {
-        $account = $this->accounts->lock($org);
+        if (DB::transactionLevel() === 0) {
+            throw new LogicException(
+                'Usage changes require an outer transaction.'
+            );
+        }
+    }
 
-        $plan = $this->accounts->requireEntitlement($account);
+    public function reserveExecution(
+        string $organizationId
+    ): void {
+        $this->requireTransaction();
+
+        $account = $this->accounts->lock($organizationId);
+
+        $plan = $this->entitlements->requirePlan(
+            $organizationId,
+            $account
+        );
 
         $period = $this->period();
 
-        $usage = $this->lockMonth($org, $period);
+        $month = $this->lockMonth(
+            $organizationId,
+            $period
+        );
 
         abort_if(
-            $usage->execution_count >= $plan->execution_limit,
+            (int) $month->execution_count >=
+                (int) $plan->execution_limit,
             429,
-            'Monthly workflow execution limit exceeded.'
+            'Monthly workflow execution quota exceeded.'
         );
 
-        $this->query($org, $period)->increment(
-            'execution_count',
-            1,
-            ['updated_at' => now()]
-        );
-    }
-
-    public static function cost(
-        int $tokens,
-        int $priceMicrosPerMillion
-    ): int {
-        if ($tokens < 0 || $priceMicrosPerMillion < 0) {
-            throw new InvalidArgumentException(
-                'Negative AI usage or price.'
-            );
-        }
-
-        if (
-            $tokens > 0
-            && $priceMicrosPerMillion > intdiv(
-                PHP_INT_MAX,
-                $tokens
-            )
-        ) {
-            throw new InvalidArgumentException(
-                'AI cost calculation overflow.'
-            );
-        }
-
-        $product = $tokens * $priceMicrosPerMillion;
-
-        return intdiv($product, 1000000)
-            + ($product % 1000000 === 0 ? 0 : 1);
+        $this->monthQuery($organizationId, $period)
+            ->increment('execution_count', 1, [
+                'updated_at' => now(),
+            ]);
     }
 
     public function reserveAi(
-        string $org,
+        string $organizationId,
         string $nodeExecutionId,
         int $estimatedInputTokens,
         int $maxOutputTokens,
         ?int $inputPriceMicros,
         ?int $outputPriceMicros
     ): void {
-        $account = $this->accounts->lock($org);
+        $this->requireTransaction();
 
+        $account = $this->accounts->lock($organizationId);
+
+        // A logical AI call must be reserved only once.
         $existing = DB::table('billing_ai_reservations')
             ->where('node_execution_id', $nodeExecutionId)
             ->first();
 
         if ($existing) {
-            if ($existing->organization_id !== $org) {
-                throw new LogicException(
-                    'AI reservation tenant mismatch.'
-                );
-            }
+            abort_unless(
+                $existing->organization_id === $organizationId,
+                403
+            );
 
             // A refused request was settled with nothing used. When it is
             // sent again, it needs a new reservation.
@@ -122,92 +120,109 @@ class BillingUsage
             }
         }
 
-        $plan = $this->accounts->requireEntitlement($account);
+        $plan = $this->entitlements->requirePlan(
+            $organizationId,
+            $account
+        );
 
         abort_if(
             $inputPriceMicros === null
-            || $outputPriceMicros === null,
+                || $outputPriceMicros === null,
             422,
-            'AI model pricing is not configured.'
+            'Model pricing is required for budget enforcement.'
         );
 
         abort_if(
             $estimatedInputTokens < 0
-            || $maxOutputTokens < 1,
+                || $maxOutputTokens <= 0
+                || $estimatedInputTokens > 100000000
+                || $maxOutputTokens > 100000000,
             422,
-            'Invalid AI token reservation.'
+            'Invalid AI token budget.'
         );
 
-        $tokens = $estimatedInputTokens + $maxOutputTokens;
+        $reservedTokens =
+            $estimatedInputTokens + $maxOutputTokens;
 
-        $cost = self::cost(
+        $reservedCost = BillingMoney::totalCost(
             $estimatedInputTokens,
-            $inputPriceMicros
-        ) + self::cost(
             $maxOutputTokens,
+            $inputPriceMicros,
             $outputPriceMicros
         );
 
         $period = $this->period();
 
-        $usage = $this->lockMonth($org, $period);
+        $month = $this->lockMonth(
+            $organizationId,
+            $period
+        );
+
+        $totalTokens =
+            (int) $month->ai_tokens_used
+            + (int) $month->ai_tokens_reserved
+            + $reservedTokens;
+
+        $totalCost =
+            (int) $month->ai_cost_used_micros
+            + (int) $month->ai_cost_reserved_micros
+            + $reservedCost;
 
         abort_if(
-            $usage->ai_used_tokens
-            + $usage->ai_reserved_tokens
-            + $tokens
-            > $plan->ai_token_limit,
+            $totalTokens > (int) $plan->ai_token_limit,
             429,
-            'Monthly AI token limit exceeded.'
+            'Monthly AI token quota exceeded.'
         );
 
         abort_if(
-            $usage->ai_used_cost_micros
-            + $usage->ai_reserved_cost_micros
-            + $cost
-            > $plan->ai_cost_limit_micros,
+            $totalCost > (int) $plan->ai_cost_limit_micros,
             429,
-            'Monthly AI cost allowance exceeded.'
+            'Monthly estimated AI cost budget exceeded.'
         );
 
         DB::table('billing_ai_reservations')->updateOrInsert([
             'node_execution_id' => $nodeExecutionId,
         ], [
-            'organization_id' => $org,
-            'period' => $period,
-            'reserved_tokens' => $tokens,
-            'reserved_cost_micros' => $cost,
+            'organization_id' => $organizationId,
+            'period_start' => $period,
+
+            'reserved_tokens' => $reservedTokens,
+            'reserved_cost_micros' => $reservedCost,
+
             'input_price_micros' => $inputPriceMicros,
             'output_price_micros' => $outputPriceMicros,
             'actual_tokens' => null,
             'actual_cost_micros' => null,
             'status' => 'reserved',
+
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
-        $this->query($org, $period)->update([
-            'ai_reserved_tokens' => DB::raw(
-                'ai_reserved_tokens + '.(int) $tokens
-            ),
-            'ai_reserved_cost_micros' => DB::raw(
-                'ai_reserved_cost_micros + '.(int) $cost
-            ),
+        $this->monthQuery($organizationId, $period)->update([
+            'ai_tokens_reserved' => (int) $month->ai_tokens_reserved
+                + $reservedTokens,
+
+            'ai_cost_reserved_micros' => (int) $month->ai_cost_reserved_micros
+                + $reservedCost,
+
             'updated_at' => now(),
         ]);
     }
 
     public function settleAi(
-        string $org,
+        string $organizationId,
         string $nodeExecutionId,
         ?int $actualInputTokens,
         ?int $actualOutputTokens
     ): void {
-        $this->accounts->lock($org);
+        $this->requireTransaction();
+
+        $this->accounts->lock($organizationId);
 
         $reservation = DB::table('billing_ai_reservations')
             ->where('node_execution_id', $nodeExecutionId)
-            ->where('organization_id', $org)
+            ->where('organization_id', $organizationId)
             ->lockForUpdate()
             ->first();
 
@@ -223,6 +238,7 @@ class BillingUsage
             return;
         }
 
+        // Missing usage is not treated as zero-cost usage.
         if (
             $actualInputTokens === null
             || $actualOutputTokens === null
@@ -237,32 +253,43 @@ class BillingUsage
             return;
         }
 
-        $tokens = $actualInputTokens + $actualOutputTokens;
+        if (
+            $actualInputTokens < 0
+            || $actualOutputTokens < 0
+        ) {
+            throw new LogicException('Invalid provider token usage.');
+        }
 
-        $cost = self::cost(
+        $actualTokens =
+            $actualInputTokens + $actualOutputTokens;
+
+        $actualCost = BillingMoney::totalCost(
             $actualInputTokens,
-            $reservation->input_price_micros
-        ) + self::cost(
             $actualOutputTokens,
-            $reservation->output_price_micros
+            (int) $reservation->input_price_micros,
+            (int) $reservation->output_price_micros
         );
 
-        // Settle against the original reservation period,
-        // even if the calendar month has changed.
-        $period = $reservation->period;
+        // Reconcile against the ORIGINAL reservation month.
+        $period = $reservation->period_start;
 
-        $usage = $this->lockMonth($org, $period);
+        $month = $this->lockMonth(
+            $organizationId,
+            $period
+        );
 
-        $this->query($org, $period)->update([
-            'ai_reserved_tokens' => $usage->ai_reserved_tokens
-                - $reservation->reserved_tokens,
+        $this->monthQuery($organizationId, $period)->update([
+            'ai_tokens_reserved' => (int) $month->ai_tokens_reserved
+                - (int) $reservation->reserved_tokens,
 
-            'ai_reserved_cost_micros' => $usage->ai_reserved_cost_micros
-                - $reservation->reserved_cost_micros,
+            'ai_cost_reserved_micros' => (int) $month->ai_cost_reserved_micros
+                - (int) $reservation->reserved_cost_micros,
 
-            'ai_used_tokens' => $usage->ai_used_tokens + $tokens,
+            'ai_tokens_used' => (int) $month->ai_tokens_used
+                + $actualTokens,
 
-            'ai_used_cost_micros' => $usage->ai_used_cost_micros + $cost,
+            'ai_cost_used_micros' => (int) $month->ai_cost_used_micros
+                + $actualCost,
 
             'updated_at' => now(),
         ]);
@@ -270,30 +297,39 @@ class BillingUsage
         DB::table('billing_ai_reservations')
             ->where('node_execution_id', $nodeExecutionId)
             ->update([
-                'actual_tokens' => $tokens,
-                'actual_cost_micros' => $cost,
+                'actual_tokens' => $actualTokens,
+                'actual_cost_micros' => $actualCost,
                 'status' => 'settled',
                 'updated_at' => now(),
             ]);
     }
 
-    public function current(string $org): array
+    public function current(string $organizationId): array
     {
         $period = $this->period();
 
-        $usage = $this->query($org, $period)->first();
+        $month = $this->monthQuery(
+            $organizationId,
+            $period
+        )->first();
 
         return [
-            'period' => $period,
-            'execution_count' => (int) ($usage->execution_count ?? 0),
+            'period_start' => $period,
 
-            'ai_used_tokens' => (int) ($usage->ai_used_tokens ?? 0),
+            'period_end' => CarbonImmutable::parse(
+                $period,
+                'UTC'
+            )->addMonth()->toDateString(),
 
-            'ai_reserved_tokens' => (int) ($usage->ai_reserved_tokens ?? 0),
+            'execution_count' => (int) ($month->execution_count ?? 0),
 
-            'ai_used_cost_micros' => (int) ($usage->ai_used_cost_micros ?? 0),
+            'ai_tokens_used' => (int) ($month->ai_tokens_used ?? 0),
 
-            'ai_reserved_cost_micros' => (int) ($usage->ai_reserved_cost_micros ?? 0),
+            'ai_tokens_reserved' => (int) ($month->ai_tokens_reserved ?? 0),
+
+            'ai_cost_used_micros' => (int) ($month->ai_cost_used_micros ?? 0),
+
+            'ai_cost_reserved_micros' => (int) ($month->ai_cost_reserved_micros ?? 0),
         ];
     }
 }

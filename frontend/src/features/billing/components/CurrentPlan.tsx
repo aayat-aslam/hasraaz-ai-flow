@@ -3,17 +3,22 @@ import { CreditCard } from "lucide-react";
 import GlassCard from "../../../components/GlassCard";
 import IconTile from "../../../components/IconTile";
 import { PLAIN_BUTTON, PRIMARY_BUTTON } from "../../../utils/depth";
-import type { BillingSubscription, BillingSummary } from "../types/billing";
-import { formatBillingDate, isSafeProviderUrl, providerNames } from "../utils";
+import type { BillingSubscription, BillingSummary } from "../types";
+import {
+    formatBillingDate,
+    linkOrNull,
+    providerNames,
+    trustedCheckoutUrl,
+} from "../utils/billingFormat";
 import Badge, { type BadgeTone } from "./Badge";
 
 const entitlements: Record<
-    BillingSummary["entitlement"]["status"],
+    BillingSummary["entitlement_status"],
     [BadgeTone, string]
 > = {
     trialing: ["amber", "Trial"],
     active: ["green", "Active"],
-    inactive: ["red", "Inactive"],
+    restricted: ["red", "Inactive"],
 };
 
 const statuses: Record<BillingSubscription["status"], [BadgeTone, string]> = {
@@ -31,33 +36,43 @@ const cancellations: Record<BillingSubscription["cancel_state"], string> = {
     sending: "Requested",
     sent: "Ends with the paid period",
     unknown: "Not confirmed. Contact support.",
+    completed: "Ended",
 };
 
 interface Props {
-    summary: BillingSummary;
+    billing: BillingSummary;
     canManage: boolean;
-    busy: boolean;
+    busy?: boolean;
     // Paid, but the payment provider hasn't confirmed it yet.
-    confirming: boolean;
-    onCancel: () => void;
+    confirming?: boolean;
+    // Without it, the plan is only shown.
+    onCancel?: () => void;
 }
 
 export default function CurrentPlan({
-    summary: { entitlement, subscription },
+    billing: { entitlement_status, trial_ends_at, plan, subscription },
     canManage,
-    busy,
-    confirming,
+    busy = false,
+    confirming = false,
     onCancel,
 }: Props) {
+    const expiresAt = {
+        active: subscription?.paid_until ?? null,
+        trialing: trial_ends_at,
+        restricted: null,
+    }[entitlement_status];
+
     const checkoutUrl =
-        canManage &&
-        !confirming &&
-        subscription?.checkout_url &&
-        isSafeProviderUrl(subscription.checkout_url)
-            ? subscription.checkout_url
+        canManage && !confirming && subscription
+            ? linkOrNull(
+                  trustedCheckoutUrl,
+                  subscription.checkout_url,
+                  subscription.provider
+              )
             : null;
 
     const canCancel =
+        onCancel &&
         canManage &&
         subscription?.cancel_state === "none" &&
         ["active", "past_due"].includes(subscription.status);
@@ -75,16 +90,16 @@ export default function CurrentPlan({
                     <p className="text-sm text-gray-700">Current plan</p>
 
                     <h2 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold">
-                        {entitlement.plan?.name ?? "No active plan"}
+                        {plan?.name ?? "No active plan"}
                         <Badge
-                            tone={entitlements[entitlement.status][0]}
-                            label={entitlements[entitlement.status][1]}
+                            tone={entitlements[entitlement_status][0]}
+                            label={entitlements[entitlement_status][1]}
                         />
                     </h2>
 
                     <p className="mt-2 text-sm text-gray-700">
-                        {entitlement.expires_at
-                            ? `Access until ${formatBillingDate(entitlement.expires_at)}`
+                        {expiresAt
+                            ? `Access until ${formatBillingDate(expiresAt)}`
                             : "Workflows can't run without a plan."}
                     </p>
                 </div>
