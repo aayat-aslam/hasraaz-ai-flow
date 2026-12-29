@@ -4,7 +4,7 @@ import { Check, Copy, FileCode } from "lucide-react";
 import type { ThemedToken } from "shiki/core";
 
 import type { EditorStatus } from "../utils/codeEditor";
-import { codeLanguage, LINE_HEIGHT, PADDING } from "../utils/codeLanguages";
+import { codeLanguage, LINE_HEIGHT, PADDING, SCROLLBAR } from "../utils/codeLanguages";
 
 interface Props {
     code: string;
@@ -102,7 +102,8 @@ export default function CodeBlock({ code, language: written }: Props) {
                     height:
                         Math.min(lines.length, MAX_LINES) * LINE_HEIGHT +
                         // Room for a scrollbar under the last line.
-                        2 * PADDING + 10,
+                        2 * PADDING +
+                        SCROLLBAR,
                 }}
             >
                 <div ref={place} className="absolute inset-0" />
@@ -112,7 +113,12 @@ export default function CodeBlock({ code, language: written }: Props) {
                         role="region"
                         aria-label={label}
                         tabIndex={0}
-                        className="absolute inset-0 overflow-auto bg-(--code-page) font-[Menlo,Monaco,Consolas,monospace] text-[13px]"
+                        className={`absolute inset-0 overflow-auto bg-(--code-page) font-[Menlo,Monaco,Consolas,monospace] text-[13px] ${
+                            // The mouse then scrolls the code, not the page.
+                            lines.length > MAX_LINES
+                                ? "pointer-fine:overscroll-y-contain"
+                                : ""
+                        }`}
                         style={{
                             lineHeight: `${LINE_HEIGHT}px`,
                             paddingBlock: PADDING,

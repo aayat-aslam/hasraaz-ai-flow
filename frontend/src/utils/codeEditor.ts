@@ -12,7 +12,7 @@ import "monaco-editor/features/stickyScroll/register";
 import "monaco-editor/features/toggleTabFocusMode/register";
 import "monaco-editor/features/wordHighlighter/register";
 
-import { LINE_HEIGHT, PADDING } from "./codeLanguages";
+import { LINE_HEIGHT, PADDING, SCROLLBAR } from "./codeLanguages";
 import { getHighlighter } from "./highlight";
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
@@ -91,8 +91,11 @@ export async function openEditor(
         bracketPairColorization: { enabled: true },
         guides: { indentation: true, bracketPairs: "active" },
         scrollBeyondLastLine: false,
-        // The page goes on scrolling at the end of the code.
-        scrollbar: { alwaysConsumeMouseWheel: false },
+        scrollbar: {
+            // Decided below.
+            alwaysConsumeMouseWheel: false,
+            horizontalScrollbarSize: SCROLLBAR,
+        },
         unicodeHighlight: { ambiguousCharacters: false },
     });
 
@@ -112,6 +115,20 @@ export async function openEditor(
 
     editor.onDidChangeCursorPosition(report);
     report();
+
+    // The page stays where it is, also at the end of the code, unless all of
+    // the code is visible: then there is nothing to scroll but the page.
+    element.addEventListener(
+        "wheel",
+        (event) => {
+            const { height } = editor.getLayoutInfo();
+
+            if (!event.ctrlKey && editor.getContentHeight() > height) {
+                event.preventDefault();
+            }
+        },
+        { passive: false, signal }
+    );
 
     signal.addEventListener("abort", () => {
         editor.dispose();

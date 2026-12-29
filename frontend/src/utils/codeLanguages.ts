@@ -1,6 +1,7 @@
 // The size of the code, with and without the editor.
 export const LINE_HEIGHT = 19;
 export const PADDING = 8;
+export const SCROLLBAR = 10;
 
 interface CodeLanguage {
     id: string;
