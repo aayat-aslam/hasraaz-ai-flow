@@ -2,7 +2,15 @@ import { useEffect, useRef } from "react";
 
 import { choices, fieldLabel, type InputField } from "../utils/inputFields";
 
-export type FieldValue = string | boolean | File;
+/** What an earlier run got from a file, to use again. */
+export interface KeptFile {
+    kept: unknown;
+}
+
+export type FieldValue = string | boolean | File | KeptFile;
+
+export const isKept = (value: unknown): value is KeptFile =>
+    typeof value === "object" && value !== null && "kept" in value;
 
 interface Props {
     field: InputField;
@@ -99,6 +107,7 @@ export default function RunField({ field, value, disabled, onChange }: Props) {
                     <input
                         {...shared}
                         type="file"
+                        required={required && !isKept(value)}
                         accept={
                             type === "image"
                                 ? "image/*"
@@ -107,6 +116,12 @@ export default function RunField({ field, value, disabled, onChange }: Props) {
                         onChange={(event) => onChange(event.target.files?.[0])}
                         className={`${inputClass} file:mr-3 file:rounded-md file:border-0 file:bg-brand-blue file:px-3 file:py-1 file:text-sm file:font-medium file:text-white`}
                     />
+                    {isKept(value) && (
+                        <p className="text-xs text-gray-600">
+                            The file of the last run is used, unless you choose
+                            another one.
+                        </p>
+                    )}
                     {type === "image" && value instanceof File && (
                         <Preview file={value} />
                     )}

@@ -11,6 +11,7 @@ import ExecutionTimeline from "../components/ExecutionTimeline";
 import LiveIndicator from "../components/LiveIndicator";
 import MonitoringProblem from "../components/MonitoringProblem";
 import NodeList from "../components/NodeList";
+import RunAgain from "../components/RunAgain";
 import RunResult from "../components/RunResult";
 import StatusBadge from "../components/StatusBadge";
 import { useLiveMonitoring } from "../hooks/useLiveMonitoring";
@@ -100,6 +101,14 @@ function Monitor({
                                 <span role="status">
                                     <StatusBadge status={execution.status} />
                                 </span>
+
+                                {execution.trigger_type === "manual" &&
+                                    execution.finished_at && (
+                                        <RunAgain
+                                            organizationId={organizationId}
+                                            execution={execution}
+                                        />
+                                    )}
                             </div>
                         </div>
 

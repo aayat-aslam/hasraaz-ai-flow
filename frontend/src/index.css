@@ -53,6 +53,14 @@
   --glass-middle: 62%;
   --glass-bottom: 76%;
   --glass-light: 1;
+
+  /* Code, in the colours of VS Code. */
+  --code-page: #ffffff;
+  --code-bar: #f8f8f8;
+  --code-border: #e5e5e5;
+  --code-text: #3b3b3b;
+  --code-number: #6e7681;
+  --code-accent: #005fb8;
 }
 
 /* The dark theme. Classes such as bg-white and text-gray-700 follow it by
@@ -77,6 +85,13 @@
   --glass-middle: 72%;
   --glass-bottom: 78%;
   --glass-light: 0.16;
+
+  --code-page: #1f1f1f;
+  --code-bar: #181818;
+  --code-border: #2b2b2b;
+  --code-text: #cccccc;
+  --code-number: #6e7681;
+  --code-accent: #0078d4;
 
   /* The underside of a block is lighter, or it would disappear. */
   --shade: 82%;
@@ -203,6 +218,15 @@ body,
   --xy-controls-button-background-color-hover: var(--color-slate-100);
   --xy-controls-button-border-color: var(--color-slate-200);
   --xy-minimap-background-color: var(--background-color-white);
+}
+
+/* A word in code has its colour in both themes. */
+.code-token {
+  color: var(--code-light);
+}
+
+[data-theme="dark"] .code-token {
+  color: var(--code-dark);
 }
 
 /* The front of a glass card. --glass is the card's colour. */

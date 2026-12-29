@@ -15,12 +15,39 @@ import {
     parseFields,
     type InputField,
 } from "../utils/inputFields";
-import RunField, { type FieldValue } from "./RunField";
+import RunField, { isKept, type FieldValue } from "./RunField";
 
 interface Props {
     workflow: Workflow;
     disabled?: boolean;
     className: string;
+    label?: string;
+    // The input to start from, such as that of an earlier run.
+    loadInput?: () => Promise<unknown>;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** An input as the values of the form. What doesn't fit is left empty. */
+function toValues(fields: InputField[], input: Record<string, unknown>) {
+    const values: Record<string, FieldValue | undefined> = {};
+
+    for (const { name, type } of fields) {
+        const value = input[name];
+
+        if (value === undefined || value === null || value === "") continue;
+
+        if (type === "image" ? isObject(value) : type === "text_file") {
+            values[name] = { kept: value };
+        } else if (type === "yes_no") {
+            values[name] = value === true;
+        } else if (type !== "image" && typeof value !== "object") {
+            values[name] = String(value);
+        }
+    }
+
+    return values;
 }
 
 function parseInput(text: string): Record<string, unknown> | null {
@@ -72,12 +99,21 @@ function runProblem(error: unknown) {
 }
 
 /** Asks for the input, starts the published version and opens its monitor. */
-export default function RunWorkflow({ workflow, disabled, className }: Props) {
+export default function RunWorkflow({
+    workflow,
+    disabled,
+    className,
+    label = "Run",
+    loadInput,
+}: Props) {
     const navigate = useNavigate();
     const dialog = useRef<HTMLDialogElement>(null);
 
     // Kept while no answer came, so trying again can't start a second run.
     const attempt = useRef<{ key: string; input: string } | null>(null);
+
+    // What was changed in the form must survive closing it.
+    const filled = useRef(false);
 
     // An image is uploaded once, or trying again would be a different run.
     const uploads = useRef(new WeakMap<File, Record<string, string>>());
@@ -118,10 +154,13 @@ export default function RunWorkflow({ workflow, disabled, className }: Props) {
         dialog.current?.showModal();
 
         try {
-            const { published_version: version } = await workflowApi.get(
-                workflow.id,
-                workflow.organization_id
-            );
+            const [{ published_version: version }, last] = await Promise.all([
+                workflowApi.get(workflow.id, workflow.organization_id),
+                // Without it, the form is just empty.
+                filled.current ? null : loadInput?.().catch(() => null),
+            ]);
+
+            if (isObject(last)) setInput(JSON.stringify(last, null, 2));
 
             if (!version) return setForm(NO_FORM);
 
@@ -130,11 +169,16 @@ export default function RunWorkflow({ workflow, disabled, className }: Props) {
             );
             const saved = parseFields(trigger?.data.input_fields);
 
-            setForm(
-                saved.length
-                    ? { fields: saved, guessed: false }
-                    : { fields: guessFields(version.definition), guessed: true }
-            );
+            const next = saved.length
+                ? { fields: saved, guessed: false }
+                : { fields: guessFields(version.definition), guessed: true };
+
+            if (isObject(last)) {
+                filled.current = true;
+                setValues(toValues(next.fields, last));
+            }
+
+            setForm(next);
         } catch {
             // The input can still be typed.
             setForm(NO_FORM);
@@ -185,6 +229,8 @@ export default function RunWorkflow({ workflow, disabled, className }: Props) {
                 } else {
                     result[name] = await value.text();
                 }
+            } else if (isKept(value)) {
+                result[name] = value.kept;
             } else if (value) {
                 result[name] = type === "number" ? Number(value) : value;
             } else if (!guessed) {
@@ -266,7 +312,7 @@ export default function RunWorkflow({ workflow, disabled, className }: Props) {
                 className={`inline-flex items-center gap-2 disabled:opacity-40 ${className}`}
             >
                 <Play aria-hidden="true" size={16} />
-                Run
+                {label}
             </button>
 
             <dialog

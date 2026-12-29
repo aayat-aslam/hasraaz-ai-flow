@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { monitoringApi } from "../../../api/monitoringApi";
+import CodeBlock from "../../../components/CodeBlock";
+import { splitCode } from "../../../utils/codeBlocks";
 import type { NodeData as Data } from "../types/monitoring";
 import ConditionResult from "./ConditionResult";
 
@@ -27,6 +29,27 @@ function Value({ label, value: data }: { label: string; value: unknown }) {
 
     if (isEmpty(value)) {
         return <p className="text-sm text-gray-700">Empty</p>;
+    }
+
+    const parts = typeof value === "string" ? splitCode(value) : [];
+
+    if (parts.some(({ language }) => language !== undefined)) {
+        return (
+            <div role="region" aria-label={label} className="space-y-3">
+                {parts.map(({ text, language }, index) =>
+                    language === undefined ? (
+                        <p
+                            key={index}
+                            className="rounded-lg border border-slate-200 bg-white p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]"
+                        >
+                            {text}
+                        </p>
+                    ) : (
+                        <CodeBlock key={index} code={text} language={language} />
+                    )
+                )}
+            </div>
+        );
     }
 
     return (

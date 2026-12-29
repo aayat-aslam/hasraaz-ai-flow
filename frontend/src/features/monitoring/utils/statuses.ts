@@ -14,6 +14,7 @@ import type { ExecutionStatus, NodeStatus } from "../types/monitoring";
 
 const grey = "bg-slate-100 text-slate-700";
 const amber = "bg-brand-amber/20 text-slate-900";
+const blue = "bg-brand-blue/10 text-brand-blue dark:bg-brand-blue/40";
 
 export const statuses: Record<
     ExecutionStatus | NodeStatus,
@@ -25,7 +26,7 @@ export const statuses: Record<
     running: {
         label: "Running",
         icon: LoaderCircle,
-        className: "bg-brand-blue/10 text-brand-blue dark:bg-brand-blue/40",
+        className: blue,
         colour: "var(--color-brand-blue)",
     },
     retry_wait: {
@@ -46,6 +47,11 @@ export const statuses: Record<
         className: "bg-brand-red-light text-brand-red-dark",
         colour: "var(--color-brand-red)",
     },
-    skipped: { label: "Skipped", icon: SkipForward, className: grey, colour: "#94a3b8" },
+    skipped: {
+        label: "Skipped",
+        icon: SkipForward,
+        className: blue,
+        colour: "var(--color-brand-blue)",
+    },
     cancelled: { label: "Cancelled", icon: Ban, className: amber, colour: "var(--color-brand-amber)" },
 };

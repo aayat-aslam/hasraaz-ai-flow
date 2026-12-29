@@ -4,9 +4,11 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { monitoringApi } from "../../../api/monitoringApi";
+import { workflowApi } from "../../../api/workflowApi";
 import { createMonitoringEcho } from "../../../services/monitoringEcho";
 import { useAuthStore } from "../../auth/authStore";
 import { POLL_MS, SAFETY_MS, SETTLE_MS } from "../hooks/useLiveMonitoring";
+import type { Workflow } from "../../workflows/types/workflow";
 import type {
     ExecutionEvent,
     ExecutionSnapshot,
@@ -23,6 +25,10 @@ vi.mock("../../../api/monitoringApi", () => ({
         events: vi.fn(),
         nodeData: vi.fn(),
     },
+}));
+
+vi.mock("../../../api/workflowApi", () => ({
+    workflowApi: { get: vi.fn(), run: vi.fn(), uploadImage: vi.fn() },
 }));
 
 vi.mock("../../../services/monitoringEcho", () => ({
@@ -171,6 +177,7 @@ beforeEach(() => {
     vi.resetAllMocks();
     signIn("workflows.view");
     vi.mocked(createMonitoringEcho).mockReturnValue(null);
+    vi.mocked(workflowApi.get).mockRejectedValue(refused(404));
     vi.mocked(snapshot).mockResolvedValue(execution());
     vi.mocked(events).mockResolvedValue({
         data: [], last_event_id: 0, has_more: false,
@@ -391,6 +398,26 @@ describe("node data", () => {
         ).toBe("Short.");
     });
 
+    it("closes the result and opens it again without loading it again", async () => {
+        finished();
+        vi.mocked(nodeData).mockResolvedValue({ input: null, output: { summary: "Sunny." } });
+        await open("/executions/run/monitor");
+
+        const button = screen.getByRole("button", { name: "Result" });
+        const result = () => screen.queryByRole("region", { name: "Result of Done" });
+
+        expect(button.getAttribute("aria-expanded")).toBe("true");
+        expect(result()).toBeTruthy();
+
+        await click("Result");
+        expect(button.getAttribute("aria-expanded")).toBe("false");
+        expect(result()).toBeNull();
+
+        await click("Result");
+        expect(result()).toBeTruthy();
+        expect(nodeData).toHaveBeenCalledTimes(1);
+    });
+
     it("shows what a node passed on once, as text", async () => {
         finished([start, answer]);
         vi.mocked(nodeData).mockResolvedValue({
@@ -516,6 +543,22 @@ describe("node data", () => {
         expect(
             screen.getByRole("region", { name: "Result of Done" }).textContent
         ).toBe(JSON.stringify(result, null, 2));
+    });
+
+    it("shows code in an answer as code", async () => {
+        finished();
+        vi.mocked(nodeData).mockResolvedValue({
+            input: null,
+            output: { summary: "Here it is:\n```php\n<?php\necho 1;\n```\nDone." },
+        });
+        await open("/executions/run/monitor");
+
+        expect(screen.getByText("Here it is:")).toBeTruthy();
+        expect(screen.getByText("Done.")).toBeTruthy();
+        expect(
+            screen.getByRole("region", { name: "Code in PHP" }).textContent
+        ).toBe("<?php\necho 1;\n");
+        expect(screen.queryByText(/```/)).toBeNull();
     });
 
     it("shows no result before the run succeeded", async () => {
@@ -660,5 +703,92 @@ describe("monitoring page", () => {
 
         expect(screen.getByText("Monitoring is unavailable.")).toBeTruthy();
         expect(monitoringApi.dashboard).not.toHaveBeenCalled();
+    });
+});
+
+describe("run again", () => {
+    const fields = [
+        { name: "text", type: "text", required: true },
+        { name: "photo", type: "image", required: true },
+        { name: "urgent", type: "yes_no" },
+    ];
+    const input = {
+        text: "Hello", photo: { file: "a.jpg", name: "cat.png" }, urgent: true,
+    };
+    const workflow = (execute = true) =>
+        vi.mocked(workflowApi.get).mockResolvedValue({
+            id: "wf", organization_id: "org", status: "published",
+            published_version_id: "v2", can: { execute },
+            published_version: {
+                definition: {
+                    nodes: [{
+                        id: "a", type: "trigger", position: { x: 0, y: 0 },
+                        data: { input_fields: JSON.stringify(fields) },
+                    }],
+                    edges: [], settings: {},
+                },
+            },
+        } as unknown as Workflow);
+    const finished = (changes: Partial<ExecutionSnapshot> = {}) =>
+        vi.mocked(snapshot).mockResolvedValue(
+            execution({
+                trigger_type: "manual", status: "failed",
+                finished_at: "2026-12-28T10:01:05Z", ...changes,
+            })
+        );
+    const button = () => screen.queryByRole("button", { name: "Run again" });
+
+    beforeEach(() => {
+        HTMLDialogElement.prototype.showModal = function () {
+            this.open = true;
+        };
+    });
+
+    it("starts a new run with the same input, and opens it", async () => {
+        finished();
+        workflow();
+        vi.mocked(monitoringApi.nodeData).mockResolvedValue({ input, output: input });
+        vi.mocked(workflowApi.run).mockResolvedValue({ id: "run-2" });
+        await open("/executions/run/monitor");
+
+        fireEvent.click(button()!);
+        await later(0);
+        expect(screen.getByLabelText<HTMLInputElement>("Text").value).toBe("Hello");
+        expect(screen.getByLabelText<HTMLInputElement>("Urgent").checked).toBe(true);
+        expect(screen.getByText(/The file of the last run is used/)).toBeTruthy();
+
+        fireEvent.click(screen.getByText("Start run"));
+        await later(0);
+        expect(vi.mocked(workflowApi.run).mock.calls[0].slice(0, 2)).toEqual([
+            "wf", input,
+        ]);
+        expect(vi.mocked(snapshot).mock.lastCall![1]).toBe("run-2");
+    });
+
+    it("keeps what was changed when the dialog is opened again", async () => {
+        finished();
+        workflow();
+        vi.mocked(monitoringApi.nodeData).mockResolvedValue({ input, output: input });
+        await open("/executions/run/monitor");
+        fireEvent.click(button()!);
+        await later(0);
+        fireEvent.change(screen.getByLabelText("Text"), { target: { value: "New" } });
+        fireEvent.click(button()!);
+        await later(0);
+
+        expect(screen.getByLabelText<HTMLInputElement>("Text").value).toBe("New");
+    });
+
+    it.each<[string, Partial<ExecutionSnapshot>, boolean]>([
+        ["a scheduled run", { trigger_type: "schedule" }, true],
+        ["a run that goes on", { status: "running", finished_at: null }, true],
+        ["someone who may not run it", {}, false],
+    ])("is not there for %s", async (_, changes, execute) => {
+        finished(changes);
+        workflow(execute);
+        await open("/executions/run/monitor");
+
+        expect(screen.getByText("Nodes finished")).toBeTruthy();
+        expect(button()).toBeNull();
     });
 });
