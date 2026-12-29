@@ -14,5 +14,8 @@ final readonly class AiRequest
         public int $maxOutputTokens,
 
         public ?array $schema = null,
+
+        /** @var list<array{type: string, data: string}> Base64 data. */
+        public array $images = [],
     ) {}
 }

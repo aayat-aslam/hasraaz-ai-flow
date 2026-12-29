@@ -4,6 +4,7 @@ use App\Models\AiCall;
 use App\Models\ConnectorCall;
 use App\Models\HttpNodeCall;
 use App\Models\OAuthAttempt;
+use App\Services\Execution\RunFiles;
 use App\Services\Monitoring\OperationalMetrics;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -143,6 +144,10 @@ Schedule::call(function () {
     ->name('connectors:reconcile')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::call(fn () => RunFiles::deleteOld())
+    ->name('workflow:delete-old-files')
+    ->daily();
 
 Schedule::command('billing:dispatch')
     ->everyFifteenSeconds()

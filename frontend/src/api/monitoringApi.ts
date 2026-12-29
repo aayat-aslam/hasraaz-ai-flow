@@ -3,6 +3,7 @@ import type {
     ExecutionList,
     ExecutionSnapshot,
     MonitoringDashboard,
+    NodeData,
 } from "../features/monitoring/types/monitoring";
 import { api } from "../services/api";
 
@@ -45,6 +46,20 @@ export const monitoringApi = {
     ): Promise<ExecutionSnapshot> {
         const response = await api.get(
             `/executions/${executionId}/monitor`,
+            options(organizationId, signal)
+        );
+
+        return response.data.data;
+    },
+
+    async nodeData(
+        organizationId: string,
+        executionId: string,
+        nodeId: string,
+        signal: AbortSignal
+    ): Promise<NodeData> {
+        const response = await api.get(
+            `/executions/${executionId}/nodes/${nodeId}`,
             options(organizationId, signal)
         );
 

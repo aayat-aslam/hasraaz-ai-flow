@@ -32,6 +32,32 @@ export interface MonitoredNode {
     finished_at: string | null;
 }
 
+export interface ConditionRule {
+    field: string;
+    operator: string;
+    value: string | number | boolean | null;
+    // False when the input has no such field.
+    found: boolean;
+    met: boolean;
+}
+
+export interface ConditionOutcome {
+    met: boolean;
+    mode: "all" | "any";
+    rules: ConditionRule[];
+    // The names of the nodes right after it that run, and that don't.
+    next: string[];
+    skipped: string[];
+}
+
+/** What a node got, and what it returned. Null while there is nothing. */
+export interface NodeData {
+    input: unknown;
+    output: unknown;
+    // Only for a condition that has finished.
+    condition?: ConditionOutcome | null;
+}
+
 export interface ExecutionSnapshot {
     id: string;
     workflow_id: string;

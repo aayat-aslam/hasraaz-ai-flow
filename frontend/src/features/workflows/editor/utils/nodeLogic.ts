@@ -1,5 +1,6 @@
 import type { WorkflowNodeType } from "../../types/workflow";
 import { isFieldPath } from "./fieldPath";
+import { fieldsProblem, parseFields } from "../../utils/inputFields";
 import { parseSwitchCases } from "./nodeHandles";
 
 interface NodeLogic {
@@ -75,8 +76,13 @@ export function describeNode(
                     return value("cron")
                         ? { text: `Start on schedule ${value("cron")}` }
                         : incomplete("Enter a schedule");
-                default:
-                    return { text: "Start when someone runs it" };
+                default: {
+                    const problem = fieldsProblem(parseFields(data.input_fields));
+
+                    return problem
+                        ? incomplete(problem)
+                        : { text: "Start when someone runs it" };
+                }
             }
 
         case "ai": {

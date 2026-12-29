@@ -11,6 +11,7 @@ import ExecutionTimeline from "../components/ExecutionTimeline";
 import LiveIndicator from "../components/LiveIndicator";
 import MonitoringProblem from "../components/MonitoringProblem";
 import NodeList from "../components/NodeList";
+import RunResult from "../components/RunResult";
 import StatusBadge from "../components/StatusBadge";
 import { useLiveMonitoring } from "../hooks/useLiveMonitoring";
 import { useNow } from "../hooks/useNow";
@@ -168,11 +169,20 @@ function Monitor({
                         </dl>
                     </GlassCard>
 
+                    <RunResult
+                        organizationId={organizationId}
+                        execution={execution}
+                    />
+
                     <div className="grid items-start gap-8 lg:grid-cols-2">
                         <section>
                             <h2 className="mb-4 text-lg font-semibold">Nodes</h2>
 
-                            <NodeList nodes={execution.nodes} />
+                            <NodeList
+                                organizationId={organizationId}
+                                executionId={executionId}
+                                nodes={execution.nodes}
+                            />
                         </section>
 
                         <section>

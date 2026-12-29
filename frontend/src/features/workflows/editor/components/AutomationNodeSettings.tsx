@@ -1,3 +1,5 @@
+import InputFieldsEditor from './InputFieldsEditor';
+
 interface Props {
     type: string;
     data: Record<string, unknown>;
@@ -130,6 +132,13 @@ export default function AutomationNodeSettings({
                         'Trigger type',
                         ['manual', 'webhook', 'schedule'],
                         'manual'
+                    )}
+
+                    {value('mode', 'manual') === 'manual' && (
+                        <InputFieldsEditor
+                            value={data.input_fields}
+                            onChange={fields => update('input_fields', fields)}
+                        />
                     )}
 
                     {value('mode') === 'schedule' && (

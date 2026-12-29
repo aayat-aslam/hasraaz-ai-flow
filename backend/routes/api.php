@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\AvatarController;
 use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\BillingWebhookController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\RunFileController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\WorkflowExecutionController;
 use App\Http\Controllers\Api\WebhookController;
@@ -183,6 +184,11 @@ Route::prefix('v1')->group(function () {
                 '/workflows/{workflow}/executions',
                 [WorkflowExecutionController::class, 'start']
             )->middleware('throttle:30,1,workflow-runs');
+
+            Route::post(
+                '/workflows/{workflow}/files',
+                [RunFileController::class, 'store']
+            )->whereUuid('workflow')->middleware('throttle:30,1,run-files');
 
             Route::get(
                 '/executions',

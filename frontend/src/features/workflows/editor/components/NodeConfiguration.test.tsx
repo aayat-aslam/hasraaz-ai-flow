@@ -74,3 +74,29 @@ it("still passes on what was typed, naming the field for undo", () => {
         "expression"
     );
 });
+
+it("edits the fields of the run form on a manual trigger", () => {
+    const fields = [{ name: "text", type: "text", required: true }];
+    const onChange = show("trigger", { input_fields: JSON.stringify(fields) });
+    const saved = () => JSON.parse(String(onChange.mock.lastCall![0].input_fields));
+
+    fireEvent.click(screen.getByText("Add field"));
+    expect(saved()).toEqual([...fields, { name: "", type: "text", required: true }]);
+
+    fireEvent.change(screen.getByLabelText("Name of field 1"), {
+        target: { value: "customer name!" },
+    });
+    expect(saved()[0].name).toBe("customer_name");
+
+    fireEvent.change(screen.getByLabelText("Type of field 1"), {
+        target: { value: "image" },
+    });
+    expect(saved()[0].type).toBe("image");
+
+    fireEvent.click(screen.getByLabelText("Remove field 1"));
+    expect(onChange.mock.lastCall![0].input_fields).toBe("");
+    cleanup();
+
+    show("trigger", { mode: "webhook" });
+    expect(screen.queryByText("Add field")).toBeNull();
+});

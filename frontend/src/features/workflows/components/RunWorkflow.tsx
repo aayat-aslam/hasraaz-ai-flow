@@ -7,7 +7,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { workflowApi } from "../../../api/workflowApi";
 import { PLAIN_BUTTON, PRIMARY_BUTTON } from "../../../utils/depth";
 import { errorMessage } from "../../../utils/errorMessage";
+import { shrinkImage } from "../../../utils/shrinkImage";
 import type { Workflow } from "../types/workflow";
+import {
+    fieldLabel,
+    guessFields,
+    parseFields,
+    type InputField,
+} from "../utils/inputFields";
+import RunField, { type FieldValue } from "./RunField";
 
 interface Props {
     workflow: Workflow;
@@ -26,6 +34,20 @@ function parseInput(text: string): Record<string, unknown> | null {
         return null;
     }
 }
+
+interface Form {
+    fields: InputField[];
+    // Not set up on the trigger, but found in what the nodes read.
+    guessed: boolean;
+}
+
+const NO_FORM: Form = { fields: [], guessed: false };
+
+// The whole input can be 64 KiB.
+const MAX_TEXT_FILE = 50 * 1024;
+
+/** A problem to show as it is. */
+class InputProblem extends Error {}
 
 function runProblem(error: unknown) {
     const answer = isAxiosError<{ message?: string }>(error)
@@ -57,6 +79,15 @@ export default function RunWorkflow({ workflow, disabled, className }: Props) {
     // Kept while no answer came, so trying again can't start a second run.
     const attempt = useRef<{ key: string; input: string } | null>(null);
 
+    // An image is uploaded once, or trying again would be a different run.
+    const uploads = useRef(new WeakMap<File, Record<string, string>>());
+
+    // The form of the published version. Null while it loads.
+    const [form, setForm] = useState<Form | null>(null);
+    const [values, setValues] = useState<Record<string, FieldValue | undefined>>(
+        {}
+    );
+    const [asJson, setAsJson] = useState(false);
     const [input, setInput] = useState("{}");
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<{
@@ -68,27 +99,140 @@ export default function RunWorkflow({ workflow, disabled, className }: Props) {
 
     const published = workflow.published_version_id !== null;
 
+    const showForm = !asJson && !!form?.fields.length;
+
+    // A file box is empty when it is shown again, so its file must go too.
+    const forgetFiles = () =>
+        setValues((before) =>
+            Object.fromEntries(
+                Object.entries(before).filter(
+                    ([, value]) => !(value instanceof File)
+                )
+            )
+        );
+
+    async function open() {
+        setProblem(null);
+        setForm(null);
+        forgetFiles();
+        dialog.current?.showModal();
+
+        try {
+            const { published_version: version } = await workflowApi.get(
+                workflow.id,
+                workflow.organization_id
+            );
+
+            if (!version) return setForm(NO_FORM);
+
+            const trigger = version.definition.nodes.find(
+                ({ type }) => type === "trigger"
+            );
+            const saved = parseFields(trigger?.data.input_fields);
+
+            setForm(
+                saved.length
+                    ? { fields: saved, guessed: false }
+                    : { fields: guessFields(version.definition), guessed: true }
+            );
+        } catch {
+            // The input can still be typed.
+            setForm(NO_FORM);
+        }
+    }
+
+    async function upload(file: File) {
+        const known = uploads.current.get(file);
+
+        if (known) return known;
+
+        let image: Blob;
+
+        try {
+            image = await shrinkImage(file);
+        } catch {
+            throw new InputProblem(`"${file.name}" can't be read as an image.`);
+        }
+
+        const saved = await workflowApi
+            .uploadImage(workflow.id, image, file.name, workflow.organization_id)
+            .catch((error: unknown) => {
+                throw new InputProblem(
+                    errorMessage(error, "Unable to upload the image. Try again.")
+                );
+            });
+
+        uploads.current.set(file, saved);
+
+        return saved;
+    }
+
+    async function readForm({ fields, guessed }: Form) {
+        const result: Record<string, unknown> = {};
+
+        for (const { name, type } of fields) {
+            const value = values[name];
+
+            if (type === "yes_no") {
+                result[name] = value === true;
+            } else if (value instanceof File) {
+                if (type === "image") {
+                    result[name] = await upload(value);
+                } else if (value.size > MAX_TEXT_FILE) {
+                    throw new InputProblem(
+                        `The file for ${fieldLabel(name)} must not be larger than 50 KB.`
+                    );
+                } else {
+                    result[name] = await value.text();
+                }
+            } else if (value) {
+                result[name] = type === "number" ? Number(value) : value;
+            } else if (!guessed) {
+                // Sent empty, as a mapping fails on a field that is missing.
+                // A guessed one is optional only if a condition looks for it.
+                result[name] =
+                    type === "number" || type === "image" ? null : "";
+            }
+        }
+
+        return result;
+    }
+
     async function submit(event: FormEvent) {
         event.preventDefault();
 
-        if (busy) return;
+        if (busy || !form) return;
 
-        const value = parseInput(input);
+        setBusy(true);
+        setProblem(null);
 
-        if (!value) {
+        let value: Record<string, unknown> | null;
+
+        try {
+            value = showForm ? await readForm(form) : parseInput(input);
+
+            if (!value) {
+                throw new InputProblem(
+                    'The input must be a JSON object, such as {"question": "Hi"}.'
+                );
+            }
+        } catch (error) {
             setProblem({
-                text: 'The input must be a JSON object, such as {"question": "Hi"}.',
+                text:
+                    error instanceof InputProblem
+                        ? error.message
+                        : "Unable to read the file. Choose it again.",
             });
+            setBusy(false);
 
             return;
         }
 
-        if (attempt.current?.input !== input) {
-            attempt.current = { key: crypto.randomUUID(), input };
-        }
+        const sent = JSON.stringify(value);
 
-        setBusy(true);
-        setProblem(null);
+        if (attempt.current?.input !== sent) {
+            attempt.current = { key: crypto.randomUUID(), input: sent };
+        }
 
         try {
             const execution = await workflowApi.run(
@@ -118,10 +262,7 @@ export default function RunWorkflow({ workflow, disabled, className }: Props) {
                         ? "Run the published version"
                         : "Publish the workflow to run it"
                 }
-                onClick={() => {
-                    setProblem(null);
-                    dialog.current?.showModal();
-                }}
+                onClick={open}
                 className={`inline-flex items-center gap-2 disabled:opacity-40 ${className}`}
             >
                 <Play aria-hidden="true" size={16} />
@@ -142,17 +283,67 @@ export default function RunWorkflow({ workflow, disabled, className }: Props) {
                         part of it until you publish them.
                     </p>
 
-                    <label className="block text-sm font-medium">
-                        Input data (JSON)
-                        <textarea
-                            rows={6}
-                            spellCheck={false}
-                            value={input}
+                    {!form && (
+                        <p role="status" className="text-sm text-gray-600">
+                            Loading the form...
+                        </p>
+                    )}
+
+                    {showForm &&
+                        form.fields.map((field) => (
+                            <RunField
+                                key={field.name}
+                                field={field}
+                                value={values[field.name]}
+                                disabled={busy}
+                                onChange={(value) =>
+                                    setValues((before) => ({
+                                        ...before,
+                                        [field.name]: value,
+                                    }))
+                                }
+                            />
+                        ))}
+
+                    {form && !showForm && (
+                        <>
+                            <label className="block text-sm font-medium">
+                                Input data (JSON)
+                                <textarea
+                                    rows={6}
+                                    spellCheck={false}
+                                    value={input}
+                                    disabled={busy}
+                                    onChange={(event) =>
+                                        setInput(event.target.value)
+                                    }
+                                    className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-sm"
+                                />
+                            </label>
+
+                            {!form.fields.length && (
+                                <p className="text-sm text-gray-600">
+                                    To get a form here, add input fields to the
+                                    trigger and publish the workflow.
+                                </p>
+                            )}
+                        </>
+                    )}
+
+                    {!!form?.fields.length && (
+                        <button
+                            type="button"
                             disabled={busy}
-                            onChange={(event) => setInput(event.target.value)}
-                            className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-sm"
-                        />
-                    </label>
+                            onClick={() => {
+                                setProblem(null);
+                                forgetFiles();
+                                setAsJson(!asJson);
+                            }}
+                            className="text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
+                        >
+                            {asJson ? "Use the form" : "Enter JSON instead"}
+                        </button>
+                    )}
 
                     {problem && (
                         <p
@@ -179,7 +370,7 @@ export default function RunWorkflow({ workflow, disabled, className }: Props) {
                         </button>
 
                         <button
-                            disabled={busy}
+                            disabled={busy || !form}
                             className={`rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue-dark disabled:opacity-50 ${PRIMARY_BUTTON}`}
                         >
                             {busy ? "Starting..." : "Start run"}

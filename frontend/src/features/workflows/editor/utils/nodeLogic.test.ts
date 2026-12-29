@@ -41,6 +41,7 @@ it.each(complete)("describes a %s node %j", (type, data, text) => {
 
 const unfinished: [WorkflowNodeType, Record<string, unknown>, string][] = [
     ["trigger", { mode: "schedule" }, "Enter a schedule"],
+    ["trigger", { input_fields: '[{"name":"","type":"text"}]' }, "Name every input field"],
     ["ai", {}, "Choose an AI model"],
     ["ai", { ...ai, credential_id: "" }, "Choose an API connection"],
     ["ai", { ...ai, prompt: " " }, "Write a prompt"],

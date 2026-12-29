@@ -123,6 +123,30 @@ export const workflowApi = {
         return response.data.data;
     },
 
+    /** Saves an image, and answers with what to put in the input for it. */
+    async uploadImage(
+        id: string,
+        image: Blob,
+        name: string,
+        organizationId: string
+    ) {
+        const form = new FormData();
+        form.append("image", image, name);
+
+        const response = await api.post<{ data: Record<string, string> }>(
+            `/workflows/${id}/files`,
+            form,
+            {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                    "X-Organization-Id": organizationId,
+                },
+            }
+        );
+
+        return response.data.data;
+    },
+
     async versions(id: string, page = 1) {
         const response = await api.get<
             PaginatedResponse<WorkflowVersion>

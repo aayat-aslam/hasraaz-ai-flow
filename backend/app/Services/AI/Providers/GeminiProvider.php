@@ -33,6 +33,12 @@ class GeminiProvider implements AIProviderInterface
                     'role' => 'user',
 
                     'parts' => [
+                        ...array_map(static fn (array $image) => [
+                            'inlineData' => [
+                                'mimeType' => $image['type'],
+                                'data' => $image['data'],
+                            ],
+                        ], $request->images),
                         [
                             'text' => $request->input,
                         ],
