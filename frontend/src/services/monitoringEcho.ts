@@ -1,6 +1,7 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import { api } from './api';
+import { reachable } from '../utils/network';
 
 export function createMonitoringEcho(
     organizationId: string
@@ -34,7 +35,7 @@ export function createMonitoringEcho(
 
         ...(reverb
             ? {
-                wsHost: import.meta.env.VITE_REVERB_HOST,
+                wsHost: reachable(import.meta.env.VITE_REVERB_HOST),
 
                 wsPort: Number(
                     import.meta.env.VITE_REVERB_PORT ?? 8080

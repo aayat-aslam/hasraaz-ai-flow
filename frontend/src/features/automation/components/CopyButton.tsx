@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
 import { PLAIN_BUTTON } from "../../../utils/depth";
+import { copyText } from "../../../utils/network";
 
 interface Props {
     text: string;
@@ -13,7 +14,7 @@ export default function CopyButton({ text, label }: Props) {
 
     async function copy() {
         try {
-            await navigator.clipboard.writeText(text);
+            await copyText(text);
             setResult("copied");
         } catch {
             setResult("failed");

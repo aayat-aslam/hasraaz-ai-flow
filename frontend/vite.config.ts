@@ -7,6 +7,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    // Also for phones and computers in the same network.
+    host: true,
+    allowedHosts: ['.local'],
+  },
   test: {
     environment: 'jsdom',
   },

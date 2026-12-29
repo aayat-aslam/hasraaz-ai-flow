@@ -5,6 +5,7 @@ import type { ThemedToken } from "shiki/core";
 
 import type { EditorStatus } from "../utils/codeEditor";
 import { codeLanguage, LINE_HEIGHT, PADDING, SCROLLBAR } from "../utils/codeLanguages";
+import { copyText } from "../utils/network";
 
 interface Props {
     code: string;
@@ -66,7 +67,7 @@ export default function CodeBlock({ code, language: written }: Props) {
 
     async function copy() {
         try {
-            await navigator.clipboard.writeText(code);
+            await copyText(code);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch {
