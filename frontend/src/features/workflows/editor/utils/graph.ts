@@ -71,6 +71,15 @@ export const NODE_REGISTRY = {
             parameters_json: "{}",
         },
     },
+
+    subworkflow: {
+        label: "Sub-workflow",
+        description: "Reuse a published workflow version",
+        color: "#0f766e",
+        defaults: {
+            workflow_version_id: "",
+        },
+    },
 };
 
 // The API rejects anything larger.

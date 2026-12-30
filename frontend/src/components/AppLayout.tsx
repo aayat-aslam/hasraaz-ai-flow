@@ -6,6 +6,7 @@ import {
     ChartColumn,
     CreditCard,
     LayoutDashboard,
+    LayoutGrid,
     Menu,
     Plug,
     Tags,
@@ -32,6 +33,12 @@ const links: {
 }[] = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/workflows", label: "Workflows", icon: Workflow },
+    {
+        to: "/templates",
+        label: "Templates",
+        icon: LayoutGrid,
+        permission: "workflows.view",
+    },
     {
         to: "/monitoring",
         label: "Monitoring",
@@ -108,7 +115,7 @@ export default function AppLayout() {
                         aria-label="Main"
                         className={`${
                             open ? "grid" : "hidden"
-                        } absolute inset-x-4 top-full mt-3 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:left-auto sm:w-72 xl:static xl:mt-0 xl:flex xl:w-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:gap-0 xl:shadow-none 2xl:gap-1`}
+                        } absolute inset-x-4 top-full mt-3 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:left-auto sm:w-72 xl:static xl:mt-0 xl:flex xl:w-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:gap-0 xl:shadow-none min-[102.5rem]:gap-1`}
                     >
                         {visibleLinks.map(({ to, label, icon: Icon }) => (
                             <NavLink
@@ -116,7 +123,7 @@ export default function AppLayout() {
                                 to={to}
                                 onClick={() => setOpen(false)}
                                 className={({ isActive }) =>
-                                    `group flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors xl:gap-1.5 xl:px-2 xl:text-[13px] 2xl:gap-2 2xl:px-3.5 2xl:text-sm ${
+                                    `group flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors xl:gap-1.5 xl:px-2 xl:text-[13px] min-[102.5rem]:gap-2 min-[102.5rem]:px-3.5 min-[102.5rem]:text-sm ${
                                         isActive
                                             ? "bg-brand-blue text-[white]"
                                             : "text-slate-700 hover:bg-brand-blue/10 hover:text-brand-blue dark:hover:bg-brand-blue/40"
@@ -126,10 +133,11 @@ export default function AppLayout() {
                                     isActive ? { boxShadow: TILE_SHADOW } : {}
                                 }
                             >
+                                {/* Left out where the names just fit. */}
                                 <Icon
                                     aria-hidden="true"
                                     size={18}
-                                    className="shrink-0 transition-transform xl:size-4 2xl:size-[18px] motion-safe:group-hover:scale-110"
+                                    className="shrink-0 transition-transform xl:size-4 xl:max-[88.6875rem]:hidden min-[102.5rem]:size-[18px] motion-safe:group-hover:scale-110"
                                 />
                                 {label}
                             </NavLink>

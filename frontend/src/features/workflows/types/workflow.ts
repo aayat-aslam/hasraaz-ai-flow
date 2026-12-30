@@ -15,7 +15,18 @@ export type WorkflowNodeType =
     | 'merge'
     | 'filter'
     | 'delay'
-    | 'connector';
+    | 'connector'
+    | 'subworkflow';
+
+export interface WorkflowNodeData {
+    [key: string]: unknown;
+
+    /** The published version that a sub-workflow node runs. */
+    workflow_version_id?: string;
+
+    /** Set on imported nodes whose connection was left out of the file. */
+    needs_configuration?: boolean;
+}
 
 export interface WorkflowNode {
     id: string;
@@ -24,7 +35,7 @@ export interface WorkflowNode {
         x: number;
         y: number;
     };
-    data: Record<string, unknown>;
+    data: WorkflowNodeData;
 }
 
 export interface WorkflowEdge {

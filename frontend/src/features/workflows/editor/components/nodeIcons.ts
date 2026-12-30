@@ -10,6 +10,7 @@ import {
     Plug,
     Repeat,
     Split,
+    Workflow,
     Zap,
 } from "lucide-react";
 
@@ -26,4 +27,5 @@ export const nodeIcons = {
     filter: Funnel,
     delay: Clock,
     connector: Plug,
+    subworkflow: Workflow,
 };
