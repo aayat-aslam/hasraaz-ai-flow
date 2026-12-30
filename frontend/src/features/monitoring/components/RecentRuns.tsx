@@ -15,7 +15,7 @@ export default function RecentRuns({ runs }: { runs: ExecutionListItem[] }) {
                 role="region"
                 aria-label="Recent runs"
                 tabIndex={0}
-                className="relative overflow-auto rounded-[11px]"
+                className="relative overflow-auto rounded-[calc(var(--radius-xl)-1px)]"
             >
                 <table className="w-full text-left text-sm">
                     <thead className="bg-slate-100/90 whitespace-nowrap">

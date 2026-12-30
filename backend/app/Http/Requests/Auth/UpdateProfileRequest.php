@@ -14,7 +14,7 @@ class UpdateProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'theme' => ['required', 'string', 'in:light,dark'],
+            'theme' => ['required', 'string', 'in:light,dark,mac-light,mac-dark'],
         ];
     }
 }

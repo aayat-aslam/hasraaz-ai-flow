@@ -16,7 +16,7 @@ import {
 import { Link, NavLink, Outlet } from "react-router-dom";
 
 import { useAuthStore } from "../features/auth/authStore";
-import ThemeToggle from "../features/theme/ThemeToggle";
+import ThemeMenu from "../features/theme/ThemeMenu";
 import { PLAIN_BUTTON, TILE_SHADOW } from "../utils/depth";
 import { useDismiss } from "../utils/useDismiss";
 import Logo from "./Logo";
@@ -139,7 +139,7 @@ export default function AppLayout() {
                     <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
                         <OrganizationMenu />
 
-                        <ThemeToggle
+                        <ThemeMenu
                             className={`border-slate-300 bg-white p-2 sm:p-2.5 ${PLAIN_BUTTON}`}
                         />
 

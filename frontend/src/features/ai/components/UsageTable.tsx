@@ -74,7 +74,7 @@ export default function UsageTable({ rows }: { rows: AiUsage[] }) {
                 role="region"
                 aria-label="AI calls"
                 tabIndex={0}
-                className="max-h-[49rem] overflow-auto rounded-[11px]"
+                className="max-h-[49rem] overflow-auto rounded-[calc(var(--radius-xl)-1px)]"
             >
                 <table className="w-full text-left text-sm">
                     <thead className="sticky top-0 z-10 bg-slate-100/90 whitespace-nowrap shadow-[0_1px_0_rgb(15_23_42/0.1)] backdrop-blur-md">

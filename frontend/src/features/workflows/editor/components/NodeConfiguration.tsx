@@ -33,7 +33,7 @@ export default function NodeConfiguration({
                                           }: Props) {
     const panelClass = `${
         open ? "absolute inset-y-0 right-0 z-20 shadow-lg" : "hidden"
-    } w-72 shrink-0 overflow-y-auto border-l border-slate-200 bg-white p-5 lg:static lg:block lg:shadow-none`;
+    } surface w-72 shrink-0 overflow-y-auto border-l border-slate-200 bg-white p-5 lg:static lg:block lg:shadow-none`;
 
     if (!node) {
         return (

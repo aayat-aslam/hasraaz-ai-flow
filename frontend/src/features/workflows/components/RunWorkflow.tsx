@@ -320,7 +320,7 @@ export default function RunWorkflow({
                 ref={dialog}
                 aria-label="Run workflow"
                 onCancel={(event) => busy && event.preventDefault()}
-                className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-black/50"
+                className="surface m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-black/50"
             >
                 <form onSubmit={submit} className="space-y-4">
                     <h2 className="text-lg font-semibold">Run workflow</h2>

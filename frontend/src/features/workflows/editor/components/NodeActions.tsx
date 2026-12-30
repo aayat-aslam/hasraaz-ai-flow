@@ -31,7 +31,7 @@ export default function NodeActions({
         <div
             role="toolbar"
             aria-label="Node actions"
-            className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs font-medium text-slate-700 shadow-lg"
+            className="surface flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs font-medium text-slate-700 shadow-lg"
         >
             {choosing ? (
                 <>

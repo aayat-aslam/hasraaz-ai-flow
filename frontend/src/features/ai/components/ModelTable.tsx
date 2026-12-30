@@ -15,7 +15,7 @@ interface Props {
 export default function ModelTable({ models, connected }: Props) {
     return (
         <GlassCard colour="#94a3b8" className="p-px">
-            <div className="overflow-x-auto rounded-[11px]">
+            <div className="overflow-x-auto rounded-[calc(var(--radius-xl)-1px)]">
                 <table className="w-full text-left text-sm">
                     <thead className="border-b border-slate-900/10 bg-white/50 whitespace-nowrap">
                         <tr>

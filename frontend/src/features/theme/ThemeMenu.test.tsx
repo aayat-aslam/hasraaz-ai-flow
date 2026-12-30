@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { authService } from "../../services/authService";
 import { useAuthStore } from "../auth/authStore";
-import ThemeToggle from "./ThemeToggle";
+import { applyTheme } from "./theme";
+import ThemeMenu from "./ThemeMenu";
 
 vi.mock("../../services/authService", () => ({
     authService: { updateTheme: vi.fn() },
@@ -20,7 +21,10 @@ const user = {
 };
 
 const theme = () => useAuthStore.getState().user?.theme;
-const button = (name: string) => screen.findByRole("button", { name });
+const open = () =>
+    fireEvent.click(screen.getByRole("button", { name: /^Theme/ }));
+const option = (name: string) =>
+    screen.getByRole("radio", { name }) as HTMLInputElement;
 
 beforeEach(() => {
     vi.resetAllMocks();
@@ -29,37 +33,54 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-it("switches there and back, and saves each choice", async () => {
+it("offers every theme and saves each choice", async () => {
     vi.mocked(authService.updateTheme).mockResolvedValue();
-    render(<ThemeToggle />);
+    render(<ThemeMenu />);
+    open();
 
-    fireEvent.click(await button("Switch to dark theme"));
+    expect(option("Light").checked).toBe(true);
+
+    fireEvent.click(option("macOS Dark"));
     // At once, without waiting for the server.
-    expect(theme()).toBe("dark");
+    expect(theme()).toBe("mac-dark");
+    expect(option("macOS Dark").checked).toBe(true);
 
     await vi.waitFor(() => {
-        fireEvent.click(
-            screen.getByRole("button", { name: "Switch to light theme" })
-        );
-        expect(theme()).toBe("light");
+        fireEvent.click(option("Dark"));
+        expect(theme()).toBe("dark");
     });
 
     expect(vi.mocked(authService.updateTheme).mock.calls).toEqual([
+        ["mac-dark"],
         ["dark"],
-        ["light"],
     ]);
 });
 
 it("goes back and says so when the choice can't be saved", async () => {
     vi.mocked(authService.updateTheme).mockRejectedValue(new AxiosError());
-    render(<ThemeToggle />);
+    render(<ThemeMenu />);
+    open();
 
-    fireEvent.click(await button("Switch to dark theme"));
+    fireEvent.click(option("Dark"));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
         "Unable to save the theme."
     );
     expect(theme()).toBe("light");
+});
+
+it("shows a theme as light or dark, with the macOS design or without", () => {
+    const { dataset } = document.documentElement;
+
+    applyTheme("mac-dark");
+    expect([dataset.theme, dataset.design]).toEqual(["dark", "mac"]);
+    expect(localStorage.getItem("theme")).toBe("mac-dark");
+
+    applyTheme("mac-light");
+    expect([dataset.theme, dataset.design]).toEqual(["light", "mac"]);
+
+    applyTheme("dark");
+    expect([dataset.theme, dataset.design]).toEqual(["dark", undefined]);
 });
 
 it("does not change the theme of someone who logged in meanwhile", async () => {
