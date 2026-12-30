@@ -22,6 +22,9 @@ class BillingLifecycleTest extends BillingTestCase
 
     private bool $paid = false;
 
+    // Whose subscription it is, when it isn't this one's.
+    private ?string $belongsTo = null;
+
     private int $start;
 
     private ?string $cancelAnswer = null;
@@ -86,7 +89,7 @@ class BillingLifecycleTest extends BillingTestCase
             default => [
                 'id' => 'sub_1', 'plan_id' => 'plan_1', 'quantity' => 1,
                 'status' => $this->state,
-                'notes' => ['billing_id' => $this->billingId ?? null],
+                'notes' => ['billing_id' => $this->belongsTo ?? $this->billingId ?? null],
                 'current_start' => $this->start, 'current_end' => $end,
                 'short_url' => 'https://rzp.io/i/checkout',
             ],
@@ -193,6 +196,51 @@ class BillingLifecycleTest extends BillingTestCase
         $this->assertSame(64, strlen(
             DB::table('billing_webhook_events')->value('payload_hash')
         ));
+    }
+
+    public function test_a_payment_for_another_subscription_grants_nothing(): void
+    {
+        $this->belongsTo = (string) Str::uuid();
+
+        $this->assertSame('pending', $this->pay()->status);
+        $this->assertNull($this->row()->paid_until);
+        $this->assertSame('trialing', $this->access());
+        $this->assertDatabaseCount('billing_invoices', 0);
+
+        // The same payment counts for the one it belongs to.
+        $this->belongsTo = null;
+        $this->assertSame('active', $this->sync()->status);
+    }
+
+    public function test_an_invoice_of_another_organization_is_not_taken_over(): void
+    {
+        $this->pay();
+        [, $other] = $this->organization();
+        $theirs = (string) Str::uuid();
+        DB::table('billing_subscriptions')->insert([
+            ...(array) $this->row(),
+            'id' => $theirs,
+            'organization_id' => $other,
+            'idempotency_key' => (string) Str::uuid(),
+            'subscription_reference' => 'sub_2',
+            'is_open' => false,
+        ]);
+        DB::table('billing_invoices')->update([
+            'organization_id' => $other,
+            'subscription_id' => $theirs,
+        ]);
+        $verified = DB::table('billing_subscriptions')
+            ->where('id', $this->billingId)->value('last_verified_at');
+
+        $this->travel(5)->minutes();
+        DB::table('billing_subscriptions')->where('id', $this->billingId)
+            ->update(['next_sync_at' => now()]);
+        $this->artisan('billing:dispatch')->assertSuccessful();
+
+        // Nothing of the check is kept.
+        $this->assertSame($theirs, DB::table('billing_invoices')->sole()->subscription_id);
+        $this->assertSame($verified, DB::table('billing_subscriptions')
+            ->where('id', $this->billingId)->value('last_verified_at'));
     }
 
     public function test_access_needs_a_fresh_verification(): void
