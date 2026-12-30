@@ -29,6 +29,8 @@ import ProfileMenu from "./ProfileMenu";
 const links: {
     to: string;
     label: string;
+    // The start of the label, for when there is little room.
+    short?: string;
     icon: LucideIcon;
     permission?: string;
 }[] = [
@@ -73,12 +75,14 @@ const links: {
     {
         to: "/billing",
         label: "Billing & Subscription",
+        short: "Billing",
         icon: CreditCard,
         permission: "billing.view",
     },
     {
         to: "/pricing",
         label: "Pricing Plans",
+        short: "Pricing",
         icon: Tags,
         permission: "billing.view",
     },
@@ -124,13 +128,13 @@ export default function AppLayout() {
                             open ? "grid" : "hidden"
                         } absolute inset-x-4 top-full mt-3 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:left-auto sm:w-72 xl:static xl:mt-0 xl:flex xl:w-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:gap-0 xl:shadow-none min-[117.5rem]:gap-1`}
                     >
-                        {visibleLinks.map(({ to, label, icon: Icon }) => (
+                        {visibleLinks.map(({ to, label, short = label, icon: Icon }) => (
                             <NavLink
                                 key={to}
                                 to={to}
                                 onClick={() => setOpen(false)}
                                 className={({ isActive }) =>
-                                    `group flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors xl:gap-1.5 xl:px-2 xl:max-[85.3125rem]:px-1.5 xl:text-[13px] min-[117.5rem]:gap-2 min-[117.5rem]:px-3.5 min-[117.5rem]:text-sm ${
+                                    `group flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors xl:gap-1.5 xl:px-2 xl:text-[13px] xl:max-[87.5rem]:gap-1 xl:max-[87.5rem]:px-1.5 xl:max-[87.5rem]:text-xs min-[117.5rem]:gap-2 min-[117.5rem]:px-3.5 min-[117.5rem]:text-sm ${
                                         isActive
                                             ? "bg-brand-blue text-[white]"
                                             : "text-slate-700 hover:bg-brand-blue/10 hover:text-brand-blue dark:hover:bg-brand-blue/40"
@@ -144,9 +148,20 @@ export default function AppLayout() {
                                 <Icon
                                     aria-hidden="true"
                                     size={18}
-                                    className="shrink-0 transition-transform xl:size-4 xl:max-[95.4375rem]:hidden min-[117.5rem]:size-[18px] motion-safe:group-hover:scale-110"
+                                    className="shrink-0 transition-transform xl:size-4 xl:max-[87.5rem]:size-3.5 min-[117.5rem]:size-[18px] motion-safe:group-hover:scale-110"
                                 />
-                                {label}
+                                <span>
+                                    {short}
+
+                                    {short !== label && (
+                                        <>
+                                            {" "}
+                                            <span className="xl:max-[95.4375rem]:hidden">
+                                                {label.slice(short.length + 1)}
+                                            </span>
+                                        </>
+                                    )}
+                                </span>
                             </NavLink>
                         ))}
                     </nav>
