@@ -108,9 +108,11 @@ class DemoDataTest extends TestCase
         $this->assertSame($before, $this->snapshot());
 
         if (DB::getDriverName() === 'pgsql') {
-            $this->assertSame('O', DB::table('pg_trigger')
-                ->where('tgname', 'workflow_versions_immutable')
-                ->value('tgenabled'), 'Versions must be protected again.');
+            foreach (['workflow_versions', 'workflow_template_versions'] as $table) {
+                $this->assertSame('O', DB::table('pg_trigger')
+                    ->where('tgname', "{$table}_immutable")
+                    ->value('tgenabled'), "{$table} must be protected again.");
+            }
         }
     }
 

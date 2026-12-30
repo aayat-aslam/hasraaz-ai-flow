@@ -41,7 +41,7 @@ class WorkflowGraphValidator
             ], [
                 'data' => [
                     'present',
-                    'array:label,provider,model,prompt,credential_id,response_format,max_output_tokens,schema_fields,input_mapping,output_mapping',
+                    'array:label,provider,model,prompt,credential_id,response_format,max_output_tokens,schema_fields,input_mapping,output_mapping,needs_configuration,_subflow_origin',
                 ],
                 'data.label' => 'nullable|string|max:120',
                 'data.provider' => 'nullable|string|max:30',
@@ -54,6 +54,9 @@ class WorkflowGraphValidator
                 'data.schema_fields' => 'nullable|string|max:4000',
                 'data.input_mapping' => 'nullable|string|max:4096',
                 'data.output_mapping' => 'nullable|string|max:4096',
+                // Set by an import, and by SubworkflowCompiler.
+                'data.needs_configuration' => 'nullable|boolean',
+                'data._subflow_origin' => 'nullable|array',
             ])->validate();
         }
 

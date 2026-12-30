@@ -11,8 +11,11 @@ use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\BillingWebhookController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\RunFileController;
+use App\Http\Controllers\Api\V1\SubworkflowController;
 use App\Http\Controllers\Api\V1\WorkflowController;
 use App\Http\Controllers\Api\V1\WorkflowExecutionController;
+use App\Http\Controllers\Api\V1\WorkflowPortabilityController;
+use App\Http\Controllers\Api\V1\WorkflowTemplateController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WorkflowTriggerController;
 use Illuminate\Support\Facades\Route;
@@ -338,6 +341,81 @@ Route::prefix('v1')->group(function () {
                     [BillingController::class, 'cancel']
                 )->middleware('throttle:5,1,billing');
             });
+
+            Route::prefix('templates')->group(function () {
+
+                Route::get(
+                    '/',
+                    [WorkflowTemplateController::class, 'index']
+                );
+
+                Route::post(
+                    '/',
+                    [WorkflowTemplateController::class, 'store']
+                );
+
+                Route::get(
+                    '/{template}/versions',
+                    [WorkflowTemplateController::class, 'history']
+                )->whereUuid('template');
+
+                Route::post(
+                    '/{template}/versions',
+                    [WorkflowTemplateController::class, 'createVersion']
+                )->whereUuid('template');
+
+                Route::get(
+                    '/{template}/versions/{version}',
+                    [WorkflowTemplateController::class, 'show']
+                )->whereUuid(['template', 'version']);
+
+                Route::post(
+                    '/{template}/versions/{version}/install',
+                    [WorkflowTemplateController::class, 'install']
+                )
+                    ->whereUuid(['template', 'version'])
+                    ->middleware('throttle:30,1');
+
+                Route::get(
+                    '/{template}/shares',
+                    [WorkflowTemplateController::class, 'shares']
+                )->whereUuid('template');
+
+                Route::post(
+                    '/{template}/shares',
+                    [WorkflowTemplateController::class, 'share']
+                )->whereUuid('template');
+
+                Route::delete(
+                    '/{template}/shares/{recipient}',
+                    [WorkflowTemplateController::class, 'revoke']
+                )->whereUuid(['template', 'recipient']);
+
+                Route::post(
+                    '/{template}/unlist',
+                    [WorkflowTemplateController::class, 'unlist']
+                )->whereUuid('template');
+
+                Route::delete(
+                    '/{template}',
+                    [WorkflowTemplateController::class, 'archive']
+                )->whereUuid('template');
+            });
+
+            Route::post(
+                '/workflows/import',
+                [WorkflowPortabilityController::class, 'import']
+            )->middleware('throttle:20,1');
+
+            Route::get(
+                '/workflows/{workflow}/export',
+                [WorkflowPortabilityController::class, 'export']
+            )->whereUuid('workflow');
+
+            Route::get(
+                '/subworkflows',
+                [SubworkflowController::class, 'index']
+            );
 
         });
 

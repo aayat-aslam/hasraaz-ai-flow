@@ -16,6 +16,8 @@ class WorkflowVersion extends Model
         'workflow_id',
         'version',
         'definition',
+        'source_definition',
+        'subflow_dependencies',
         'checksum',
         'created_by',
         'published_at',
@@ -25,6 +27,8 @@ class WorkflowVersion extends Model
     {
         return [
             'definition' => 'array',
+            'source_definition' => 'array',
+            'subflow_dependencies' => 'array',
             'published_at' => 'datetime',
         ];
     }

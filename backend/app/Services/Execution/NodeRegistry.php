@@ -95,7 +95,7 @@ class NodeRegistry
 
             $path = match ($type) {
                 'transform' => $node['data']['expression'] ?? '',
-                'output' => ($node['data']['field'] ?? null) ?: '$',
+                'output', 'subflow_boundary' => ($node['data']['field'] ?? null) ?: '$',
                 default => '$',
             };
 

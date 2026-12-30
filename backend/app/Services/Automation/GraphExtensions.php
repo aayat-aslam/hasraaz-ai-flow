@@ -17,6 +17,10 @@ class GraphExtensions
         'filter',
         'delay',
         'connector',
+        // Written by the user, and replaced by its nodes when publishing.
+        'subworkflow',
+        // Only in published versions: SubworkflowCompiler.
+        'subflow_boundary',
     ];
 
     public static function validSourceHandle(

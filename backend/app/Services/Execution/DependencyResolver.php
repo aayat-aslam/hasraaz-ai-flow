@@ -70,7 +70,9 @@ class DependencyResolver
                 continue;
             }
 
-            $outputs[$parent->node_key] =
+            // Nodes of a sub-workflow get new IDs when it is compiled. Their
+            // field paths still use the original ones.
+            $outputs[DependencyInputKey::resolve($edge)] =
                 $parent->output_data['value'] ?? null;
         }
 
