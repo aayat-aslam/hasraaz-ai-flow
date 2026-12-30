@@ -31,7 +31,10 @@ export default function NodeActions({
         <div
             role="toolbar"
             aria-label="Node actions"
-            className="surface flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs font-medium text-slate-700 shadow-lg"
+            className={`surface ${
+                // Rows, as all node types next to each other are too wide.
+                choosing ? "grid grid-cols-3 sm:grid-cols-5" : "flex"
+            } items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs font-medium text-slate-700 shadow-lg`}
         >
             {choosing ? (
                 <>
@@ -57,7 +60,7 @@ export default function NodeActions({
                         aria-label="Cancel adding"
                         title="Cancel"
                         onClick={() => setChoosing(false)}
-                        className={iconButton}
+                        className={`${iconButton} justify-self-center`}
                     >
                         <X size={16} />
                     </button>
