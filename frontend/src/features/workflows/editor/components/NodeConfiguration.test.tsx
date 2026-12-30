@@ -132,12 +132,40 @@ it("chooses the version that a sub-workflow node runs", async () => {
     );
 });
 
-it("keeps an imported node marked until it is configured", () => {
+it("shows the assistant's tip until the node is configured", () => {
+    const data = {
+        label: "Http",
+        url: "https://a.test",
+        method: "GET",
+        needs_configuration: true,
+        configuration_hint: "Use the price API.",
+    };
+    const onChange = show("http", data);
+
+    expect(screen.getByText("Use the price API.")).toBeTruthy();
+
+    // Typing keeps the tip, confirming removes it.
+    fireEvent.change(screen.getByLabelText("Node Label"), {
+        target: { value: "Prices" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+        { ...data, label: "Prices" },
+        "label"
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Mark as configured" }));
+    const saved = onChange.mock.lastCall![0];
+    expect(saved.needs_configuration).toBe(false);
+    expect(saved).not.toHaveProperty("configuration_hint");
+});
+
+it("keeps an AI-generated or imported node marked until it is configured", () => {
     const imported = { label: "Http", needs_configuration: true };
     const onChange = show("http", imported);
     const button = () =>
         screen.getByRole<HTMLButtonElement>("button", { name: "Mark as configured" });
 
+    expect(screen.getByText(/must be configured before/)).toBeTruthy();
     expect(button().disabled).toBe(true);
 
     // What the form shows as chosen is saved along, but the mark stays.
@@ -157,5 +185,5 @@ it("keeps an imported node marked until it is configured", () => {
     cleanup();
 
     show("http", { ...typed, needs_configuration: false });
-    expect(screen.queryByText(/Configure this imported node/)).toBeNull();
+    expect(screen.queryByText(/must be configured before/)).toBeNull();
 });

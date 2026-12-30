@@ -42,6 +42,7 @@ it("shows only the links the member may use and marks the current one", () => {
         "Dashboard",
         "Workflows",
         "Templates",
+        "AI Assistant",
         "Monitoring",
     ]);
     expect(names[0].getAttribute("aria-current")).toBe("page");

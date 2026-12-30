@@ -24,8 +24,11 @@ export interface WorkflowNodeData {
     /** The published version that a sub-workflow node runs. */
     workflow_version_id?: string;
 
-    /** Set on imported nodes whose connection was left out of the file. */
+    /** Set on AI-generated and imported nodes until someone configures them. */
     needs_configuration?: boolean;
+
+    /** The AI assistant's tip for a node that still has to be configured. */
+    configuration_hint?: string;
 }
 
 export interface WorkflowNode {

@@ -150,7 +150,7 @@ class WorkflowService
                 if (($node['data']['needs_configuration'] ?? false) === true) {
                     NodeConfiguration::invalidNode(
                         $node,
-                        'This node was imported and has to be configured.'
+                        'This node has to be configured. Open it, fill in its settings and choose "Mark as configured".'
                     );
                 }
             }

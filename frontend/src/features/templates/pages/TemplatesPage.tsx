@@ -28,10 +28,14 @@ import { uuid } from '../../../utils/network';
 
 import Pagination from '../../../components/Pagination';
 
+import OrganizationId from '../components/OrganizationId';
+
 import TemplateCard from '../components/TemplateCard';
 
 import WorkflowPortabilityPanel
     from '../components/WorkflowPortabilityPanel';
+
+import WorkflowSelect from '../components/WorkflowSelect';
 
 import type {
     TemplateCategory,
@@ -53,11 +57,13 @@ const categories: TemplateCategory[] = [
 
 interface ContentProps {
     organizationId: string;
+    organizationName: string;
     permissions: string[];
 }
 
 function TemplatesContent({
                               organizationId,
+                              organizationName,
                               permissions,
                           }: ContentProps) {
     const navigate = useNavigate();
@@ -152,6 +158,15 @@ function TemplatesContent({
     const detailRequest = useRef(0);
 
     const mounted = useRef(true);
+
+    const errorRef = useRef<HTMLParagraphElement>(null);
+
+    // The forms are far below the message.
+    useEffect(() => {
+        if (error) {
+            errorRef.current?.scrollIntoView?.({ block: 'center' });
+        }
+    }, [error]);
 
     const installKeys =
         useRef<Record<string, string>>({});
@@ -487,6 +502,7 @@ function TemplatesContent({
 
             {error && (
                 <p
+                    ref={errorRef}
                     role="alert"
                     className="rounded-lg bg-brand-red-light p-4 text-brand-red-dark"
                 >
@@ -525,6 +541,13 @@ function TemplatesContent({
                     </button>
                 ))}
             </div>
+
+            {scope === 'shared' && (
+                <OrganizationId
+                    id={organizationId}
+                    name={organizationName}
+                />
+            )}
 
             <div className="flex flex-wrap gap-3">
                 <input
@@ -719,14 +742,22 @@ function TemplatesContent({
                                         Organization sharing
                                     </h3>
 
-                                    <input
-                                        value={recipient}
-                                        placeholder="Recipient organization UUID"
-                                        onChange={(event) =>
-                                            setRecipient(event.target.value)
-                                        }
-                                        className="w-full rounded-lg border border-slate-200 p-2"
-                                    />
+                                    <label className="block text-sm">
+                                        Recipient's organization ID
+
+                                        <input
+                                            value={recipient}
+                                            onChange={(event) =>
+                                                setRecipient(event.target.value)
+                                            }
+                                            className="mt-1 w-full rounded-lg border border-slate-200 p-2"
+                                        />
+
+                                        <span className="mt-1 block text-xs text-gray-500">
+                                            They can copy it under Templates →
+                                            Shared with me.
+                                        </span>
+                                    </label>
 
                                     <button
                                         disabled={busy || !recipient.trim()}
@@ -747,7 +778,7 @@ function TemplatesContent({
 
                                                     selected.version_id,
 
-                                                    recipient,
+                                                    recipient.trim(),
                                                 );
 
                                                 if (mounted.current) {
@@ -869,23 +900,19 @@ function TemplatesContent({
                             : 'Create template version'}
                     </h2>
 
-                    <label className="block text-sm">
-                        Source workflow UUID
+                    <WorkflowSelect
+                        key={formMode}
+                        value={metadata.workflow_id}
+                        onChange={(workflowId) =>
+                            setMetadata({
+                                ...metadata,
 
-                        <input
-                            value={metadata.workflow_id}
-                            onChange={(event) =>
-                                setMetadata({
-                                    ...metadata,
+                                workflow_id: workflowId,
 
-                                    workflow_id: event.target.value,
-
-                                    confirmed: false,
-                                })
-                            }
-                            className="mt-1 w-full rounded border border-slate-200 p-2"
-                        />
-                    </label>
+                                confirmed: false,
+                            })
+                        }
+                    />
 
                     <label className="block text-sm">
                         Name
@@ -1019,6 +1046,7 @@ export default function TemplatesPage() {
         <TemplatesContent
             key={organizationId}
             organizationId={organizationId}
+            organizationName={organization?.name ?? 'your organization'}
             permissions={permissions}
         />
     );

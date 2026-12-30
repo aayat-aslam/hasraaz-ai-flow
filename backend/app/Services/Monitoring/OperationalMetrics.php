@@ -23,6 +23,11 @@ class OperationalMetrics
     // Work is handed out every five seconds, so this long means it is stuck.
     private const OVERDUE_SECONDS = 60;
 
+    // A few unusable answers are normal, and say little when there are few.
+    private const REJECTED_GRAPHS_PERCENT = 25;
+
+    private const REJECTED_GRAPHS_MINIMUM = 10;
+
     public function __construct(
         private readonly MasterSupervisorRepository $masters
     ) {}
@@ -51,6 +56,7 @@ class OperationalMetrics
             'live_updates' => $this->check($this->liveUpdates(...)),
             'failed_jobs' => $this->check($this->failedJobs(...)),
             'billing' => $this->check($this->billing(...)),
+            'assistant' => $this->check($this->assistant(...)),
         ];
     }
 
@@ -219,13 +225,81 @@ class OperationalMetrics
             'paid plans not verified in time' => $numbers['stale_verifications'],
         ]);
 
+        return $this->problems(
+            $problems,
+            "{$numbers['open_subscriptions']} open subscriptions, all confirmed.",
+            $numbers
+        );
+    }
+
+    /** What the AI assistant was asked for. */
+    private function assistant(): array
+    {
+        $generations = fn (string ...$status) => DB::table('assistant_generations')
+            ->whereIn('status', $status);
+
+        $today = now()->utc()->startOfDay();
+
+        $numbers = [
+            'queue_depth' => Queue::connection('redis')->size('assistant'),
+
+            'queued_generations' => $generations('queued')->count(),
+
+            // The queue itself can be empty when nothing is handed out.
+            'overdue_generations' => $generations('queued')
+                ->where('available_at', '<=', now()->subSeconds(self::OVERDUE_SECONDS))
+                ->count(),
+
+            'running_generations' => $generations('running')->count(),
+
+            'expired_leases' => $generations('running')
+                ->where('lease_expires_at', '<=', now())
+                ->count(),
+
+            'unknown_generations' => $generations('unknown')->count(),
+
+            // They stay unknown, so older ones must not warn forever.
+            'unknown_last_day' => $generations('unknown')
+                ->where('finished_at', '>=', now()->subDay())
+                ->count(),
+
+            'rejected_graphs_today' => $generations('rejected')
+                ->where('created_at', '>=', $today)
+                ->count(),
+
+            'answers_today' => $generations('completed', 'rejected')
+                ->where('created_at', '>=', $today)
+                ->count(),
+        ];
+
+        $rejectsTooMany = $numbers['answers_today'] >= self::REJECTED_GRAPHS_MINIMUM
+            && $numbers['rejected_graphs_today'] * 100
+                > $numbers['answers_today'] * self::REJECTED_GRAPHS_PERCENT;
+
+        return $this->problems(
+            array_filter([
+                'waiting for too long' => $numbers['overdue_generations'],
+                'stopped halfway' => $numbers['expired_leases'],
+                'with an unknown outcome in the last day' => $numbers['unknown_last_day'],
+                "of {$numbers['answers_today']} answers unusable today" => $rejectsTooMany
+                    ? $numbers['rejected_graphs_today']
+                    : 0,
+            ]),
+            "{$numbers['queued_generations']} waiting, {$numbers['running_generations']} running.",
+            $numbers
+        );
+    }
+
+    /** A warning that lists how many of each problem there are, if any. */
+    private function problems(array $problems, string $otherwise, array $numbers): array
+    {
         return $this->result(
             $problems ? 'warning' : 'ok',
             $problems
                 ? collect($problems)
                     ->map(fn (int $count, string $what) => "{$count} {$what}")
                     ->implode(', ').'.'
-                : "{$numbers['open_subscriptions']} open subscriptions, all confirmed.",
+                : $otherwise,
             $numbers
         );
     }

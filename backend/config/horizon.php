@@ -120,6 +120,7 @@ return [
         'redis:workflow' => 60,
         'redis:monitoring' => 60,
         'redis:billing' => 60,
+        'redis:assistant' => 60,
     ],
 
     /*
@@ -261,6 +262,19 @@ return [
             'timeout' => 65,
             'nice' => 0,
         ],
+
+        'assistant-supervisor' => [
+            'connection' => 'redis',
+            'queue' => ['assistant'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 3600,
+            'maxJobs' => 500,
+            'memory' => 256,
+            'tries' => 1,
+            // Longer than ProcessAssistantGeneration, below retry_after.
+            'timeout' => 65,
+        ],
     ],
 
     'environments' => [
@@ -278,6 +292,13 @@ return [
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+
+            'assistant-supervisor' => [
+                'balance' => 'auto',
+                'autoScalingStrategy' => 'time',
+                'minProcesses' => 1,
+                'maxProcesses' => 3,
+            ],
         ],
 
         'local' => [
@@ -290,6 +311,10 @@ return [
             ],
 
             'supervisor-billing' => [
+                'maxProcesses' => 1,
+            ],
+
+            'assistant-supervisor' => [
                 'maxProcesses' => 1,
             ],
         ],
@@ -305,6 +330,10 @@ return [
             ],
 
             'supervisor-billing' => [
+                'maxProcesses' => 1,
+            ],
+
+            'assistant-supervisor' => [
                 'maxProcesses' => 1,
             ],
         ],

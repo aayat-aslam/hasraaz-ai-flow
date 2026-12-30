@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\Assistant\ProcessAssistantGeneration;
 use App\Jobs\Billing\SyncSubscription;
 use App\Jobs\PublishExecutionEvent;
 use App\Jobs\RunWorkflowNode;
@@ -24,6 +25,10 @@ use Tests\TestCase;
 class OperationalMonitoringTest extends TestCase
 {
     use RefreshDatabase;
+
+    private string $organizationId;
+
+    private int $userId;
 
     // Answers without needing Redis.
     private const PAGE = '/horizon/api/masters';
@@ -113,7 +118,7 @@ class OperationalMonitoringTest extends TestCase
             $supervisors = collect($plan->toSupervisorOptions()[$environment] ?? $plan->toSupervisorOptions()['*'])
                 ->keyBy('queue');
 
-            foreach ([new RunWorkflowNode('n'), new PublishExecutionEvent('e'), new SyncSubscription('b')] as $job) {
+            foreach ([new RunWorkflowNode('n'), new PublishExecutionEvent('e'), new SyncSubscription('b'), new ProcessAssistantGeneration('a')] as $job) {
                 $this->assertGreaterThanOrEqual($job->timeout, $supervisors[$job->queue]->timeout);
                 $this->assertLessThan(
                     config('queue.connections.redis.retry_after'),
@@ -240,6 +245,73 @@ class OperationalMonitoringTest extends TestCase
         $this->assertSame(3, $check['open_subscriptions']);
         $this->assertSame(0, $check['queue_depth']);
         $this->assertSame(0, $check['unknown_ai_reservations']);
+    }
+
+    private function generations(int $count, string $status, array $more = []): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            DB::table('assistant_generations')->insert([
+                'id' => (string) Str::uuid(),
+                'organization_id' => $this->organizationId,
+                'created_by' => $this->userId,
+                'idempotency_key' => (string) Str::uuid(),
+                'request_hash' => str_repeat('a', 64),
+                'mode' => 'generate',
+                'status' => $status,
+                'provider' => 'openai',
+                'model_catalog_id' => 1,
+                'model' => 'm',
+                'credential_id' => (string) Str::uuid(),
+                'prompt_schema_version' => 1,
+                'request_payload' => 'x',
+                'available_at' => now(),
+                'created_at' => now(),
+                ...$more,
+            ]);
+        }
+    }
+
+    public function test_health_warns_about_the_assistant(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $user = User::factory()->create();
+        $this->userId = $user->id;
+        $this->organizationId = app(OrganizationService::class)->createForUser($user, 'Company')->id;
+        $check = fn () => $this->health()[1]['checks']['assistant'];
+
+        // Nothing here needs attention.
+        $this->generations(2, 'queued');
+        $this->generations(1, 'running', ['lease_expires_at' => now()->addMinute()]);
+        $this->generations(1, 'unknown', ['finished_at' => now()->subDays(2)]);
+        $this->generations(3, 'rejected');
+        $this->generations(6, 'completed');
+
+        $this->assertSame([
+            'status' => 'ok',
+            'message' => '2 waiting, 1 running.',
+            'queue_depth' => 0,
+            'queued_generations' => 2,
+            'overdue_generations' => 0,
+            'running_generations' => 1,
+            'expired_leases' => 0,
+            'unknown_generations' => 1,
+            'unknown_last_day' => 0,
+            'rejected_graphs_today' => 3,
+            'answers_today' => 9,
+        ], $check());
+
+        $this->generations(1, 'completed');
+        $this->assertSame('3 of 10 answers unusable today.', $check()['message']);
+
+        $this->generations(1, 'queued', ['available_at' => now()->subMinutes(2)]);
+        $this->generations(1, 'running', ['lease_expires_at' => now()->subSecond()]);
+        $this->generations(1, 'unknown', ['finished_at' => now()]);
+
+        $this->assertSame('warning', $check()['status']);
+        $this->assertSame(
+            '1 waiting for too long, 1 stopped halfway, 1 with an unknown outcome in the last day, 3 of 10 answers unusable today.',
+            $check()['message']
+        );
     }
 
     public function test_a_check_that_breaks_does_not_hide_the_others(): void

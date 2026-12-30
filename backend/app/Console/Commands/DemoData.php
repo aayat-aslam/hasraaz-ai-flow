@@ -140,14 +140,16 @@ class DemoData extends Command
                     int $estimatedInputTokens,
                     int $maxOutputTokens,
                     ?int $inputPriceMicros,
-                    ?int $outputPriceMicros
+                    ?int $outputPriceMicros,
+                    string $subjectType = 'workflow_node'
                 ): void {}
 
                 public function settleAi(
                     string $organizationId,
                     string $nodeExecutionId,
                     ?int $actualInputTokens,
-                    ?int $actualOutputTokens
+                    ?int $actualOutputTokens,
+                    string $subjectType = 'workflow_node'
                 ): void {}
             }
         );

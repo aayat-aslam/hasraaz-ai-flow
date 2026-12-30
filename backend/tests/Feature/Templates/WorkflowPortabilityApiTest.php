@@ -103,6 +103,27 @@ final class WorkflowPortabilityApiTest extends TestCase
             ->assertCreated();
     }
 
+    public function test_sharing_with_a_wrong_organization_id_is_explained(): void
+    {
+        $version = $this->send('POST', '/templates', [
+            'workflow_id' => $this->workflow->id, 'name' => 'Template',
+            'category' => 'other', 'confirmed' => true,
+        ])->assertCreated()->json('data');
+        $share = fn (string $id) => $this->send('POST', "/templates/{$version['template_id']}/shares", [
+            'version_id' => $version['version_id'], 'recipient_organization_id' => $id, 'confirmed' => true,
+        ]);
+
+        $share((string) Str::uuid())->assertUnprocessable()
+            ->assertJsonPath('message', 'No organization has this ID. Check it and try again.');
+        $share('abc')->assertUnprocessable()
+            ->assertJsonPath('message', 'This is not an organization ID. Check it and try again.');
+        $this->assertDatabaseCount('workflow_template_shares', 0);
+
+        $other = app(OrganizationService::class)->createForUser(User::factory()->create(), 'Other');
+        $share((string) $other->id)->assertNoContent();
+        $this->assertDatabaseCount('workflow_template_shares', 1);
+    }
+
     public function test_installing_a_template_checks_the_name_too(): void
     {
         $version = $this->send('POST', '/templates', [

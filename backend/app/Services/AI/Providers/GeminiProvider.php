@@ -68,7 +68,9 @@ class GeminiProvider implements AIProviderInterface
                 'x-goog-api-key' => $apiKey,
             ],
 
-            $body
+            $body,
+
+            $request->timeout
         );
 
         $candidate = $data['candidates'][0] ?? [];

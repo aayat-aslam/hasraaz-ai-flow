@@ -15,7 +15,9 @@ class ProviderHttp
         #[\SensitiveParameter]
         array $headers,
 
-        array $body
+        array $body,
+
+        ?int $timeout = null
     ): array {
         try {
             $response = Http::acceptJson()
@@ -32,7 +34,7 @@ class ProviderHttp
                 )
 
                 ->timeout(
-                    config('ai.http_timeout')
+                    $timeout ?? config('ai.http_timeout')
                 )
 
                 ->post($url, $body);

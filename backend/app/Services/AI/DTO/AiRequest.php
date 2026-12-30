@@ -17,5 +17,8 @@ final readonly class AiRequest
 
         /** @var list<array{type: string, data: string}> Base64 data. */
         public array $images = [],
+
+        // Seconds. Without it, ai.http_timeout.
+        public ?int $timeout = null,
     ) {}
 }

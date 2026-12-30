@@ -87,14 +87,32 @@ class BillingUsage
             ]);
     }
 
+    /**
+     * $nodeExecutionId is the ID of the subject: of a node execution, or of
+     * an assistant generation. The name is from before there were two.
+     */
     public function reserveAi(
         string $organizationId,
         string $nodeExecutionId,
         int $estimatedInputTokens,
         int $maxOutputTokens,
         ?int $inputPriceMicros,
-        ?int $outputPriceMicros
+        ?int $outputPriceMicros,
+        string $subjectType = 'workflow_node'
     ): void {
+        abort_unless(
+            in_array(
+                $subjectType,
+                [
+                    'workflow_node',
+                    'assistant_generation',
+                ],
+                true
+            ),
+            422,
+            'Invalid AI usage subject.'
+        );
+
         $this->requireTransaction();
 
         $account = $this->accounts->lock($organizationId);
@@ -106,7 +124,8 @@ class BillingUsage
 
         if ($existing) {
             abort_unless(
-                $existing->organization_id === $organizationId,
+                $existing->organization_id === $organizationId
+                    && $existing->subject_type === $subjectType,
                 403
             );
 
@@ -184,6 +203,7 @@ class BillingUsage
             'node_execution_id' => $nodeExecutionId,
         ], [
             'organization_id' => $organizationId,
+            'subject_type' => $subjectType,
             'period_start' => $period,
 
             'reserved_tokens' => $reservedTokens,
@@ -214,7 +234,8 @@ class BillingUsage
         string $organizationId,
         string $nodeExecutionId,
         ?int $actualInputTokens,
-        ?int $actualOutputTokens
+        ?int $actualOutputTokens,
+        string $subjectType = 'workflow_node'
     ): void {
         $this->requireTransaction();
 
@@ -223,6 +244,7 @@ class BillingUsage
         $reservation = DB::table('billing_ai_reservations')
             ->where('node_execution_id', $nodeExecutionId)
             ->where('organization_id', $organizationId)
+            ->where('subject_type', $subjectType)
             ->lockForUpdate()
             ->first();
 

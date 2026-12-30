@@ -128,7 +128,8 @@ final class PortableWorkflow
                 unset(
                     $data['_subflow_source'],
                     $data['_subflow_origin'],
-                    $data['needs_configuration']
+                    $data['needs_configuration'],
+                    $data['configuration_hint']
                 );
             }
 

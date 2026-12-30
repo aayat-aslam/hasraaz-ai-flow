@@ -254,6 +254,58 @@ final class BillingUsageTest extends TestCase
         );
     }
 
+    private function assertRefused(int $status, callable $change): void
+    {
+        try {
+            DB::transaction($change);
+        } catch (HttpExceptionInterface $exception) {
+            $this->assertSame($status, $exception->getStatusCode());
+
+            return;
+        }
+
+        $this->fail('It was accepted.');
+    }
+
+    public function test_assistant_usage_counts_and_stays_apart_from_nodes(): void
+    {
+        $organizationId = $this->organization();
+        $id = (string) Str::uuid();
+        $service = app(BillingUsage::class);
+        $reserve = fn (string ...$type) => $service->reserveAi(
+            $organizationId, $id, 100, 200, 1000000, 2000000, ...$type
+        );
+
+        $this->assertRefused(422, fn () => $reserve('something_else'));
+
+        DB::transaction(fn () => $reserve('assistant_generation'));
+        DB::transaction(fn () => $reserve('assistant_generation'));
+
+        $this->assertSame('assistant_generation', DB::table('billing_ai_reservations')->sole()->subject_type);
+        $this->assertSame(300, $service->current($organizationId)['ai_tokens_reserved']);
+
+        // The same ID as a node is something else.
+        $this->assertRefused(403, fn () => $reserve());
+        DB::transaction(fn () => $service->settleAi($organizationId, $id, 80, 120));
+        $this->assertSame('reserved', DB::table('billing_ai_reservations')->sole()->status);
+
+        DB::transaction(fn () => $service->settleAi($organizationId, $id, 80, 120, 'assistant_generation'));
+        $this->assertSame('settled', DB::table('billing_ai_reservations')->sole()->status);
+        $this->assertSame(200, $service->current($organizationId)['ai_tokens_used']);
+        $this->assertSame(0, $service->current($organizationId)['ai_tokens_reserved']);
+    }
+
+    public function test_node_usage_is_the_default(): void
+    {
+        $organizationId = $this->organization();
+
+        DB::transaction(fn () => app(BillingUsage::class)->reserveAi(
+            $organizationId, (string) Str::uuid(), 100, 200, 1000000, 2000000
+        ));
+
+        $this->assertDatabaseHas('billing_ai_reservations', ['subject_type' => 'workflow_node']);
+    }
+
     public function test_unknown_provider_usage_remains_reserved(): void
     {
         $organizationId = $this->organization();

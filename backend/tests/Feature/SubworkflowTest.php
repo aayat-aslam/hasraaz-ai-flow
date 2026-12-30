@@ -291,7 +291,7 @@ class SubworkflowTest extends TestCase
     public function test_imported_nodes_have_to_be_configured(): void
     {
         $this->refused(
-            '"Prices": This node was imported and has to be configured.',
+            '"Prices": This node has to be configured. Open it, fill in its settings and choose "Mark as configured".',
             fn () => $this->publish($this->row(
                 ['http', ['label' => 'Prices', 'needs_configuration' => true]]
             ))

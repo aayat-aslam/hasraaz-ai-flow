@@ -21,6 +21,7 @@ import {
 
 import "@xyflow/react/dist/style.css";
 
+import { edgeLook, resetNodeStyle } from "./utils/canvasLook";
 import WorkflowNodeCard, {
     type CanvasNode,
 } from "./components/WorkflowNodeCard";
@@ -80,17 +81,6 @@ const nodeTypes = {
     connector: WorkflowNodeCard,
     subworkflow: WorkflowNodeCard,
 };
-
-// React Flow styles its built-in "output" type, which would draw a second box
-// around our card.
-const resetNodeStyle = {
-    width: "auto",
-    padding: 0,
-    border: "none",
-    background: "transparent",
-    boxShadow: "none",
-    textAlign: "left",
-} as const;
 
 interface Props {
     workflow: Workflow;
@@ -169,28 +159,9 @@ function Editor({ workflow }: Props) {
                     [edge.source, edge.target].includes(selectedId);
 
                 return {
-                    ...edge,
+                    ...edgeLook(edge, active),
                     selected: edge.id === selectedEdge,
                     animated: active,
-                    type: "smoothstep",
-
-                    label:
-                        edge.sourceHandle === "true"
-                            ? "True"
-                            : edge.sourceHandle === "false"
-                                ? "False"
-                                : undefined,
-
-                    style: {
-                        stroke:
-                            edge.sourceHandle === "true"
-                                ? "var(--edge-true)"
-                                : edge.sourceHandle === "false"
-                                    ? "var(--edge-false)"
-                                    : "var(--edge)",
-
-                        strokeWidth: active ? 3 : 2,
-                    },
                 };
             }),
         [graph.edges, selectedEdge, selectedId]

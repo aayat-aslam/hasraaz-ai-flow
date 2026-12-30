@@ -54,7 +54,7 @@ export function describeNode(
     const logic = describeSettings(type, data);
 
     return data.needs_configuration === true && !logic.incomplete
-        ? incomplete("Check this imported node")
+        ? incomplete("Check and confirm this node")
         : logic;
 }
 

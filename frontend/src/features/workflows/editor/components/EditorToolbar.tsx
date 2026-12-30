@@ -6,6 +6,7 @@ import {
     Undo2,
     Redo2,
     Download,
+    Sparkles,
 } from "lucide-react";
 
 import ThemeMenu from "../../../theme/ThemeMenu";
@@ -153,6 +154,18 @@ export default function EditorToolbar({
                     <Save size={16} />
                     Save
                 </button>
+
+                <Link
+                    to="/assistant"
+                    className="flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2"
+                >
+                    <Sparkles
+                        aria-hidden="true"
+                        size={16}
+                        className="text-brand-blue"
+                    />
+                    AI Assistant
+                </Link>
 
                 <RunWorkflow
                     workflow={sync.workflow}

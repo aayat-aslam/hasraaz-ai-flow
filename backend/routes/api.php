@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\MonitoringController;
 use App\Http\Controllers\Api\V1\AiCatalogController;
 use App\Http\Controllers\Api\V1\AiCredentialController;
 use App\Http\Controllers\Api\V1\AiStreamController;
+use App\Http\Controllers\Api\V1\AssistantController;
+use App\Http\Controllers\Api\V1\AssistantPromptController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AvatarController;
 use App\Http\Controllers\Api\V1\BillingController;
@@ -416,6 +418,69 @@ Route::prefix('v1')->group(function () {
                 '/subworkflows',
                 [SubworkflowController::class, 'index']
             );
+
+            Route::prefix('assistant')->group(function () {
+
+                Route::get(
+                    '/options',
+                    [AssistantController::class, 'options']
+                );
+
+                Route::get(
+                    '/workflows',
+                    [AssistantController::class, 'workflows']
+                );
+
+                Route::get(
+                    '/usage',
+                    [AssistantController::class, 'usage']
+                );
+
+                Route::get(
+                    '/generations',
+                    [AssistantController::class, 'index']
+                );
+
+                Route::post(
+                    '/generations',
+                    [AssistantController::class, 'store']
+                )->middleware('throttle:10,1,assistant');
+
+                Route::get(
+                    '/generations/{generation}',
+                    [AssistantController::class, 'show']
+                )->whereUuid('generation');
+
+                Route::post(
+                    '/generations/{generation}/apply',
+                    [AssistantController::class, 'apply']
+                )->whereUuid('generation');
+
+                Route::get(
+                    '/prompts',
+                    [AssistantPromptController::class, 'index']
+                );
+
+                Route::post(
+                    '/prompts',
+                    [AssistantPromptController::class, 'store']
+                );
+
+                Route::get(
+                    '/prompts/{prompt}/versions',
+                    [AssistantPromptController::class, 'history']
+                )->whereUuid('prompt');
+
+                Route::post(
+                    '/prompts/{prompt}/versions',
+                    [AssistantPromptController::class, 'version']
+                )->whereUuid('prompt');
+
+                Route::delete(
+                    '/prompts/{prompt}',
+                    [AssistantPromptController::class, 'archive']
+                )->whereUuid('prompt');
+            });
 
         });
 

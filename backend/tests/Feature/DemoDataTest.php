@@ -36,6 +36,8 @@ class DemoDataTest extends TestCase
     private const UNUSED = [
         'billing_subscriptions', 'billing_invoices', 'billing_webhook_events',
         'billing_usage_months', 'billing_ai_reservations',
+        'assistant_prompts', 'assistant_prompt_versions',
+        'assistant_generations', 'assistant_rate_windows',
     ];
 
     public function test_it_fills_every_table_and_removes_only_its_own_rows(): void
