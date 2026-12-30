@@ -16,6 +16,7 @@ import type {
     IntegrationProviderDefinition,
     PendingOAuth,
 } from "../types/integration";
+import { byCategory } from "../utils/services";
 
 // The buttons can be far below the messages, so a new one is scrolled into view.
 const showMessage = (element: HTMLElement | null) =>
@@ -179,9 +180,17 @@ function Marketplace({ organizationId, canManage }: Props) {
 
     const services = catalog?.providers ?? [];
 
-    const found = services.filter((item) =>
-        item.name.toLowerCase().includes(search.trim().toLowerCase())
-    );
+    const query = search.trim().toLowerCase();
+
+    // The name of a category finds all of its services.
+    const found = byCategory(services)
+        .map((category) => ({
+            ...category,
+            services: category.services.filter((item) =>
+                `${category.name}\n${item.name}`.toLowerCase().includes(query)
+            ),
+        }))
+        .filter((category) => category.services.length > 0);
 
     const card = (connection: IntegrationConnection) => {
         const service = services.find(
@@ -292,39 +301,55 @@ function Marketplace({ organizationId, canManage }: Props) {
                         </div>
 
                         {found.length ? (
-                            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                                {found.map((service) => (
-                                    <ServiceCard
-                                        key={service.id}
-                                        service={service}
-                                        connected={
-                                            connections.filter(
-                                                (item) =>
-                                                    item.provider ===
-                                                        service.id &&
-                                                    item.status === "active"
-                                            ).length
-                                        }
-                                        needsReconnecting={connections.some(
-                                            (item) =>
-                                                item.provider === service.id &&
-                                                item.status ===
-                                                    "reconnect_required"
-                                        )}
-                                        selected={
-                                            form?.service.id === service.id
-                                        }
-                                        busy={busy}
-                                        onConnect={
-                                            canManage
-                                                ? () =>
-                                                    openForm(
-                                                        service,
-                                                        `${service.name} Connection`
-                                                    )
-                                                : undefined
-                                        }
-                                    />
+                            <div className="space-y-8">
+                                {found.map((category, index) => (
+                                    <section
+                                        key={category.name}
+                                        aria-labelledby={`category-${index}`}
+                                    >
+                                        <h3
+                                            id={`category-${index}`}
+                                            className="mb-3 font-medium text-gray-700"
+                                        >
+                                            {category.name}
+                                        </h3>
+
+                                        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                                            {category.services.map((service) => (
+                                                <ServiceCard
+                                                    key={service.id}
+                                                    service={service}
+                                                    connected={
+                                                        connections.filter(
+                                                            (item) =>
+                                                                item.provider ===
+                                                                    service.id &&
+                                                                item.status === "active"
+                                                        ).length
+                                                    }
+                                                    needsReconnecting={connections.some(
+                                                        (item) =>
+                                                            item.provider === service.id &&
+                                                            item.status ===
+                                                                "reconnect_required"
+                                                    )}
+                                                    selected={
+                                                        form?.service.id === service.id
+                                                    }
+                                                    busy={busy}
+                                                    onConnect={
+                                                        canManage
+                                                            ? () =>
+                                                                openForm(
+                                                                    service,
+                                                                    `${service.name} Connection`
+                                                                )
+                                                            : undefined
+                                                    }
+                                                />
+                                            ))}
+                                        </div>
+                                    </section>
                                 ))}
                             </div>
                         ) : (

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { integrationApi } from "../../../api/integrationApi";
 import { useAuthStore } from "../../auth/authStore";
 import type { IntegrationConnection } from "../types/integration";
+import { categories, services } from "../utils/services";
 import IntegrationMarketplacePage from "./IntegrationMarketplacePage";
 import OAuthCallbackPage from "./OAuthCallbackPage";
 
@@ -350,6 +351,27 @@ describe("integrations page", () => {
         ).toBeTruthy();
     });
 
+    it("groups the services by category, the most used first", async () => {
+        await open();
+
+        expect(
+            screen
+                .getAllByRole("heading", { level: 3 })
+                .map((heading) => heading.textContent)
+        ).toEqual(["Email and messaging", "Developer tools"]);
+        expect(
+            screen
+                .getAllByRole("article")
+                .map((card) => card.getAttribute("aria-label"))
+        ).toEqual(["Gmail", "Slack", "Discord", "HTTP API"]);
+    });
+
+    it("has every service in one category", () => {
+        expect(categories.flatMap((item) => item.services).sort()).toEqual(
+            Object.keys(services).sort()
+        );
+    });
+
     it("finds services by name", async () => {
         await open();
         const search = (value: string) => type("Search integrations", value);
@@ -360,6 +382,10 @@ describe("integrations page", () => {
                 .getAllByRole("article")
                 .map((card) => card.getAttribute("aria-label"))
         ).toEqual(["Discord"]);
+
+        // The name of a category finds all of its services.
+        search("messaging");
+        expect(screen.getAllByRole("article")).toHaveLength(3);
 
         search("nothing");
         expect(screen.getByText("No service matches your search.")).toBeTruthy();

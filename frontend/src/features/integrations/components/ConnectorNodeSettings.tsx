@@ -18,6 +18,7 @@ import type {
     IntegrationConnection,
 } from '../types/integration';
 
+import { byCategory } from '../utils/services';
 import LogoSelect from './LogoSelect';
 
 interface Props {
@@ -163,6 +164,10 @@ export default function ConnectorNodeSettings({
         data.connection_id ?? ''
     );
 
+    const providers = (catalog?.providers ?? []).filter(provider =>
+        catalog!.actions.some(item => item.provider === provider.id)
+    );
+
     const savedConnection = connections.find(
         connection => connection.id === connectionId
     );
@@ -191,15 +196,17 @@ export default function ConnectorNodeSettings({
 
             <LogoSelect
                 label="Connector action"
-                groups={(catalog?.providers ?? [])
-                    .map(({ id, name }) => ({
+                groups={byCategory(providers).flatMap(category =>
+                    category.services.map(({ id, name }, index) => ({
                         id,
                         name,
+                        // Above its first service.
+                        category: index === 0 ? category.name : undefined,
                         items: catalog!.actions.filter(
                             item => item.provider === id
                         ),
                     }))
-                    .filter(group => group.items.length > 0)}
+                )}
                 value={actionId}
                 placeholder={
                     !actionId

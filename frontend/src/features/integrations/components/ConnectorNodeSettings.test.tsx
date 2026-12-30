@@ -143,6 +143,40 @@ it("shows the logo of the service beside each action", async () => {
     ).toBe("Send channel message");
 });
 
+it("groups the actions by category, in the order of the Integrations page", async () => {
+    vi.mocked(integrationApi.catalog).mockResolvedValue({
+        providers: (["trello", "slack", "gmail", "x"] as const).map((id) => ({
+            id,
+            name: id,
+            auth: "token",
+            available: true,
+        })),
+        // X has none, so neither it nor its category is listed.
+        actions: (["trello", "slack", "gmail"] as const).map((provider) => ({
+            id: `${provider}.do`,
+            provider,
+            label: `Do ${provider}`,
+            example: {},
+        })),
+    });
+    show({ ...chosen, connector_action: "slack.do" });
+    await screen.findByText("Do slack");
+    fireEvent.click(actions());
+
+    expect(
+        screen.getAllByRole("group").slice(-3).map((group) => group.textContent)
+    ).toEqual([
+        "Email and messaginggmailDo gmail",
+        "slackDo slack",
+        "Projects and planningtrelloDo trello",
+    ]);
+    expect(screen.queryByText("Social media")).toBeNull();
+
+    // The keyboard follows what is seen.
+    press("ArrowDown");
+    expect(active()).toBe("Do trello");
+});
+
 it("chooses an action with the keyboard", async () => {
     const update = show(chosen);
     await loaded();

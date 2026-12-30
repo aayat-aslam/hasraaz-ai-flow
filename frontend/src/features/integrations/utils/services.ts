@@ -1,4 +1,8 @@
-import type { ConnectionStatus, IntegrationProvider } from "../types/integration";
+import type {
+    ConnectionStatus,
+    IntegrationProvider,
+    IntegrationProviderDefinition,
+} from "../types/integration";
 
 interface Service {
     description: string;
@@ -383,6 +387,68 @@ export const services: Record<IntegrationProvider, Service> = {
         colour: "#0ea5e9",
     },
 };
+
+/** The order in which services are listed: what most teams look for comes first. */
+export const categories: { name: string; services: IntegrationProvider[] }[] = [
+    {
+        name: "Email and messaging",
+        services: [
+            "gmail",
+            "whatsapp",
+            "slack",
+            "teams",
+            "telegram",
+            "twilio",
+            "discord",
+            "zoho_cliq",
+        ],
+    },
+    {
+        name: "Files and data",
+        services: [
+            "google_sheets",
+            "google_drive",
+            "notion",
+            "airtable",
+            "powerbi",
+        ],
+    },
+    {
+        name: "Sales and support",
+        services: ["salesforce", "hubspot", "zendesk"],
+    },
+    {
+        name: "Projects and planning",
+        services: ["google_calendar", "jira", "trello", "zoho_projects"],
+    },
+    {
+        name: "Social media",
+        services: ["instagram", "facebook", "linkedin", "x"],
+    },
+    {
+        name: "Accounting and business",
+        services: ["quickbooks", "tally", "sap"],
+    },
+    {
+        name: "Design",
+        services: ["canva", "figma", "autocad"],
+    },
+    {
+        name: "Developer tools",
+        services: ["github", "http"],
+    },
+];
+
+/** Categories without a service are left out. */
+export const byCategory = (providers: IntegrationProviderDefinition[]) =>
+    categories
+        .map(({ name, services: ids }) => ({
+            name,
+            services: ids
+                .map((id) => providers.find((item) => item.id === id))
+                .filter((item) => item !== undefined),
+        }))
+        .filter((category) => category.services.length > 0);
 
 export const statuses: Record<
     ConnectionStatus,

@@ -19,8 +19,8 @@ interface Item {
 
 interface Props {
     label: string;
-    // A group with a name shows it above its items.
-    groups: { id: string; name?: string; items: Item[] }[];
+    // The name is shown above the items, and the category above the name.
+    groups: { id: string; name?: string; category?: string; items: Item[] }[];
     value: string;
     // Shown for a value that is not in the list, with the logo if it is known.
     placeholder: string;
@@ -207,6 +207,12 @@ export default function LogoSelect({
                                     group.name ? `${id}-${group.id}` : undefined
                                 }
                             >
+                                {group.category && (
+                                    <p className="mt-2 border-b border-slate-200 px-2 pb-1 text-sm font-semibold">
+                                        {group.category}
+                                    </p>
+                                )}
+
                                 {group.name && (
                                     <p
                                         id={`${id}-${group.id}`}

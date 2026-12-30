@@ -69,7 +69,7 @@ export default function ServiceCard({
             <div className="flex items-center gap-3">
                 <ServiceLogo provider={id} />
 
-                <h3 className="min-w-0 flex-1 font-semibold">{name}</h3>
+                <h4 className="min-w-0 flex-1 font-semibold">{name}</h4>
 
                 <span
                     className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${className}`}
