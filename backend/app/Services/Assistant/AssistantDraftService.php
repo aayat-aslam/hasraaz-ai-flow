@@ -109,6 +109,20 @@ final class AssistantDraftService
                 422
             );
 
+            // The editor shows the hint until the node is configured.
+            foreach ($definition['nodes'] as &$node) {
+                $hint = $result['configuration_hints'][$node['id']] ?? '';
+
+                if (
+                    ($node['data']['needs_configuration'] ?? false) === true
+                    && $hint !== ''
+                ) {
+                    $node['data']['configuration_hint'] = $hint;
+                }
+            }
+
+            unset($node);
+
             $this->compiler->assertAuthoredGraph(
                 $definition
             );

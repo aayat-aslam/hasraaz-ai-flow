@@ -33,6 +33,9 @@ import AiUsagePage from
 import TemplatesPage from
         "./features/templates/pages/TemplatesPage";
 
+import AssistantPage from
+        "./features/assistant/pages/AssistantPage";
+
 import WorkflowTriggerPage from
         "./features/automation/pages/WorkflowTriggerPage";
 
@@ -129,6 +132,11 @@ function AppContent() {
             <Route
                 path="/templates"
                 element={<TemplatesPage />}
+            />
+
+            <Route
+                path="/assistant"
+                element={<AssistantPage />}
             />
 
             <Route

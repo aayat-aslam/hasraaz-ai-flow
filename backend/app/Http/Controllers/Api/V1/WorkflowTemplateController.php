@@ -434,6 +434,8 @@ final class WorkflowTemplateController extends Controller
                 'required',
                 'accepted',
             ],
+        ], [
+            'recipient_organization_id.uuid' => 'This is not an organization ID. Check it and try again.',
         ]);
 
         $this->templates->share(

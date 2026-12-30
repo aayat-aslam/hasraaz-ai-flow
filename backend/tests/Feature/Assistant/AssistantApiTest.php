@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\Workflow;
 use App\Services\OrganizationService;
+use App\Services\Templates\PortableWorkflow;
 use App\Services\Workflow\WorkflowService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class AssistantApiTest extends TestCase
@@ -146,6 +148,62 @@ final class AssistantApiTest extends TestCase
         $this->assertSame(['Letter sorter', 'draft', null], [$workflow->name, $workflow->status, $workflow->published_version_id]);
         $this->assertCount(5, $workflow->draft_definition['nodes']);
         $this->api('POST', "/generations/{$id}/apply")->assertOk()->assertJsonPath('data.workflow_id', $workflow->id);
+    }
+
+    public function test_a_draft_is_published_only_after_each_marked_node_is_configured(): void
+    {
+        $id = $this->api('POST', '/generations', $this->request())->json('data.id');
+        $this->process($id, $this->answer());
+        $workflow = Workflow::find($this->api('POST', "/generations/{$id}/apply")->json('data.workflow_id'));
+        $settings = [
+            'condition' => ['field' => '$', 'operator' => 'equals', 'value' => 'x'],
+            'ai' => [
+                'provider' => 'openai', 'model' => 'm', 'credential_id' => $this->credential->id,
+                'prompt' => 'Sum up', 'response_format' => 'text',
+            ],
+        ];
+        // Only marked nodes have a hint, and an export has none.
+        foreach ([1, 2] as $index) {
+            $data = $workflow->draft_definition['nodes'][$index]['data'];
+            $this->assertSame([true, 'Hint'], [$data['needs_configuration'], $data['configuration_hint']]);
+        }
+        $this->assertSame(['label' => 'Start'], $workflow->draft_definition['nodes'][0]['data']);
+        $this->assertStringNotContainsString(
+            'configuration_hint',
+            json_encode(app(PortableWorkflow::class)->definition($workflow->draft_definition))
+        );
+
+        $service = app(WorkflowService::class);
+        $configure = function (bool $confirmed) use ($service, $settings, &$workflow): void {
+            $graph = $workflow->draft_definition;
+            foreach ($graph['nodes'] as &$node) {
+                if (isset($settings[$node['type']])) {
+                    $node['data'] = [
+                        ...$node['data'], ...$settings[$node['type']],
+                        'needs_configuration' => $node['type'] === 'ai' && ! $confirmed,
+                    ];
+                }
+            }
+            unset($node);
+            $workflow = $service->updateDraft($workflow, $graph, $workflow->revision);
+        };
+        $publish = function () use ($service, &$workflow): void {
+            $service->publish($workflow, $this->owner->id, $workflow->revision);
+        };
+
+        // Everything is filled in, but nobody has confirmed the AI node.
+        $configure(false);
+        try {
+            $publish();
+            $this->fail('An unconfirmed node was published.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('"Sum": This node has to be configured.', $exception->getMessage());
+        }
+        $this->assertNull($workflow->fresh()->published_version_id);
+
+        $configure(true);
+        $publish();
+        $this->assertNotNull($workflow->fresh()->published_version_id);
     }
 
     public function test_a_name_that_is_taken_is_refused(): void

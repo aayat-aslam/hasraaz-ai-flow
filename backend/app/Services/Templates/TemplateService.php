@@ -172,8 +172,8 @@ final class TemplateService
                         $recipientOrganizationId
                     )
                     ->exists(),
-                404,
-                'Recipient organization not found.'
+                422,
+                'No organization has this ID. Check it and try again.'
             );
 
             DB::table('workflow_template_shares')
