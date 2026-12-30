@@ -44,6 +44,7 @@ it("shows only the links the member may use and marks the current one", () => {
         "Templates",
         "AI Assistant",
         "Monitoring",
+        "Docs",
     ]);
     expect(names[0].getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("button", { name: "Profile" })).toBeTruthy();

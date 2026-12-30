@@ -137,7 +137,7 @@
 }
 
 /* The room that the space around the bar takes from the links. */
-@media (80rem <= width < 96rem) {
+@media (84rem <= width < 96rem) {
   [data-design="mac"] .nav-bar nav a {
     padding-inline: 0.4rem;
   }

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 
 import {
     Activity,
+    BookOpen,
     Bot,
     ChartColumn,
     CreditCard,
@@ -86,6 +87,7 @@ const links: {
         icon: Tags,
         permission: "billing.view",
     },
+    { to: "/docs", label: "Docs", icon: BookOpen },
 ];
 
 export default function AppLayout() {
@@ -126,7 +128,7 @@ export default function AppLayout() {
                         aria-label="Main"
                         className={`${
                             open ? "grid" : "hidden"
-                        } absolute inset-x-4 top-full mt-3 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:left-auto sm:w-72 xl:static xl:mt-0 xl:flex xl:w-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:gap-0 xl:shadow-none min-[117.5rem]:gap-1`}
+                        } absolute inset-x-4 top-full mt-3 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:left-auto sm:w-72 xl:static xl:mt-0 xl:flex xl:w-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:gap-0 xl:shadow-none min-[123.75rem]:gap-1`}
                     >
                         {visibleLinks.map(({ to, label, short = label, icon: Icon }) => (
                             <NavLink
@@ -134,7 +136,7 @@ export default function AppLayout() {
                                 to={to}
                                 onClick={() => setOpen(false)}
                                 className={({ isActive }) =>
-                                    `group flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors xl:gap-1.5 xl:px-2 xl:text-[13px] xl:max-[87.5rem]:gap-1 xl:max-[87.5rem]:px-1.5 xl:max-[87.5rem]:text-xs min-[117.5rem]:gap-2 min-[117.5rem]:px-3.5 min-[117.5rem]:text-sm ${
+                                    `group flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors xl:gap-1.5 xl:px-2 xl:text-[13px] xl:max-[92.5rem]:gap-1 xl:max-[92.5rem]:px-1.5 xl:max-[84rem]:px-1 xl:max-[92.5rem]:text-xs min-[123.75rem]:gap-2 min-[123.75rem]:px-3.5 min-[123.75rem]:text-sm ${
                                         isActive
                                             ? "bg-brand-blue text-[white]"
                                             : "text-slate-700 hover:bg-brand-blue/10 hover:text-brand-blue dark:hover:bg-brand-blue/40"
@@ -144,11 +146,10 @@ export default function AppLayout() {
                                     isActive ? { boxShadow: TILE_SHADOW } : {}
                                 }
                             >
-                                {/* Left out where the names just fit. */}
                                 <Icon
                                     aria-hidden="true"
                                     size={18}
-                                    className="shrink-0 transition-transform xl:size-4 xl:max-[87.5rem]:size-3.5 min-[117.5rem]:size-[18px] motion-safe:group-hover:scale-110"
+                                    className="shrink-0 transition-transform xl:size-4 xl:max-[92.5rem]:size-3.5 min-[123.75rem]:size-[18px] motion-safe:group-hover:scale-110"
                                 />
                                 <span>
                                     {short}
@@ -156,7 +157,7 @@ export default function AppLayout() {
                                     {short !== label && (
                                         <>
                                             {" "}
-                                            <span className="xl:max-[95.4375rem]:hidden">
+                                            <span className="xl:max-[101.25rem]:hidden">
                                                 {label.slice(short.length + 1)}
                                             </span>
                                         </>
