@@ -390,15 +390,22 @@ final class WorkflowTemplateController extends Controller
         );
 
         return response()->json(
-            DB::table('workflow_template_shares')
-                ->where('template_id', $record->id)
+            DB::table('workflow_template_shares as s')
+                ->join(
+                    'organizations as o',
+                    'o.id',
+                    '=',
+                    's.recipient_organization_id'
+                )
+                ->where('s.template_id', $record->id)
                 ->select([
-                    'recipient_organization_id',
-                    'version_id',
-                    'created_at',
-                    'updated_at',
+                    's.recipient_organization_id',
+                    'o.name as recipient_name',
+                    's.version_id',
+                    's.created_at',
+                    's.updated_at',
                 ])
-                ->orderByDesc('updated_at')
+                ->orderByDesc('s.updated_at')
                 ->paginate(20)
         );
     }

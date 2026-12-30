@@ -69,6 +69,7 @@ export interface TemplateMetadata {
 
 export interface TemplateShare {
     recipient_organization_id: string;
+    recipient_name: string;
     version_id: string;
     created_at: string;
     updated_at: string;

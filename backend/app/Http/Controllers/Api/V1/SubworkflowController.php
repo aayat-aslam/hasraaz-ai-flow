@@ -55,6 +55,17 @@ final class SubworkflowController extends Controller
                         '$.nodes[*] ? (@.type == \"output\")'
                     )
                 ) = 1
+            ")
+            // Publishing refuses the others, see SubworkflowCompiler.
+            ->whereRaw("
+                not jsonb_path_exists(
+                    v.definition,
+                    '$.nodes[*] ? (
+                        @.type == \"trigger\"
+                        && @.data.mode != null
+                        && @.data.mode != \"manual\"
+                    )'
+                )
             ");
 
         if (! empty($data['exclude_workflow_id'])) {
