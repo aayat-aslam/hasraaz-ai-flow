@@ -1,12 +1,13 @@
 import { useRef, useState, type ChangeEvent } from "react";
 
-import { Building2, Camera, LogOut, Trash2, UserRound } from "lucide-react";
+import { Camera, LogOut, Trash2, UserRound } from "lucide-react";
 
 import { useAuthStore } from "../features/auth/authStore";
 import { avatarUrl, squarePhoto } from "../utils/avatar";
 import { PLAIN_BUTTON, TILE_SHADOW } from "../utils/depth";
 import { errorMessage } from "../utils/errorMessage";
 import { useDismiss } from "../utils/useDismiss";
+import OrganizationMenu from "./OrganizationMenu";
 
 /** The first letters of the first and the last name. */
 function initials(name: string) {
@@ -49,7 +50,7 @@ function Avatar({ name, avatar, className }: AvatarProps) {
     );
 }
 
-/** Shows who is logged in, changes their photo and logs out. */
+/** Shows who is logged in, changes their photo or organization and logs out. */
 export default function ProfileMenu() {
     const user = useAuthStore((state) => state.user);
     const logout = useAuthStore((state) => state.logout);
@@ -66,12 +67,6 @@ export default function ProfileMenu() {
     useDismiss(open, setOpen, menu, button);
 
     if (!user) return null;
-
-    const organizationId =
-        user.current_organization_id ?? user.organizations[0]?.id;
-    const organization = user.organizations.find(
-        (item) => item.id === organizationId
-    );
 
     async function save(photo: Blob | null, problem: string) {
         try {
@@ -137,7 +132,7 @@ export default function ProfileMenu() {
                 <section
                     id="profile-menu"
                     aria-label="Profile"
-                    className="surface absolute inset-x-4 top-full mt-3 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-xl sm:inset-x-auto sm:right-0 sm:mt-6 sm:w-80"
+                    className="surface absolute inset-x-4 top-full mt-3 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-xl sm:inset-x-auto sm:right-0 sm:mt-6 sm:w-80"
                 >
                     <div className="flex items-center gap-3">
                         <Avatar
@@ -203,24 +198,7 @@ export default function ProfileMenu() {
                         </p>
                     )}
 
-                    {organization && (
-                        <div className="mt-4 flex items-center gap-3 border-t border-slate-200 pt-4">
-                            <Building2
-                                aria-hidden="true"
-                                size={18}
-                                className="shrink-0 text-gray-600"
-                            />
-
-                            <div className="min-w-0">
-                                <p className="font-medium break-words">
-                                    {organization.name}
-                                </p>
-                                <p className="text-gray-600 capitalize">
-                                    {organization.role}
-                                </p>
-                            </div>
-                        </div>
-                    )}
+                    <OrganizationMenu onChanged={() => setOpen(false)} />
 
                     <div className="mt-4 border-t border-slate-200 pt-4 pb-1">
                         <button

@@ -37,7 +37,7 @@ export const gettingStarted: Guide = {
                         "On the sign-in page, choose to register. Enter your name, email address, organization name and a password of at least 12 characters.",
                         "You arrive on the [Dashboard](/dashboard). It shows recent activity, open problems, your plan and this month's usage.",
                         "Use the links at the top to open the other pages. On a small screen, open them with the menu button.",
-                        "Use the building icon to switch to another organization or to create one. The theme menu changes the colours, and your picture opens your profile and **Logout**.",
+                        "Your picture at the top right opens your profile. Click your organization there to switch to another one or to create one. **Logout** is there too. The theme menu next to it changes the colours.",
                     ],
                 },
                 {

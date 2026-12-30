@@ -317,6 +317,35 @@ body,
 }
 
 /* What is jumped to must not end up under the bar. */
+/* The links fill the room between the logo and the buttons: first the text grows
+   to its full size, then the space around it. The numbers are for all links. */
+@media (width >= 80rem) {
+  .nav-links {
+    container-type: inline-size;
+  }
+
+  .nav-links a {
+    gap: 0.35em;
+    padding-inline: clamp(0.4em, (100cqw - 68em) / 22, 1.05em);
+    font-size: clamp(0.75rem, 100cqw / 77, 1rem);
+  }
+
+  .nav-links svg {
+    width: 1.15em;
+    height: 1.15em;
+  }
+
+  .nav-links .nav-rest {
+    display: none;
+  }
+
+  @container (width >= 99rem) {
+    .nav-links .nav-rest {
+      display: inline;
+    }
+  }
+}
+
 html:has(.nav-bar) {
   scroll-padding-top: 6rem;
 }

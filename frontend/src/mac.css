@@ -136,13 +136,6 @@
   border-radius: 999px;
 }
 
-/* The room that the space around the bar takes from the links. */
-@media (84rem <= width < 96rem) {
-  [data-design="mac"] .nav-bar nav a {
-    padding-inline: 0.4rem;
-  }
-}
-
 /* What opens over the page: more solid, as there is text behind it. On small
    screens the links of the bar are a menu too. */
 [data-design="mac"] .surface {
