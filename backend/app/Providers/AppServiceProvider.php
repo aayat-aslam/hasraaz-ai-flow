@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Contracts\Assistant\AssistantProvider;
 use App\Models\Workflow;
 use App\Policies\OrganizationBillingPolicy;
 use App\Policies\WorkflowPolicy;
 use App\Policies\WorkflowTemplatePolicy;
+use App\Services\Assistant\AssistantProviderAdapter;
 use App\Services\Automation\AutomationNodeRunner;
 use App\Services\Automation\Http\HttpRequestRunner;
 use App\Services\Connectors\ConnectorNodeRunner;
@@ -29,6 +31,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(
+            AssistantProvider::class,
+            AssistantProviderAdapter::class
+        );
+
         $this->app->singleton(
             ConnectorRegistry::class
         );

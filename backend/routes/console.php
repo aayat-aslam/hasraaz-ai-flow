@@ -152,3 +152,7 @@ Schedule::call(fn () => RunFiles::deleteOld())
 Schedule::command('billing:dispatch')
     ->everyFifteenSeconds()
     ->withoutOverlapping(1);
+
+Schedule::command('assistant:dispatch')
+    ->everyFiveSeconds()
+    ->withoutOverlapping(1);

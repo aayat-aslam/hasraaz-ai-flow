@@ -63,7 +63,9 @@ class OpenAIProvider implements AIProviderInterface
                 'Authorization' => 'Bearer '.$apiKey,
             ],
 
-            $body
+            $body,
+
+            $request->timeout
         );
 
         $text = '';

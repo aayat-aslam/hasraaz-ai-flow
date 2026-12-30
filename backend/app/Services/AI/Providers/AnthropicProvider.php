@@ -64,7 +64,9 @@ class AnthropicProvider implements AIProviderInterface
                 'anthropic-version' => config('ai.anthropic_version'),
             ],
 
-            $body
+            $body,
+
+            $request->timeout
         );
 
         $text = '';
