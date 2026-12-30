@@ -4,6 +4,12 @@ namespace App\Services\Connectors;
 
 use App\Contracts\Connectors\ConnectorActionInterface;
 use App\Services\Connectors\Actions\BuiltInAction;
+use App\Services\Connectors\Actions\BusinessAppAction;
+use App\Services\Connectors\Actions\ClientAppAction;
+use App\Services\Connectors\Actions\GoogleAppAction;
+use App\Services\Connectors\Actions\SocialAppAction;
+use App\Services\Connectors\Actions\TallyAction;
+use App\Services\Connectors\Actions\TokenAppAction;
 use App\Services\Connectors\OAuth\OAuthClient;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -20,6 +26,19 @@ class ConnectorRegistry
             $this->register(
                 new BuiltInAction($action)
             );
+        }
+
+        foreach ([
+            BusinessAppAction::class,
+            ClientAppAction::class,
+            GoogleAppAction::class,
+            SocialAppAction::class,
+            TallyAction::class,
+            TokenAppAction::class,
+        ] as $class) {
+            foreach (array_keys($class::ACTIONS) as $action) {
+                $this->register(new $class($action));
+            }
         }
     }
 

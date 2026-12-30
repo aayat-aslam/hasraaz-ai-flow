@@ -9,6 +9,7 @@ use App\Services\Connectors\ConnectorRegistry;
 use App\Services\Connectors\OAuth\OAuthFlow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class IntegrationController extends Controller
 {
@@ -81,7 +82,7 @@ class IntegrationController extends Controller
 
             'provider' => [
                 'required',
-                'in:http,discord',
+                Rule::in($this->connections->manualProviders()),
             ],
 
             'name' => [
@@ -185,6 +186,12 @@ class IntegrationController extends Controller
                 'string',
                 'max:4096',
             ],
+
+            'realm_id' => [
+                'nullable',
+                'string',
+                'regex:/^[0-9]{5,30}$/D',
+            ],
         ]);
 
         $connection = $this->oauth->finish(
@@ -199,7 +206,8 @@ class IntegrationController extends Controller
 
             $data['browser_proof'],
 
-            $data['code']
+            $data['code'],
+            $data['realm_id'] ?? null
         );
 
         return response()->json([

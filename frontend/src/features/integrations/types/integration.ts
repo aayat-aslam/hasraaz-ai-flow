@@ -1,9 +1,35 @@
 export type IntegrationProvider =
     | 'google_sheets'
     | 'gmail'
+    | 'google_drive'
+    | 'google_calendar'
     | 'slack'
     | 'teams'
     | 'discord'
+    | 'telegram'
+    | 'whatsapp'
+    | 'facebook'
+    | 'instagram'
+    | 'x'
+    | 'linkedin'
+    | 'twilio'
+    | 'notion'
+    | 'jira'
+    | 'github'
+    | 'airtable'
+    | 'hubspot'
+    | 'trello'
+    | 'figma'
+    | 'canva'
+    | 'autocad'
+    | 'salesforce'
+    | 'zendesk'
+    | 'zoho_cliq'
+    | 'zoho_projects'
+    | 'powerbi'
+    | 'quickbooks'
+    | 'sap'
+    | 'tally'
     | 'http';
 
 export type ConnectionStatus =
@@ -24,7 +50,7 @@ export interface IntegrationConnection {
 export interface IntegrationProviderDefinition {
     id: IntegrationProvider;
     name: string;
-    auth: 'oauth' | 'webhook' | 'credentials';
+    auth: 'oauth' | 'webhook' | 'token' | 'credentials';
     available: boolean;
 }
 

@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
-import { choices, fieldLabel, type InputField } from "../utils/inputFields";
+import { choices, fieldLabel, type FormField } from "../utils/inputFields";
 
 /** What an earlier run got from a file, to use again. */
 export interface KeptFile {
@@ -13,7 +13,7 @@ export const isKept = (value: unknown): value is KeptFile =>
     typeof value === "object" && value !== null && "kept" in value;
 
 interface Props {
-    field: InputField;
+    field: FormField;
     value: FieldValue | undefined;
     disabled: boolean;
     onChange: (value: FieldValue | undefined) => void;
@@ -22,10 +22,11 @@ interface Props {
 const inputClass =
     "w-full rounded-lg border border-slate-300 bg-white p-3 text-sm";
 
-const inputTypes: Partial<Record<InputField["type"], string>> = {
+const inputTypes: Partial<Record<FormField["type"], string>> = {
     text: "text",
     number: "number",
     date: "date",
+    datetime: "datetime-local",
     email: "email",
     link: "url",
 };
@@ -50,45 +51,86 @@ function Preview({ file }: { file: File }) {
     );
 }
 
+function Mark({ required }: { required: boolean }) {
+    return (
+        <span
+            className={`shrink-0 text-xs font-medium ${
+                required ? "text-brand-red-dark" : "text-gray-600"
+            }`}
+        >
+            {required ? "Required" : "Optional"}
+        </span>
+    );
+}
+
 /** One field of the form that starts a run. */
 export default function RunField({ field, value, disabled, onChange }: Props) {
     const { name, type, required = false } = field;
     const label = fieldLabel(name);
     const text = typeof value === "string" ? value : "";
+    const hintId = useId();
+    const isJson = type === "list" || type === "object";
+
+    const hint = (field.hint || isJson) && (
+        <p id={hintId} className="text-xs break-words text-gray-600">
+            {field.hint}
+            {isJson && ` Enter a JSON ${type}.`}
+        </p>
+    );
+    const describedBy = hint ? hintId : undefined;
 
     if (type === "yes_no") {
         return (
-            <label className="flex items-center gap-2 text-sm font-medium">
-                <input
-                    type="checkbox"
-                    disabled={disabled}
-                    checked={value === true}
-                    onChange={(event) => onChange(event.target.checked)}
-                    className="size-4"
-                />
-                {label}
-            </label>
+            <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                    <label className="flex items-center gap-2 text-sm font-medium">
+                        <input
+                            type="checkbox"
+                            disabled={disabled}
+                            aria-describedby={describedBy}
+                            checked={value === true}
+                            onChange={(event) => onChange(event.target.checked)}
+                            className="size-4"
+                        />
+                        {label}
+                    </label>
+
+                    {/* A box that isn't ticked already means no. */}
+                    <Mark required={false} />
+                </div>
+                {hint}
+            </div>
         );
     }
 
-    const shared = { "aria-label": label, disabled, required };
+    const shared = {
+        "aria-label": label,
+        "aria-describedby": describedBy,
+        disabled,
+        required,
+    };
 
     return (
         <div className="space-y-2">
-            <span aria-hidden="true" className="block text-sm font-medium">
-                {label}
-                {!required && (
-                    <span className="font-normal text-gray-600"> (optional)</span>
-                )}
-            </span>
+            <div
+                aria-hidden="true"
+                className="flex items-baseline justify-between gap-3"
+            >
+                <span className="min-w-0 text-sm font-medium break-words">
+                    {label}
+                </span>
+                <Mark required={required} />
+            </div>
 
-            {type === "long_text" ? (
+            {type === "long_text" || isJson ? (
                 <textarea
                     {...shared}
-                    rows={4}
+                    rows={isJson ? 3 : 4}
+                    spellCheck={!isJson}
+                    placeholder={field.example}
                     value={text}
                     onChange={(event) => onChange(event.target.value)}
-                    className={inputClass}
+                    className={`${inputClass} ${isJson ? "font-mono" : ""}`}
                 />
             ) : type === "choice" ? (
                 <select
@@ -137,6 +179,8 @@ export default function RunField({ field, value, disabled, onChange }: Props) {
                     className={inputClass}
                 />
             )}
+
+            {hint}
         </div>
     );
 }

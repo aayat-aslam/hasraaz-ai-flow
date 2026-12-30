@@ -11,6 +11,7 @@ use App\Services\Connectors\Http\ConnectorTransport;
 use App\Services\OrganizationService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -131,6 +132,136 @@ class IntegrationAccessTest extends TestCase
 
         $this->send('GET', '/connections', [], $other)->assertOk()->assertJsonCount(0, 'data');
         $this->send('DELETE', "/connections/{$id}", [], $other)->assertNotFound();
+    }
+
+    public function test_token_apps_are_connected_with_a_valid_token_only(): void
+    {
+        $token = 'test-token-0123456789';
+        // There are more requests here than one person may send in a minute.
+        $this->withoutMiddleware(ThrottleRequests::class);
+
+        $apps = [
+            'telegram' => ['token' => '123456:ABCDEFghijkl_mnop-qrstuvw'],
+            'whatsapp' => ['phone_number_id' => '106540352242922', 'token' => $token],
+            'facebook' => ['page_id' => '134895793791914', 'token' => $token],
+            'instagram' => ['account_id' => '17841405822304914', 'token' => $token],
+            'linkedin' => ['token' => $token],
+            'twilio' => ['account_sid' => 'AC'.str_repeat('a1', 16), 'auth_token' => str_repeat('b2', 16)],
+            'notion' => ['token' => $token],
+            'jira' => ['site' => 'my-team.atlassian.net', 'email' => 'ann@example.com', 'token' => "{$token}+/=A"],
+            'github' => ['token' => $token],
+            'airtable' => ['token' => $token],
+            'hubspot' => ['token' => $token],
+            'trello' => ['api_key' => str_repeat('a1', 16), 'token' => $token],
+            'figma' => ['token' => $token],
+            'salesforce' => ['site' => 'my-team--test.sandbox.my.salesforce.com', 'client_id' => $token, 'client_secret' => $token],
+            'zendesk' => ['site' => 'my-team.zendesk.com', 'client_id' => 'ai_flow', 'client_secret' => $token],
+            'zoho_cliq' => ['site' => 'cliq.zoho.in', 'token' => $token],
+            'autocad' => ['client_id' => $token, 'client_secret' => $token],
+            'sap' => ['site' => 'my1-api.s4hana.cloud.sap', 'username' => 'ann', 'password' => 'p:ss word'],
+            'tally' => ['url' => 'https://api.example.com/tally', 'company' => 'A & B Ltd', 'username' => 'ann', 'password' => 'secret word'],
+        ];
+
+        $this->send('POST', '/connections', [
+            'provider' => 'trello',
+            'name' => 'No key',
+            'configuration' => ['token' => $token],
+        ])->assertJsonValidationErrors('api_key');
+
+        // Slack has a sign-in of its own.
+        $this->send('POST', '/connections', [
+            'provider' => 'slack',
+            'name' => 'x',
+            'configuration' => ['token' => $token],
+        ])->assertJsonValidationErrors('provider');
+
+        foreach ($apps as $provider => $secrets) {
+            $send = fn (array $configuration) => $this->send('POST', '/connections', [
+                'provider' => $provider,
+                'name' => 'My app',
+                'configuration' => $configuration + ['other' => 'x'],
+            ]);
+
+            // Spaces that were copied along are left out, and so is "other".
+            $created = $send(array_map(fn (string $secret) => " {$secret}\n", $secrets))->assertCreated();
+
+            $this->assertStringNotContainsString(end($secrets), $created->getContent());
+            $this->assertSame($secrets, IntegrationConnection::find($created->json('data.id'))->secrets);
+
+            foreach (array_keys($secrets) as $name) {
+                $send([$name => "a\"b/../c\n:é"] + $secrets)->assertJsonValidationErrors($name);
+            }
+        }
+    }
+
+    public function test_jira_site_can_be_typed_in_different_ways(): void
+    {
+        foreach ([
+            'My-Team' => 'my-team.atlassian.net',
+            'https://my-team.atlassian.net/jira/projects' => 'my-team.atlassian.net',
+            'my-team.example.com' => null,
+            'atlassian.net' => null,
+            'https://evil.example/my-team.atlassian.net' => null,
+            'my-team.atlassian.net@evil.example' => null,
+        ] as $typed => $site) {
+            $answer = $this->send('POST', '/connections', [
+                'provider' => 'jira',
+                'name' => 'Jira',
+                'configuration' => [
+                    'site' => $typed,
+                    'email' => 'ann@example.com',
+                    'token' => 'test-token-0123456789',
+                ],
+            ]);
+
+            $site
+                ? $this->assertSame($site, IntegrationConnection::find($answer->assertCreated()->json('data.id'))->secrets['site'])
+                : $answer->assertJsonValidationErrors('site');
+        }
+    }
+
+    public function test_site_of_each_app_is_completed_and_checked(): void
+    {
+        $token = 'test-token-0123456789';
+
+        foreach ([
+            ['salesforce', 'My-Team', 'my-team.my.salesforce.com'],
+            ['salesforce', 'my-team.my.salesforce.com.evil.example', null],
+            ['zendesk', 'https://my-team.zendesk.com/agent', 'my-team.zendesk.com'],
+            ['zendesk', 'my-team.example.com', null],
+            ['zoho_cliq', 'https://cliq.zoho.eu/company/1', 'cliq.zoho.eu'],
+            ['zoho_cliq', 'cliq.zoho.evil', null],
+            ['sap', 'my1-api.s4hana.ondemand.com', 'my1-api.s4hana.ondemand.com'],
+            ['sap', 'sap.example.com', null],
+        ] as [$provider, $typed, $site]) {
+            $answer = $this->send('POST', '/connections', [
+                'provider' => $provider,
+                'name' => 'x',
+                'configuration' => [
+                    'site' => $typed,
+                    'token' => $token,
+                    'client_id' => $token,
+                    'client_secret' => $token,
+                    'username' => 'ann',
+                    'password' => 'secret',
+                ],
+            ]);
+
+            $site
+                ? $this->assertSame($site, IntegrationConnection::find($answer->assertCreated()->json('data.id'))->secrets['site'])
+                : $answer->assertJsonValidationErrors('site');
+        }
+    }
+
+    public function test_tally_needs_a_secure_address_on_an_allowed_host(): void
+    {
+        foreach (['https://other.example.net', 'http://api.example.com', 'https://api.example.com:9000', 'https://ann@api.example.com'] as $url) {
+            $this->send('POST', '/connections', [
+                'provider' => 'tally',
+                'name' => 'x',
+                'configuration' => ['url' => $url, 'company' => 'A', 'username' => 'ann', 'password' => 'secret'],
+            ])->assertJsonValidationErrors('url');
+        }
     }
 
     public function test_http_connection_needs_an_allowed_host(): void

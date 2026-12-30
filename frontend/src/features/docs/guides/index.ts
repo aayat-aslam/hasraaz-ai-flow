@@ -1,6 +1,7 @@
 import type { Guide } from "../types";
 import { aiProviders } from "./aiProviders";
 import { assistant } from "./assistant";
+import { dataMapping } from "./dataMapping";
 import { firstWorkflow } from "./firstWorkflow";
 import { gettingStarted } from "./gettingStarted";
 import { integrations } from "./integrations";
@@ -19,6 +20,7 @@ export const guides: Guide[] = [
     workflows,
     nodes,
     ...nodeGuides,
+    dataMapping,
     triggers,
     aiProviders,
     integrations,

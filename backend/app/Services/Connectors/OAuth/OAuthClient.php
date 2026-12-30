@@ -61,8 +61,12 @@ class OAuthClient
 
         $scopes = $config['scopes'];
 
-        if ($provider === 'teams') {
+        if (in_array($provider, ['teams', 'powerbi'], true)) {
             $scopes[] = 'offline_access';
+        }
+
+        if ($provider === 'x') {
+            $scopes[] = 'offline.access';
         }
 
         $parameters = [
@@ -99,11 +103,7 @@ class OAuthClient
                 'S256';
         }
 
-        if (in_array(
-            $provider,
-            ['google_sheets', 'gmail'],
-            true
-        )) {
+        if ($config['token_host'] === 'oauth2.googleapis.com') {
             $parameters['access_type'] = 'offline';
 
             $parameters['prompt'] = 'consent';
@@ -111,7 +111,12 @@ class OAuthClient
             $parameters['include_granted_scopes'] = 'false';
         }
 
-        if ($provider === 'teams') {
+        if ($provider === 'zoho_projects') {
+            $parameters['access_type'] = 'offline';
+            $parameters['prompt'] = 'consent';
+        }
+
+        if (in_array($provider, ['teams', 'powerbi'], true)) {
 
             $parameters['response_mode'] = 'query';
 
@@ -195,7 +200,7 @@ class OAuthClient
 
         $headers = [];
 
-        if ($provider === 'slack') {
+        if (in_array($provider, ['slack', 'x', 'canva', 'quickbooks'], true)) {
 
             $headers[] = 'Authorization: Basic '
                 .base64_encode(
@@ -285,18 +290,17 @@ class OAuthClient
                 -1,
                 PREG_SPLIT_NO_EMPTY
             )
-            : ($existing?->scopes ?? []);
+            : ($existing->scopes ?? (
+                ($config['scopes_confirmed'] ?? true) ? [] : $config['scopes']
+            ));
 
-        if ($provider === 'teams') {
+        if (in_array($provider, ['teams', 'powerbi'], true)) {
 
             $scopes = array_map(
 
-                static fn (string $scope) => str_starts_with(
-                    $scope,
-                    'https://graph.microsoft.com/'
-                )
+                static fn (string $scope) => str_starts_with($scope, 'https://')
                     ? $scope
-                    : 'https://graph.microsoft.com/'.$scope,
+                    : dirname($config['scopes'][0]).'/'.$scope,
 
                 $scopes
             );

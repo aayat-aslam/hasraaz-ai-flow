@@ -187,3 +187,29 @@ it("keeps an AI-generated or imported node marked until it is configured", () =>
     show("http", { ...typed, needs_configuration: false });
     expect(screen.queryByText(/must be configured before/)).toBeNull();
 });
+
+it("fills in the input mapping that is advised", () => {
+    const onChange = vi.fn();
+    const props = {
+        organizationId: "org",
+        workflowId: "workflow",
+        // Any type shows the advice. This one loads nothing.
+        node: { id: "n", type: "delay" as const, position: { x: 0, y: 0 }, data: { label: "Mail" } },
+        open: true,
+        advice: { short: "", problem: "It has no name.", fix: "Name it.", mapping: '{"text":"$"}' },
+        onChange,
+        onDelete: vi.fn(),
+    };
+
+    const { rerender } = render(<NodeConfiguration {...props} readOnly={false} />);
+    fireEvent.click(screen.getByText("Fill in the input mapping"));
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(
+        { label: "Mail", input_mapping: '{"text":"$"}' },
+        "input_mapping"
+    );
+
+    rerender(<NodeConfiguration {...props} readOnly />);
+    expect(screen.getByText("It has no name.")).toBeTruthy();
+    expect(screen.queryByText("Fill in the input mapping")).toBeNull();
+});

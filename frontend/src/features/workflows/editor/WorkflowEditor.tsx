@@ -54,6 +54,7 @@ import {
     updateNodeData,
 } from "./utils/graph";
 
+import { inputAdvice } from "./utils/inputAdvice";
 import { useEditorShortcuts } from "./hooks/useEditorShortcuts";
 import { useGraphHistory } from "./hooks/useGraphHistory";
 import { useWorkflowAutosave } from "./hooks/useWorkflowAutosave";
@@ -141,13 +142,21 @@ function Editor({ workflow }: Props) {
 
     const nodes = useMemo<CanvasNode[]>(
         () =>
-            graph.nodes.map((node) => ({
-                ...node,
-                style: resetNodeStyle,
-                measured: sizes[node.id],
-                selected: node.id === selectedId,
-            })),
-        [graph.nodes, selectedId, sizes]
+            graph.nodes.map((node) => {
+                const advice = inputAdvice(graph, node);
+
+                return {
+                    ...node,
+                    // Only shown, never saved.
+                    data: advice
+                        ? { ...node.data, input_warning: advice.short }
+                        : node.data,
+                    style: resetNodeStyle,
+                    measured: sizes[node.id],
+                    selected: node.id === selectedId,
+                };
+            }),
+        [graph, selectedId, sizes]
     );
 
     const edges = useMemo<Edge[]>(
@@ -615,6 +624,7 @@ function Editor({ workflow }: Props) {
                     workflowId={sync.workflow.id}
                     open={panel === "settings"}
                     node={selectedNode}
+                    advice={selectedNode && inputAdvice(graph, selectedNode)}
                     readOnly={readOnly}
                     onChange={updateNode}
                     onDelete={deleteSelectedNode}

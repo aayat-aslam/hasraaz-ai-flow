@@ -5,6 +5,7 @@ import { LockKeyhole } from "lucide-react";
 import GlassCard from "../../../components/GlassCard";
 import { PLAIN_BUTTON, PRIMARY_BUTTON } from "../../../utils/depth";
 import type { IntegrationProviderDefinition } from "../types/integration";
+import { services } from "../utils/services";
 import ServiceLogo from "./ServiceLogo";
 
 const FIELD =
@@ -54,7 +55,7 @@ export default function ConnectForm({
             placeholder,
         }: { hint?: string; secret?: boolean; placeholder?: string } = {}
     ) => (
-        <div className="space-y-2">
+        <div key={key} className="space-y-2">
             <label className="block space-y-2">
                 <span className="text-sm font-medium">{label}</span>
 
@@ -141,6 +142,11 @@ export default function ConnectForm({
                             placeholder: "https://discord.com/api/webhooks/...",
                             hint: "In Discord, open Server Settings, Integrations, Webhooks. Create one for your channel and copy its URL.",
                         })}
+
+                    {services[service.id].fields?.map(
+                        ({ key, label, hint, visible }) =>
+                            field(key, label, { secret: !visible, hint })
+                    )}
 
                     {service.id === "http" && (
                         <>

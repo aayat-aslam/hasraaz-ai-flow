@@ -2,16 +2,22 @@
 
 namespace App\Services\Connectors;
 
+use App\Contracts\Connectors\ConnectorActionInterface;
+use App\Contracts\Connectors\FollowUpActionInterface;
 use App\Contracts\Execution\ContextualNodeRunnerInterface;
 use App\Exceptions\Execution\NodeFailedException;
 use App\Models\ConnectorCall;
 use App\Models\IntegrationConnection;
 use App\Models\NodeExecution;
 use App\Models\WorkflowExecution;
+use App\Services\Connectors\Actions\SocialAppAction;
+use App\Services\Connectors\Http\ConnectorRequest;
+use App\Services\Connectors\Http\ConnectorResponse;
 use App\Services\Connectors\Http\ConnectorTransport;
 use App\Services\Execution\ExecutionContext;
 use App\Services\Execution\NodeResult;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Sleep;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
@@ -117,13 +123,17 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
 
         try {
 
-            $response = $this->transport->send(
+            $response = $this->send(
+                $action,
+                $connection,
+                $configuration['parameters'],
+                $input,
                 $request
             );
 
         } catch (NodeFailedException $exception) {
 
-            // Refused before anything was sent.
+            // Refused before anything was sent, or before the last request.
             $this->finish(
                 $call->id,
                 [
@@ -173,7 +183,7 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
             );
 
             throw new NodeFailedException(
-                "{$service} returned status {$response->status}."
+                "{$service} returned status {$response->status}{$this->errorCode($action, $response)}."
             );
         }
 
@@ -252,6 +262,62 @@ class ConnectorNodeRunner implements ContextualNodeRunnerInterface
         }
 
         return new NodeResult($result);
+    }
+
+    /**
+     * Most actions are one request. Some first need to prepare something.
+     */
+    private function send(
+        ConnectorActionInterface $action,
+        IntegrationConnection $connection,
+        array $parameters,
+        mixed $input,
+        #[\SensitiveParameter]
+        ConnectorRequest $request
+    ): ConnectorResponse {
+        // Leaves time for the last request before the job times out.
+        $deadline = now()->addSeconds(35);
+
+        $response = $this->transport->send($request);
+
+        while (
+            $action instanceof FollowUpActionInterface
+            && $response->successful()
+            && $next = $action->followUp($connection, $parameters, $input, $request, $response)
+        ) {
+            if ($next === $request) {
+                Sleep::for(2)->seconds();
+            }
+
+            if (now()->gte($deadline)) {
+                throw new NodeFailedException(
+                    'The service took too long to prepare this, so nothing was posted.'
+                );
+            }
+
+            $request = $next;
+            $response = $this->transport->send($request);
+        }
+
+        return $response;
+    }
+
+    /**
+     * Meta and Twilio explain most problems with a number only. Their text
+     * is left out, since it can repeat what was sent.
+     */
+    private function errorCode(
+        ConnectorActionInterface $action,
+        ConnectorResponse $response
+    ): string {
+        if (! $action instanceof SocialAppAction) {
+            return '';
+        }
+
+        $data = json_decode($response->body, true);
+        $code = $data['error']['code'] ?? $data['code'] ?? null;
+
+        return is_int($code) ? " with error code {$code}" : '';
     }
 
     /**

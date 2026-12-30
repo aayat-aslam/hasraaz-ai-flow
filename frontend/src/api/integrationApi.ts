@@ -45,7 +45,7 @@ export const integrationApi = {
 
     async create(
         organizationId: string,
-        provider: 'http' | 'discord',
+        provider: IntegrationProvider,
         name: string,
         configuration: Record<string, string>
     ): Promise<IntegrationConnection> {
@@ -91,6 +91,7 @@ export const integrationApi = {
             state: string;
             browser_proof: string;
             code: string;
+            realm_id?: string;
         }
     ): Promise<IntegrationConnection> {
 

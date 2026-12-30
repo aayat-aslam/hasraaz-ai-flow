@@ -11,9 +11,9 @@ import { shrinkImage } from "../../../utils/shrinkImage";
 import type { Workflow } from "../types/workflow";
 import {
     fieldLabel,
-    guessFields,
+    findFields,
     parseFields,
-    type InputField,
+    type FormField,
 } from "../utils/inputFields";
 import RunField, { isKept, type FieldValue } from "./RunField";
 import { uuid } from "../../../utils/network";
@@ -30,12 +30,32 @@ interface Props {
 const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** The value at a path such as "customer.name". */
+const getPath = (input: unknown, path: string) =>
+    path
+        .split(".")
+        .reduce<unknown>(
+            (value, key) => (isObject(value) ? value[key] : undefined),
+            input
+        );
+
+function setPath(target: Record<string, unknown>, path: string, value: unknown) {
+    const keys = path.split(".");
+    const last = keys.pop()!;
+
+    for (const key of keys) {
+        target = (target[key] ??= {}) as Record<string, unknown>;
+    }
+
+    target[last] = value;
+}
+
 /** An input as the values of the form. What doesn't fit is left empty. */
-function toValues(fields: InputField[], input: Record<string, unknown>) {
+function toValues(fields: FormField[], input: Record<string, unknown>) {
     const values: Record<string, FieldValue | undefined> = {};
 
     for (const { name, type } of fields) {
-        const value = input[name];
+        const value = getPath(input, name);
 
         if (value === undefined || value === null || value === "") continue;
 
@@ -43,6 +63,8 @@ function toValues(fields: InputField[], input: Record<string, unknown>) {
             values[name] = { kept: value };
         } else if (type === "yes_no") {
             values[name] = value === true;
+        } else if (type === "list" || type === "object") {
+            values[name] = JSON.stringify(value);
         } else if (type !== "image" && typeof value !== "object") {
             values[name] = String(value);
         }
@@ -64,9 +86,11 @@ function parseInput(text: string): Record<string, unknown> | null {
 }
 
 interface Form {
-    fields: InputField[];
+    fields: FormField[];
     // Not set up on the trigger, but found in what the nodes read.
     guessed: boolean;
+    // It needs no input at all.
+    empty?: boolean;
 }
 
 const NO_FORM: Form = { fields: [], guessed: false };
@@ -76,6 +100,29 @@ const MAX_TEXT_FILE = 50 * 1024;
 
 /** A problem to show as it is. */
 class InputProblem extends Error {}
+
+function parseJson(
+    text: string,
+    type: "list" | "object",
+    name: string,
+    example = type === "list" ? '["one", "two"]' : '{"name": "Ann"}'
+): unknown {
+    let value: unknown;
+
+    try {
+        value = JSON.parse(text);
+    } catch {
+        // Not valid, so refused below.
+    }
+
+    if (type === "list" ? !Array.isArray(value) : !isObject(value)) {
+        throw new InputProblem(
+            `${fieldLabel(name)} must be a JSON ${type}, such as ${example}.`
+        );
+    }
+
+    return value;
+}
 
 function runProblem(error: unknown) {
     const answer = isAxiosError<{ message?: string }>(error)
@@ -136,7 +183,8 @@ export default function RunWorkflow({
 
     const published = workflow.published_version_id !== null;
 
-    const showForm = !asJson && !!form?.fields.length;
+    const hasForm = !!form && (form.fields.length > 0 || !!form.empty);
+    const showForm = !asJson && hasForm;
 
     // A file box is empty when it is shown again, so its file must go too.
     const forgetFiles = () =>
@@ -170,9 +218,13 @@ export default function RunWorkflow({
             );
             const saved = parseFields(trigger?.data.input_fields);
 
-            const next = saved.length
-                ? { fields: saved, guessed: false }
-                : { fields: guessFields(version.definition), guessed: true };
+            let next: Form = { fields: saved, guessed: false };
+
+            if (!saved.length) {
+                const { fields, complete } = findFields(version.definition);
+
+                next = { fields, guessed: true, empty: complete && !fields.length };
+            }
 
             if (isObject(last)) {
                 filled.current = true;
@@ -215,30 +267,34 @@ export default function RunWorkflow({
     async function readForm({ fields, guessed }: Form) {
         const result: Record<string, unknown> = {};
 
-        for (const { name, type } of fields) {
+        for (const { name, type, sendEmpty, example } of fields) {
             const value = values[name];
+            const save = (item: unknown) => setPath(result, name, item);
 
             if (type === "yes_no") {
-                result[name] = value === true;
+                save(value === true);
             } else if (value instanceof File) {
                 if (type === "image") {
-                    result[name] = await upload(value);
+                    save(await upload(value));
                 } else if (value.size > MAX_TEXT_FILE) {
                     throw new InputProblem(
                         `The file for ${fieldLabel(name)} must not be larger than 50 KB.`
                     );
                 } else {
-                    result[name] = await value.text();
+                    save(await value.text());
                 }
             } else if (isKept(value)) {
-                result[name] = value.kept;
+                save(value.kept);
+            } else if (value && (type === "list" || type === "object")) {
+                save(parseJson(String(value), type, name, example));
             } else if (value) {
-                result[name] = type === "number" ? Number(value) : value;
-            } else if (!guessed) {
+                save(type === "number" ? Number(value) : value);
+            } else if (!guessed || sendEmpty) {
                 // Sent empty, as a mapping fails on a field that is missing.
-                // A guessed one is optional only if a condition looks for it.
-                result[name] =
-                    type === "number" || type === "image" ? null : "";
+                // A guessed one is left out, unless a mapping reads it.
+                save(
+                    ["number", "image", "list", "object"].includes(type) ? null : ""
+                );
             }
         }
 
@@ -336,6 +392,12 @@ export default function RunWorkflow({
                         </p>
                     )}
 
+                    {showForm && form.empty && (
+                        <p className="text-sm">
+                            This workflow needs no input. Click Start run.
+                        </p>
+                    )}
+
                     {showForm &&
                         form.fields.map((field) => (
                             <RunField
@@ -368,7 +430,7 @@ export default function RunWorkflow({
                                 />
                             </label>
 
-                            {!form.fields.length && (
+                            {!hasForm && (
                                 <p className="text-sm text-gray-600">
                                     To get a form here, add input fields to the
                                     trigger and publish the workflow.
@@ -377,7 +439,7 @@ export default function RunWorkflow({
                         </>
                     )}
 
-                    {!!form?.fields.length && (
+                    {hasForm && (
                         <button
                             type="button"
                             disabled={busy}

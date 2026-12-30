@@ -78,9 +78,13 @@ export const workflows: Guide = {
                     type: "steps",
                     items: [
                         "Click **Run** on the workflow's page or in the builder.",
-                        "Fill in the form. It has the input fields of the trigger node.",
+                        "Fill in the form. Every field is marked **Required** or **Optional**.",
                         "Click **Start run**. The run page opens and updates while the workflow runs.",
                     ],
+                },
+                {
+                    type: "text",
+                    text: "The form has the input fields of the trigger node. If the trigger has none, the form asks for what the next nodes need, such as the title of a GitHub issue, and names the node that uses it. A list or an object is entered as JSON in its own field.",
                 },
                 {
                     type: "text",

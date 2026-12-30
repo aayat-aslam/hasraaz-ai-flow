@@ -51,7 +51,11 @@ export default function WorkflowNodeCard({
 
     const Icon = nodeIcons[nodeType];
 
-    const logic = describeNode(nodeType, data);
+    const settings = describeNode(nodeType, data);
+
+    // Added by the editor, as it depends on the nodes before this one.
+    const failing = Boolean(data.input_warning) && !settings.incomplete;
+    const logic = failing ? { text: String(data.input_warning) } : settings;
 
     // An AI node shows its provider's logo. A draft may have none yet.
     const provider =
@@ -122,9 +126,11 @@ export default function WorkflowNodeCard({
                 <p
                     title={logic.text}
                     className={`line-clamp-2 break-words ${
-                        logic.incomplete
-                            ? "rounded bg-amber-100 px-1.5 py-0.5"
-                            : ""
+                        failing
+                            ? "rounded bg-brand-red-light px-1.5 py-0.5 font-medium text-brand-red-dark"
+                            : settings.incomplete
+                              ? "rounded bg-amber-100 px-1.5 py-0.5"
+                              : ""
                     }`}
                 >
                     {logic.text}

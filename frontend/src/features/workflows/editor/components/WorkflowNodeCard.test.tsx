@@ -87,3 +87,12 @@ it("updates the switch branches with its cases", () => {
     expect(outputs(container)).toEqual(["case-a", "case-b", "default"]);
     expect(container.textContent).toContain("V-b");
 });
+
+it("shows a warning about its input once its settings are complete", () => {
+    const warned = (data: Record<string, unknown>) =>
+        render(card("transform", { ...data, input_warning: "Map it" })).container
+            .textContent;
+
+    expect(warned({ expression: "$" })).toContain("Map it");
+    expect(warned({})).not.toContain("Map it");
+});

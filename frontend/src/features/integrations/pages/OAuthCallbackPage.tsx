@@ -68,6 +68,9 @@ export default function OAuthCallbackPage() {
 
             state: query.get('state') ?? '',
 
+            // The company that was chosen in QuickBooks.
+            realmId: query.get('realmId'),
+
             denied: query.has('error'),
         };
     });
@@ -139,6 +142,10 @@ export default function OAuthCallbackPage() {
 
                     browser_proof:
                     pending.browser_proof,
+
+                    ...(callback.realmId && {
+                        realm_id: callback.realmId,
+                    }),
                 }
             );
 

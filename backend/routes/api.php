@@ -276,7 +276,7 @@ Route::prefix('v1')->group(function () {
                 )
                     ->whereIn(
                         'provider',
-                        ['google_sheets', 'gmail', 'slack', 'teams']
+                        ['google_sheets', 'gmail', 'google_drive', 'google_calendar', 'slack', 'teams', 'x', 'canva', 'powerbi', 'quickbooks', 'zoho_projects']
                     )
                     ->middleware('throttle:20,1,integrations');
 
@@ -286,7 +286,7 @@ Route::prefix('v1')->group(function () {
                 )
                     ->whereIn(
                         'provider',
-                        ['google_sheets', 'gmail', 'slack', 'teams']
+                        ['google_sheets', 'gmail', 'google_drive', 'google_calendar', 'slack', 'teams', 'x', 'canva', 'powerbi', 'quickbooks', 'zoho_projects']
                     )
                     ->middleware('throttle:20,1,integrations');
 

@@ -85,12 +85,20 @@ class OAuthFlow
         #[\SensitiveParameter]
         string $proof,
         #[\SensitiveParameter]
-        string $code
+        string $code,
+        ?string $realmId = null
     ): IntegrationConnection {
         $this->authorize(
             $user,
             $organizationId
         );
+
+        // QuickBooks names the chosen company in the address it returns to.
+        if ($provider === 'quickbooks' && ! $realmId) {
+            throw ValidationException::withMessages([
+                'realm_id' => ['QuickBooks did not say which company to use. Start a new connection.'],
+            ]);
+        }
 
         $attemptData = DB::transaction(function () use (
             $user,
@@ -200,7 +208,9 @@ class OAuthFlow
 
                     'status' => 'active',
 
-                    'settings' => [],
+                    'settings' => $provider === 'quickbooks'
+                        ? ['realm_id' => $realmId]
+                        : [],
 
                     'credential_version' => 1,
 
