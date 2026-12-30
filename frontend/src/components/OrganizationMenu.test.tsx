@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "../features/auth/authStore";
 import { authService } from "../services/authService";
-import OrganizationMenu from "./OrganizationMenu";
+import ProfileMenu from "./ProfileMenu";
 
 const organization = (id: string, name: string, role = "owner") => ({
     id,
@@ -36,6 +36,9 @@ const refused = new AxiosError("failed", undefined, undefined, undefined, {
     data: { message: "Organization access denied." },
 } as AxiosResponse);
 
+const openMenu = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Profile" }));
+
 beforeEach(() => {
     localStorage.setItem("current_organization_id", "a");
     useAuthStore.setState({
@@ -46,11 +49,12 @@ beforeEach(() => {
 
     render(
         <MemoryRouter initialEntries={["/workflows/1/edit"]}>
-            <OrganizationMenu />
+            <ProfileMenu />
             <Address />
         </MemoryRouter>
     );
 
+    openMenu();
     fireEvent.click(screen.getByRole("button", { name: "Organization: Alpha" }));
 });
 
@@ -75,8 +79,11 @@ it("switches the organization and leaves the page of the old one", async () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Beta/ }));
 
-    await screen.findByRole("button", { name: "Organization: Beta" });
     await screen.findByText("/dashboard");
+    // The whole menu closes, and shows the new one when opened again.
+    expect(screen.queryByRole("region", { name: "Profile" })).toBeNull();
+    openMenu();
+    screen.getByRole("button", { name: "Organization: Beta" });
     expect(send).toHaveBeenCalledWith("b");
     expect(saved()).toBe("b");
     expect(screen.queryByText("Your organizations")).toBeNull();
@@ -105,8 +112,9 @@ it("creates an organization and switches to it", async () => {
 
     create("  Gamma ");
 
-    await screen.findByRole("button", { name: "Organization: Gamma" });
     await screen.findByText("/dashboard");
+    openMenu();
+    screen.getByRole("button", { name: "Organization: Gamma" });
     expect(send).toHaveBeenCalledWith("Gamma");
     expect(saved()).toBe("c");
 });
@@ -122,11 +130,9 @@ it("does not offer to create it again when only loading failed", async () => {
     expect(screen.queryByText("Create")).toBeNull();
 });
 
-it("closes with Escape", () => {
-    fireEvent.keyDown(document, { key: "Escape" });
+it("closes the list with its button", () => {
+    fireEvent.click(screen.getByRole("button", { name: "Organization: Alpha" }));
 
     expect(screen.queryByText("Your organizations")).toBeNull();
-    expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Organization: Alpha" })
-    );
+    expect(screen.getByRole("region", { name: "Profile" })).toBeTruthy();
 });

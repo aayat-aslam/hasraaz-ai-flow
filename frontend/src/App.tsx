@@ -5,7 +5,7 @@ import {
   Navigate,
 } from "react-router-dom";
 
-import { useEffect, useLayoutEffect } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 
 import LoginPage from "./features/auth/LoginPage";
 import RegisterPage from "./features/auth/RegisterPage";
@@ -19,6 +19,7 @@ import WorkflowBuilderPage from "./features/workflows/pages/WorkflowBuilderPage"
 import WorkflowVersionsPage from "./features/workflows/pages/WorkflowVersionsPage";
 
 import AppLayout from "./components/AppLayout";
+import Loader from "./components/Loader";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import { useAuthStore } from "./features/auth/authStore";
@@ -59,6 +60,9 @@ import BillingPage from
 
 import PricingPage from
         "./features/billing/pages/PricingPage";
+
+// Loaded when opened, as it is large and most visits don't need it.
+const DocsPage = lazy(() => import("./features/docs/pages/DocsPage"));
 
 function AppContent() {
   const fetchUser = useAuthStore(
@@ -132,6 +136,15 @@ function AppContent() {
             <Route
                 path="/templates"
                 element={<TemplatesPage />}
+            />
+
+            <Route
+                path="/docs/:slug?"
+                element={
+                  <Suspense fallback={<Loader />}>
+                    <DocsPage />
+                  </Suspense>
+                }
             />
 
             <Route

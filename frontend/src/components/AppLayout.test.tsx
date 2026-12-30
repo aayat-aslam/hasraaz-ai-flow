@@ -44,10 +44,13 @@ it("shows only the links the member may use and marks the current one", () => {
         "Templates",
         "AI Assistant",
         "Monitoring",
+        "Docs",
     ]);
     expect(names[0].getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("button", { name: "Profile" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Logout" })).toBeNull();
+    // It is in the profile menu.
+    expect(screen.queryByRole("button", { name: /^Organization/ })).toBeNull();
 });
 
 it("shows the billing links with billing.view only", () => {

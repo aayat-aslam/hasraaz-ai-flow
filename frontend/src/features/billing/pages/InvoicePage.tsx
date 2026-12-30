@@ -30,7 +30,7 @@ function Invoice({ id, organizationId }: { id: string; organizationId: string })
 
                 setProblem(
                     isAxiosError(error) && error.response?.status === 404
-                        ? "This invoice doesn't belong to the current organization. Choose another one in the organization menu."
+                        ? "This invoice doesn't belong to the current organization. Choose another one in your profile menu."
                         : "Unable to load the invoice. Please reload the page."
                 );
             });

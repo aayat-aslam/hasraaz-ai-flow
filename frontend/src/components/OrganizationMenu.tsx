@@ -1,16 +1,18 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
-import { Building2, Check, Plus } from "lucide-react";
+import { Building2, Check, ChevronDown, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuthStore } from "../features/auth/authStore";
 import { PLAIN_BUTTON, PRIMARY_BUTTON } from "../utils/depth";
 import { errorMessage } from "../utils/errorMessage";
-import { useDismiss } from "../utils/useDismiss";
 import IconInput from "./IconInput";
 
-/** Shows the current organization, switches it and creates new ones. */
-export default function OrganizationMenu() {
+/**
+ * The part of the profile menu that shows the current organization, switches it
+ * and creates new ones.
+ */
+export default function OrganizationMenu({ onChanged }: { onChanged: () => void }) {
     const user = useAuthStore((state) => state.user);
     const switchOrganization = useAuthStore(
         (state) => state.switchOrganization
@@ -26,16 +28,10 @@ export default function OrganizationMenu() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
-    const menu = useRef<HTMLDivElement>(null);
-    const button = useRef<HTMLButtonElement>(null);
-
-    useDismiss(open, setOpen, menu, button);
-
     if (!user) return null;
 
     const currentId = user.current_organization_id ?? user.organizations[0]?.id;
     const current = user.organizations.find((item) => item.id === currentId);
-    const label = `Organization: ${current?.name ?? "none"}`;
 
     function toggle() {
         setOpen(!open);
@@ -52,7 +48,7 @@ export default function OrganizationMenu() {
 
         try {
             await action();
-            setOpen(false);
+            onChanged();
             // The open page may belong to the organization before.
             navigate("/dashboard");
         } catch (error) {
@@ -72,33 +68,36 @@ export default function OrganizationMenu() {
     }
 
     return (
-        <div ref={menu} className="sm:relative">
+        <div className="mt-4 border-t border-slate-200 pt-4">
             <button
-                ref={button}
                 type="button"
-                title={label}
-                aria-label={label}
+                title="Switch or create an organization"
+                aria-label={`Organization: ${current?.name ?? "none"}`}
                 aria-expanded={open}
                 aria-controls="organization-menu"
                 onClick={toggle}
-                className={`flex items-center gap-2 rounded-lg border border-slate-300 bg-white p-2 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:p-2.5 ${PLAIN_BUTTON}`}
+                className={`flex w-full items-center gap-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-left text-slate-700 hover:bg-slate-100 ${PLAIN_BUTTON}`}
             >
-                <Building2
+                <Building2 aria-hidden="true" size={18} className="shrink-0" />
+
+                <span className="min-w-0 flex-1">
+                    <span className="block font-medium break-words">
+                        {current?.name ?? "No organization"}
+                    </span>
+                    <span className="block text-gray-600 capitalize">
+                        {current?.role}
+                    </span>
+                </span>
+
+                <ChevronDown
                     aria-hidden="true"
                     size={18}
-                    className="shrink-0"
+                    className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
                 />
-                {/* The links need the room on medium sizes. */}
-                <span className="hidden max-w-36 truncate sm:max-xl:inline min-[1800px]:inline">
-                    {current?.name ?? "No organization"}
-                </span>
             </button>
 
             {open && (
-                <div
-                    id="organization-menu"
-                    className="surface absolute inset-x-4 top-full mt-3 rounded-xl border border-slate-200 bg-white p-2 text-sm shadow-xl sm:inset-x-auto sm:right-0 sm:mt-6 sm:w-80"
-                >
+                <div id="organization-menu" className="mt-2">
                     {error && (
                         <p
                             role="alert"
@@ -109,7 +108,7 @@ export default function OrganizationMenu() {
                     )}
 
                     {creating ? (
-                        <form onSubmit={submit} className="space-y-4 p-2">
+                        <form onSubmit={submit} className="space-y-4 pt-2">
                             <IconInput
                                 icon={Building2}
                                 tone="green"
@@ -155,7 +154,7 @@ export default function OrganizationMenu() {
                                 Your organizations
                             </h2>
 
-                            <ul className="max-h-72 overflow-y-auto">
+                            <ul className="max-h-48 overflow-y-auto">
                                 {user.organizations.map((item) => (
                                     <li key={item.id}>
                                         <button

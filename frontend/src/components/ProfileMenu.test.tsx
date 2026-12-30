@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "../features/auth/authStore";
@@ -30,7 +31,7 @@ const show = (name = "Ann Mary Lee") => {
             ],
         },
     });
-    render(<ProfileMenu />);
+    render(<ProfileMenu />, { wrapper: MemoryRouter });
 
     return screen.getByRole("button", { name: "Profile" });
 };

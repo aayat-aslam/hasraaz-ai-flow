@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 
 import {
     Activity,
+    BookOpen,
     Bot,
     ChartColumn,
     CreditCard,
@@ -22,7 +23,6 @@ import ThemeMenu from "../features/theme/ThemeMenu";
 import { PLAIN_BUTTON, TILE_SHADOW } from "../utils/depth";
 import { useDismiss } from "../utils/useDismiss";
 import Logo from "./Logo";
-import OrganizationMenu from "./OrganizationMenu";
 import ProfileMenu from "./ProfileMenu";
 
 // A link with a permission is only shown to roles that have it.
@@ -86,6 +86,7 @@ const links: {
         icon: Tags,
         permission: "billing.view",
     },
+    { to: "/docs", label: "Docs", icon: BookOpen },
 ];
 
 export default function AppLayout() {
@@ -112,7 +113,7 @@ export default function AppLayout() {
         <div className="min-h-screen">
 
             <header ref={header} className="nav-bar sticky top-0 z-30 print:hidden">
-                <div className="flex items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
+                <div className="flex items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6 xl:gap-5 xl:px-4">
                     <Link
                         to="/dashboard"
                         onClick={() => setOpen(false)}
@@ -124,9 +125,9 @@ export default function AppLayout() {
                     <nav
                         id="main-menu"
                         aria-label="Main"
-                        className={`${
+                        className={`nav-links ${
                             open ? "grid" : "hidden"
-                        } absolute inset-x-4 top-full mt-3 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:left-auto sm:w-72 xl:static xl:mt-0 xl:flex xl:w-auto xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:gap-0 xl:shadow-none min-[117.5rem]:gap-1`}
+                        } absolute inset-x-4 top-full mt-3 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:left-auto sm:w-72 xl:static xl:mt-0 xl:flex xl:w-auto xl:min-w-0 xl:flex-1 xl:justify-center xl:gap-0 xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none`}
                     >
                         {visibleLinks.map(({ to, label, short = label, icon: Icon }) => (
                             <NavLink
@@ -134,7 +135,7 @@ export default function AppLayout() {
                                 to={to}
                                 onClick={() => setOpen(false)}
                                 className={({ isActive }) =>
-                                    `group flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors xl:gap-1.5 xl:px-2 xl:text-[13px] xl:max-[87.5rem]:gap-1 xl:max-[87.5rem]:px-1.5 xl:max-[87.5rem]:text-xs min-[117.5rem]:gap-2 min-[117.5rem]:px-3.5 min-[117.5rem]:text-sm ${
+                                    `group flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
                                         isActive
                                             ? "bg-brand-blue text-[white]"
                                             : "text-slate-700 hover:bg-brand-blue/10 hover:text-brand-blue dark:hover:bg-brand-blue/40"
@@ -144,11 +145,10 @@ export default function AppLayout() {
                                     isActive ? { boxShadow: TILE_SHADOW } : {}
                                 }
                             >
-                                {/* Left out where the names just fit. */}
                                 <Icon
                                     aria-hidden="true"
                                     size={18}
-                                    className="shrink-0 transition-transform xl:size-4 xl:max-[87.5rem]:size-3.5 min-[117.5rem]:size-[18px] motion-safe:group-hover:scale-110"
+                                    className="shrink-0 transition-transform motion-safe:group-hover:scale-110"
                                 />
                                 <span>
                                     {short}
@@ -156,7 +156,7 @@ export default function AppLayout() {
                                     {short !== label && (
                                         <>
                                             {" "}
-                                            <span className="xl:max-[95.4375rem]:hidden">
+                                            <span className="nav-rest">
                                                 {label.slice(short.length + 1)}
                                             </span>
                                         </>
@@ -167,8 +167,6 @@ export default function AppLayout() {
                     </nav>
 
                     <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-                        <OrganizationMenu />
-
                         <ThemeMenu
                             className={`border-slate-300 bg-white p-2 sm:p-2.5 ${PLAIN_BUTTON}`}
                         />
