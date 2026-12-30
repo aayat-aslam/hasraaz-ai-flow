@@ -13,11 +13,14 @@ export interface CreateWorkflowPayload {
 }
 
 export const workflowApi = {
-    async list(page = 1) {
+    async list(page = 1, organizationId?: string) {
         const response = await api.get<
             PaginatedResponse<Workflow>
         >("/workflows", {
             params: { page },
+            headers: organizationId
+                ? { "X-Organization-Id": organizationId }
+                : {},
         });
 
         return response.data;

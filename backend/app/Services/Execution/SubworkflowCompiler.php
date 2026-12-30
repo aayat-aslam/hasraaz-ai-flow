@@ -6,6 +6,7 @@ use App\Models\Workflow;
 use App\Models\WorkflowVersion;
 use App\Services\Automation\NodeConfiguration;
 use App\Services\Templates\CanonicalJson;
+use App\Services\Workflow\NodeName;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -312,6 +313,9 @@ final class SubworkflowCompiler
                     true
                 )
             ) {
+                // Its name comes from the type when it has no label.
+                $node['data']['label'] = NodeName::for($node);
+
                 $node['type'] = 'subflow_boundary';
             }
 

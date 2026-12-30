@@ -6,6 +6,7 @@ use App\Models\NodeExecution;
 use App\Models\WorkflowExecution;
 use App\Services\Workflow\NodeName;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,8 +33,7 @@ class ExecutionMonitoringService
             ])
             ->keyBy('node_key');
 
-        // In the order of the workflow.
-        $list = collect($execution->publishedVersion->definition['nodes'])
+        $list = $this->inOrder($execution->publishedVersion->definition)
             ->filter(fn (array $node) => $nodes->has($node['id']))
             ->map(fn (array $node) => [
                 'name' => NodeName::for($node),
@@ -63,6 +63,31 @@ class ExecutionMonitoringService
             'nodes' => $list,
             'last_event_id' => $lastEventId,
         ];
+    }
+
+    /**
+     * Each node after the ones it waits for. The definition has them in the
+     * order they were added, with those of sub-workflows at the end.
+     */
+    private function inOrder(array $definition): Collection
+    {
+        $waiting = collect($definition['nodes'])->keyBy('id');
+        $sources = collect($definition['edges'])
+            ->groupBy('target')
+            ->map(fn (Collection $edges) => $edges->pluck('source'));
+        $ordered = collect();
+
+        while ($waiting->isNotEmpty()) {
+            $next = $waiting->first(
+                fn (array $node, string $id) => ! $sources->get($id, collect())
+                    ->contains(fn (string $source) => $waiting->has($source))
+            ) ?? $waiting->first();
+
+            $ordered->push($next);
+            $waiting->forget($next['id']);
+        }
+
+        return $ordered;
     }
 
     /** What happened after the event $after, the oldest first. */

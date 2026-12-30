@@ -28,10 +28,18 @@ import { uuid } from '../../../utils/network';
 
 import Pagination from '../../../components/Pagination';
 
+import CopyButton from '../../automation/components/CopyButton';
+
+import RecipientPicker from '../components/RecipientPicker';
+
+import WorkflowPicker from '../components/WorkflowPicker';
+
 import TemplateCard from '../components/TemplateCard';
 
 import WorkflowPortabilityPanel
     from '../components/WorkflowPortabilityPanel';
+
+import type { Workflow } from '../../workflows/types/workflow';
 
 import type {
     TemplateCategory,
@@ -54,11 +62,13 @@ const categories: TemplateCategory[] = [
 interface ContentProps {
     organizationId: string;
     permissions: string[];
+    otherOrganizations: { id: string; name: string }[];
 }
 
 function TemplatesContent({
                               organizationId,
                               permissions,
+                              otherOrganizations,
                           }: ContentProps) {
     const navigate = useNavigate();
 
@@ -127,6 +137,10 @@ function TemplatesContent({
             category: 'productivity',
             confirmed: false,
         });
+
+    // The workflow that last filled in the name and description.
+    const [filledFrom, setFilledFrom] =
+        useState<Workflow | null>(null);
 
     // The list that was asked for, and the one that has arrived.
     const [loaded, setLoaded] = useState('');
@@ -452,6 +466,30 @@ function TemplatesContent({
         });
     }
 
+    function chooseWorkflow(workflow: Workflow | null) {
+        // Text that the user wrote stays.
+        const fill = (field: 'name' | 'description') =>
+            workflow &&
+            (!metadata[field] ||
+                metadata[field] === filledFrom?.[field])
+                ? (workflow[field] ?? '')
+                : metadata[field];
+
+        setMetadata({
+            ...metadata,
+
+            workflow_id: workflow?.id ?? '',
+
+            name: fill('name'),
+
+            description: fill('description'),
+
+            confirmed: false,
+        });
+
+        if (workflow) setFilledFrom(workflow);
+    }
+
     return (
         <main className="mx-auto max-w-7xl space-y-6 p-6">
             <header className="flex flex-wrap items-center justify-between gap-4">
@@ -469,6 +507,8 @@ function TemplatesContent({
                     <button
                         onClick={() => {
                             setFormMode('create');
+
+                            setFilledFrom(null);
 
                             setMetadata({
                                 workflow_id: '',
@@ -558,6 +598,20 @@ function TemplatesContent({
                     ))}
                 </select>
             </div>
+
+            {scope === 'shared' && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+                    <p>
+                        Give this ID to an organization that wants to share a
+                        template with you:{' '}
+                        <code className="font-semibold break-all">
+                            {organizationId}
+                        </code>
+                    </p>
+
+                    <CopyButton text={organizationId} label="Copy ID" />
+                </div>
+            )}
 
             {loading ? (
                 <p>Loading templates...</p>
@@ -694,6 +748,8 @@ function TemplatesContent({
                                     onClick={() => {
                                         setFormMode('version');
 
+                                        setFilledFrom(null);
+
                                         setMetadata({
                                             workflow_id: '',
 
@@ -719,13 +775,12 @@ function TemplatesContent({
                                         Organization sharing
                                     </h3>
 
-                                    <input
+                                    <RecipientPicker
+                                        // Starts again after sharing.
+                                        key={refreshKey}
+                                        organizations={otherOrganizations}
                                         value={recipient}
-                                        placeholder="Recipient organization UUID"
-                                        onChange={(event) =>
-                                            setRecipient(event.target.value)
-                                        }
-                                        className="w-full rounded-lg border border-slate-200 p-2"
+                                        onChange={setRecipient}
                                     />
 
                                     <button
@@ -770,11 +825,12 @@ function TemplatesContent({
                                             className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 p-3"
                                         >
                       <span className="break-all text-sm">
-                        {grant.recipient_organization_id}
+                        {grant.recipient_name}
                       </span>
 
                                             <button
                                                 disabled={busy}
+                                                aria-label={`Revoke ${grant.recipient_name}`}
                                                 onClick={() => {
                                                     void operation(async () => {
                                                         await revokeTemplateShare(
@@ -869,23 +925,11 @@ function TemplatesContent({
                             : 'Create template version'}
                     </h2>
 
-                    <label className="block text-sm">
-                        Source workflow UUID
-
-                        <input
-                            value={metadata.workflow_id}
-                            onChange={(event) =>
-                                setMetadata({
-                                    ...metadata,
-
-                                    workflow_id: event.target.value,
-
-                                    confirmed: false,
-                                })
-                            }
-                            className="mt-1 w-full rounded border border-slate-200 p-2"
-                        />
-                    </label>
+                    <WorkflowPicker
+                        organizationId={organizationId}
+                        value={metadata.workflow_id}
+                        onChange={chooseWorkflow}
+                    />
 
                     <label className="block text-sm">
                         Name
@@ -1020,6 +1064,11 @@ export default function TemplatesPage() {
             key={organizationId}
             organizationId={organizationId}
             permissions={permissions}
+            otherOrganizations={
+                user?.organizations.filter(
+                    ({ id }) => id !== organizationId,
+                ) ?? []
+            }
         />
     );
 }

@@ -115,13 +115,11 @@ final class TemplateAccess
 
         if ($search !== null && $search !== '') {
             $query->where(function ($builder) use ($search) {
-                $builder->where(
+                $builder->whereLike(
                     'v.name',
-                    'ilike',
                     '%'.$search.'%'
-                )->orWhere(
+                )->orWhereLike(
                     'v.description',
-                    'ilike',
                     '%'.$search.'%'
                 );
             });
