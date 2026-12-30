@@ -3,11 +3,15 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
+    within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { integrationApi } from "../../../api/integrationApi";
+import discordLogo from "../../../assets/integrations/discord.svg";
+import slackLogo from "../../../assets/integrations/slack.svg";
 import type { IntegrationConnection } from "../types/integration";
 import ConnectorNodeSettings from "./ConnectorNodeSettings";
 
@@ -75,29 +79,131 @@ const show = (data: Record<string, unknown>, readOnly = false) => {
     return update;
 };
 
-const options = (label: string) =>
-    [...(screen.getByLabelText(label) as HTMLSelectElement).options].map(
-        (option) => option.text
-    );
-
 const selected = (label: string) =>
-    (screen.getByLabelText(label) as HTMLSelectElement).selectedOptions[0].text;
+    screen.getByRole("combobox", { name: label }).textContent;
 
-const loaded = () =>
-    screen.findByRole("option", { name: "Send Discord message" });
+const connections = () => screen.getByRole("combobox", { name: "Connection" });
+
+const listed = () => within(screen.getByRole("listbox")).queryAllByRole("option");
+
+const actions = () =>
+    screen.getByRole("combobox", { name: "Connector action" });
+
+const loaded = () => screen.findByText("Send channel message");
+
+// As the browser writes it.
+const address = (logo: string) => new URL(logo, document.baseURI).href;
+
+const press = (...keys: string[]) =>
+    keys.forEach((key) => fireEvent.keyDown(actions(), { key }));
+
+const active = () =>
+    document.getElementById(actions().getAttribute("aria-activedescendant")!)
+        ?.textContent;
 
 it("offers working connections of the workflow's organization", async () => {
     const update = show(chosen);
     await loaded();
 
     expect(integrationApi.connections).toHaveBeenCalledWith("workflow-org");
-    expect(options("Connection")).toEqual(["Select a connection", "Connection a"]);
+
+    // Not the disconnected one, and not the one of another app.
+    fireEvent.click(connections());
+    expect(listed().map((option) => option.textContent)).toEqual(["Connection a"]);
+    expect(listed()[0].querySelector("img")?.src).toBe(address(slackLogo));
+    fireEvent.blur(connections());
+
+    fireEvent.click(actions());
     expect(screen.getByRole("group", { name: "Slack" })).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Connector action"), {
-        target: { value: "discord.send_message" },
+    fireEvent.click(screen.getByRole("option", { name: "Send Discord message" }));
+    expect(update).toHaveBeenCalledExactlyOnceWith(
+        "connector_action",
+        "discord.send_message"
+    );
+    expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+it("shows the logo of the service beside each action", async () => {
+    show(chosen);
+    await loaded();
+    expect(actions().querySelector("img")?.src).toBe(address(slackLogo));
+
+    fireEvent.click(actions());
+    expect(
+        listed().map((option) => option.querySelector("img")?.src)
+    ).toEqual([
+        address(slackLogo),
+        address(discordLogo),
+    ]);
+    expect(
+        within(screen.getByRole("listbox")).getByRole("option", {
+            selected: true,
+        }).textContent
+    ).toBe("Send channel message");
+});
+
+it("chooses an action with the keyboard", async () => {
+    const update = show(chosen);
+    await loaded();
+
+    press("ArrowDown");
+    expect(active()).toBe("Send channel message");
+    press("ArrowDown", "ArrowDown");
+    expect(active()).toBe("Send Discord message");
+    press("Home");
+    expect(active()).toBe("Send channel message");
+    press("Escape");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+
+    // Typing finds a service by its name.
+    press("d", "i", "s");
+    expect(active()).toBe("Send Discord message");
+    press("Enter");
+    expect(update).toHaveBeenCalledExactlyOnceWith(
+        "connector_action",
+        "discord.send_message"
+    );
+});
+
+it("chooses a connection", async () => {
+    const update = show({ ...chosen, connection_id: "" });
+    await loaded();
+    expect(selected("Connection")).toBe("Select a connection");
+
+    fireEvent.click(connections());
+    fireEvent.click(listed()[0]);
+    expect(update).toHaveBeenCalledExactlyOnceWith("connection_id", "a");
+});
+
+it.each([
+    ["an action is chosen", { connector_action: "" }, "Select an action first."],
+    ["the app is connected", chosen, "This app is not connected yet."],
+])("says what is missing before %s", async (_, data, message) => {
+    vi.mocked(integrationApi.connections).mockResolvedValue([]);
+    show({ ...data, connection_id: "" });
+    await waitFor(() => {
+        fireEvent.blur(connections());
+        fireEvent.click(connections());
+        expect(screen.getByRole("listbox").textContent).toBe(message);
     });
-    expect(update).toHaveBeenCalledWith("connector_action", "discord.send_message");
+});
+
+it("closes the list when the focus moves on", async () => {
+    show(chosen);
+    await loaded();
+
+    fireEvent.click(actions());
+    fireEvent.blur(actions());
+    expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+it("keeps a saved action that is no longer offered", async () => {
+    show({ ...chosen, connector_action: "gone.action" });
+
+    expect(actions().textContent).toBe("Loading...");
+    await screen.findByText("gone.action (unavailable)");
 });
 
 it("does not warn about the connection before it is known", async () => {

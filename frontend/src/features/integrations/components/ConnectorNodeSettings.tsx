@@ -18,6 +18,8 @@ import type {
     IntegrationConnection,
 } from '../types/integration';
 
+import LogoSelect from './LogoSelect';
+
 interface Props {
     // The workflow's organization, which owns the connections it can use.
     organizationId: string;
@@ -161,6 +163,10 @@ export default function ConnectorNodeSettings({
         data.connection_id ?? ''
     );
 
+    const savedConnection = connections.find(
+        connection => connection.id === connectionId
+    );
+
     const validConnection =
         eligibleConnections.some(
             connection => connection.id === connectionId
@@ -183,72 +189,32 @@ export default function ConnectorNodeSettings({
                 </p>
             )}
 
-            <label className="block space-y-2">
-
-                <span className="text-sm font-medium">
-                    Connector action
-                </span>
-
-                <select
-
-                    className={inputClass}
-
-                    value={actionId}
-
-                    aria-describedby={
-                        inputHints[actionId]
-                            ? 'connector-input-hint'
-                            : undefined
-                    }
-
-                    onChange={event =>
-                        update(
-                            'connector_action',
-                            event.target.value
-                        )
-                    }
-                >
-
-                    <option value="">
-                        Select an action
-                    </option>
-
-                    {actionId && !action && (
-
-                        <option value={actionId}>
-                            {catalog
-                                ? `${actionId} (unavailable)`
-                                : placeholder}
-                        </option>
-                    )}
-
-                    {catalog?.providers.map(provider => (
-
-                        <optgroup
-                            key={provider.id}
-                            label={provider.name}
-                        >
-
-                            {catalog.actions
-                                .filter(item =>
-                                    item.provider === provider.id
-                                )
-                                .map(item => (
-
-                                    <option
-                                        key={item.id}
-                                        value={item.id}
-                                    >
-                                        {item.label}
-                                    </option>
-                                ))}
-
-                        </optgroup>
-                    ))}
-
-                </select>
-
-            </label>
+            <LogoSelect
+                label="Connector action"
+                groups={(catalog?.providers ?? [])
+                    .map(({ id, name }) => ({
+                        id,
+                        name,
+                        items: catalog!.actions.filter(
+                            item => item.provider === id
+                        ),
+                    }))
+                    .filter(group => group.items.length > 0)}
+                value={actionId}
+                placeholder={
+                    !actionId
+                        ? 'Select an action'
+                        : catalog
+                            ? `${actionId} (unavailable)`
+                            : placeholder
+                }
+                empty={placeholder}
+                disabled={readOnly}
+                describedBy={
+                    inputHints[actionId] ? 'connector-input-hint' : undefined
+                }
+                onChange={id => update('connector_action', id)}
+            />
 
             {inputHints[actionId] && (
 
@@ -260,58 +226,39 @@ export default function ConnectorNodeSettings({
                 </p>
             )}
 
-            <label className="block space-y-2">
-
-                <span className="text-sm font-medium">
-                    Connection
-                </span>
-
-                <select
-
-                    className={inputClass}
-
-                    value={connectionId}
-
-                    onChange={event =>
-                        update(
-                            'connection_id',
-                            event.target.value
-                        )
-                    }
-                >
-
-                    <option value="">
-                        Select a connection
-                    </option>
-
-                    {connectionId && !validConnection && (
-
-                        <option value={connectionId}>
-                            {catalog
-                                ? `${
-                                    connections.find(
-                                        item => item.id === connectionId
-                                    )?.name ?? 'Connection'
-                                } (unavailable)`
-                                : placeholder}
-                        </option>
-                    )}
-
-                    {eligibleConnections.map(connection => (
-
-                        <option
-                            key={connection.id}
-                            value={connection.id}
-                        >
-
-                            {connection.name}
-
-                        </option>
-                    ))}
-
-                </select>
-
-            </label>
+            <LogoSelect
+                label="Connection"
+                groups={
+                    eligibleConnections.length > 0
+                        ? [{
+                            id: 'connections',
+                            items: eligibleConnections.map(item => ({
+                                id: item.id,
+                                label: item.name,
+                                provider: item.provider,
+                            })),
+                        }]
+                        : []
+                }
+                value={connectionId}
+                placeholder={
+                    !connectionId
+                        ? 'Select a connection'
+                        : catalog
+                            ? `${savedConnection?.name ?? 'Connection'} (unavailable)`
+                            : placeholder
+                }
+                placeholderLogo={savedConnection?.provider}
+                empty={
+                    !catalog
+                        ? placeholder
+                        : action
+                            ? 'This app is not connected yet.'
+                            : 'Select an action first.'
+                }
+                disabled={readOnly}
+                onChange={id => update('connection_id', id)}
+            />
 
             {action && (
 

@@ -82,30 +82,33 @@ interface Props {
     provider: IntegrationProvider;
     // For a connection that no longer works.
     faded?: boolean;
+    // Without the tile, for a list.
+    small?: boolean;
 }
 
 /** Always shown beside the service's name, so it has no text of its own. */
-export default function ServiceLogo({ provider, faded }: Props) {
-    const look = `size-6 object-contain ${faded ? "opacity-50 grayscale" : ""}`;
+export default function ServiceLogo({ provider, faded, small }: Props) {
+    const look = `${small ? "size-5 shrink-0" : "size-6"} object-contain ${faded ? "opacity-50 grayscale" : ""}`;
     const logo = logos[provider];
+
+    const picture = logo ? (
+        <img
+            src={logo}
+            alt=""
+            className={`${look} ${darkLogos[provider] ?? ""}`}
+        />
+    ) : (
+        <Globe aria-hidden="true" className={`${look} text-brand-blue`} />
+    );
+
+    if (small) return picture;
 
     return (
         <span
             className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white"
             style={{ boxShadow: TILE_SHADOW }}
         >
-            {logo ? (
-                <img
-                    src={logo}
-                    alt=""
-                    className={`${look} ${darkLogos[provider] ?? ""}`}
-                />
-            ) : (
-                <Globe
-                    aria-hidden="true"
-                    className={`${look} text-brand-blue`}
-                />
-            )}
+            {picture}
         </span>
     );
 }
