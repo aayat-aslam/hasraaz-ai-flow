@@ -44,7 +44,7 @@ not a guest network, which often separates devices, and that the firewall of
 the computer allows the ports 5173, 8000 and 8080.
 
 Everyone in the network can open the app, so only do this in networks you
-trust. Payments and Google, Slack or Microsoft sign-in return to `localhost`,
+trust. Payments and app sign-in, such as Google or Slack, return to `localhost`,
 so use those on the computer itself.
 
 ## What runs
@@ -113,8 +113,8 @@ docker compose exec frontend npm install package
 
 Settings are in `backend/.env` and `frontend/.env`. Every setting is listed in
 the `.env.example` beside it. The first start fills in the keys and passwords
-the app can't work without. API keys for payments, Google, Slack and Microsoft
-are optional and are added by hand.
+the app can't work without. API keys for payments and for signing in to
+other apps are optional and are added by hand.
 
 The addresses of the database, Redis and Reverb in `backend/.env` are for
 running PHP without Docker. Inside Docker, `docker-compose.yml` replaces them.

@@ -37,12 +37,12 @@ class ConnectorRegistryTest extends TestCase
         $catalog = (new ConnectorRegistry)->catalog();
 
         $this->assertCount(
-            7,
+            39,
             $catalog['actions']
         );
 
         $this->assertCount(
-            6,
+            32,
             $catalog['providers']
         );
     }

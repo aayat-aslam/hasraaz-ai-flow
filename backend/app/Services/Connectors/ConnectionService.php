@@ -6,6 +6,7 @@ use App\Exceptions\Execution\NodeFailedException;
 use App\Models\IntegrationConnection;
 use App\Models\User;
 use App\Services\Automation\Http\UrlPolicy;
+use App\Services\Connectors\Actions\AppAction;
 use App\Services\Connectors\OAuth\OAuthClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -37,13 +38,18 @@ class ConnectionService
             403
         );
 
-        $attributes = match ($provider) {
+        $attributes = match (true) {
 
-            'http' => $this->httpConfiguration(
+            isset(AppAction::SECRETS[$provider]) => $this->tokenConfiguration(
+                $provider,
                 $configuration
             ),
 
-            'discord' => $this->discordConfiguration(
+            $provider === 'http' => $this->httpConfiguration(
+                $configuration
+            ),
+
+            $provider === 'discord' => $this->discordConfiguration(
                 $configuration
             ),
 
@@ -72,6 +78,64 @@ class ConnectionService
 
             ...$attributes,
         ]);
+    }
+
+    /**
+     * Services that are connected with a form instead of a sign-in.
+     */
+    public function manualProviders(): array
+    {
+        return array_keys(array_filter(
+            config('connectors.providers', []),
+            fn (array $provider) => $provider['auth'] !== 'oauth'
+        ));
+    }
+
+    private function tokenConfiguration(
+        string $provider,
+        #[\SensitiveParameter]
+        array $configuration
+    ): array {
+        $service = config("connectors.providers.{$provider}.name");
+        $secrets = [];
+
+        foreach (AppAction::SECRETS[$provider] as $name => $pattern) {
+            $value = $configuration[$name] ?? null;
+
+            // Copying a token easily takes a space along.
+            $value = is_string($value) ? trim($value) : '';
+
+            if ($name === 'site') {
+                // Also takes the whole address, or only the name.
+                $value = preg_replace('~^https://|/.*$~', '', strtolower($value));
+                $value .= str_contains($value, '.') ? '' : (AppAction::SITES[$provider] ?? '');
+            }
+
+            if (! preg_match($pattern, $value)) {
+                $label = AppAction::SECRET_NAMES[$name];
+
+                throw ValidationException::withMessages([
+                    $name => ["This is not a valid {$service} {$label}."],
+                ]);
+            }
+
+            $secrets[$name] = $value;
+
+            if ($name === 'url') {
+                try {
+                    $this->urlPolicy->host($value);
+                } catch (ValidationException) {
+                    throw ValidationException::withMessages([
+                        'url' => ['The server administrator has to allow this host first.'],
+                    ]);
+                }
+            }
+        }
+
+        return [
+            'settings' => [],
+            'secrets' => $secrets,
+        ];
     }
 
     private function httpConfiguration(

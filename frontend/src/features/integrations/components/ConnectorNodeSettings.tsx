@@ -33,11 +33,60 @@ const inputClass =
 const TEXT_HINT =
     'Sends the "text" field of its input. If your message has another name, set the input mapping below, for example {"text":"message"}.';
 
+const TITLE_HINT =
+    'Uses the "title" field of its input, and "text" for the description if it is there. If your data has other names, set the input mapping below, for example {"title":"subject","text":"message"}.';
+
 const inputHints: Record<string, string> = {
     'gmail.send_email': TEXT_HINT,
     'slack.send_message': TEXT_HINT,
     'teams.send_message': TEXT_HINT,
     'discord.send_message': TEXT_HINT,
+    'telegram.send_message': TEXT_HINT,
+    'whatsapp.send_message':
+        `${TEXT_HINT} It only arrives if the person wrote to you in the last 24 hours. Otherwise, send a template.`,
+    'whatsapp.send_template':
+        'Fills the template with the "values" field of its input, in the order of its placeholders, for example ["Ann", 1042].',
+    'facebook.create_post': `${TEXT_HINT} A "link" field is added to the post if it is there.`,
+    'instagram.create_post':
+        'Uses the "image_url" field of its input, the public address of a JPEG picture, and "text" for the caption if it is there.',
+    'x.create_post': `${TEXT_HINT} X allows 280 characters, or more with X Premium.`,
+    'linkedin.create_post': TEXT_HINT,
+    'twilio.send_sms': TEXT_HINT,
+    'google_drive.create_file':
+        'Uses the "title" field of its input as the name and "text" as the content. The file is saved in My Drive.',
+    'google_calendar.create_event':
+        'Uses the "title", "start" and "end" fields of its input, and "text" for the description if it is there. Write times like 2027-01-31T14:30.',
+    'notion.create_page': TITLE_HINT,
+    'jira.create_issue': TITLE_HINT,
+    'github.create_issue': TITLE_HINT,
+    'trello.create_card': TITLE_HINT,
+    'airtable.create_record':
+        'Adds the "fields" field of its input, which names the column of each value, for example {"Name":"Ann","Amount":5}.',
+    'hubspot.create_contact':
+        'Uses the "email" field of its input, and "firstname", "lastname", "phone" and "company" if they are there.',
+    'figma.create_comment': TEXT_HINT,
+    'canva.create_design':
+        'Uses the "title" field of its input as the name of the design.',
+    'autocad.convert_to_pdf':
+        'Uses the "drawing_url" field of its input, where Autodesk can download the DWG file, and "result_url", an upload address where it puts the PDF. This only starts the conversion.',
+    'autocad.get_conversion':
+        'Uses the "id" field of its input, which the action that started the conversion passes on.',
+    'salesforce.create_lead':
+        'Uses the "lastname" and "company" fields of its input, and "firstname", "email", "phone" and "text" if they are there.',
+    'zendesk.create_ticket':
+        'Uses the "title" and "text" fields of its input, and "email" and "name" of the customer if they are there.',
+    'zoho_cliq.send_message': TEXT_HINT,
+    'zoho_projects.create_task': TITLE_HINT,
+    'powerbi.add_rows':
+        'Adds the "rows" field of its input, which names the column of each value, for example [{"Name":"Ann","Amount":5}]. This only works with push datasets.',
+    'quickbooks.create_customer':
+        'Uses the "name" field of its input, and "email" and "phone" if they are there.',
+    'quickbooks.create_invoice':
+        'Uses the "customer_id" and "amount" fields of its input, and "text" for the description if it is there. The customer ID is the "id" that creating a customer passes on.',
+    'tally.create_ledger':
+        'Uses the "name" field of its input, and "email" if it is there. A ledger with the same name is changed.',
+    'tally.create_voucher':
+        'Uses the "date" (like 2027-01-31), "debit_ledger", "credit_ledger" and "amount" fields of its input, and "text" for the narration if it is there.',
     'google_sheets.append_rows':
         'Adds the "rows" field of its input, which is a list of rows, for example [["Ann", 5], ["Ben", 7]].',
 };

@@ -192,6 +192,59 @@ describe("integrations page", () => {
         );
     });
 
+    it("asks for each secret of an app without a sign-in", async () => {
+        vi.mocked(integrationApi.catalog).mockResolvedValue({
+            providers: [
+                { id: "slack", name: "Slack", auth: "oauth", available: true },
+                { id: "trello", name: "Trello", auth: "token", available: true },
+            ],
+            actions: [],
+        });
+        vi.mocked(integrationApi.create).mockResolvedValue(
+            connection({ provider: "trello" })
+        );
+        await open();
+        press("Connect: Trello");
+
+        for (const label of ["API key", "Token"]) {
+            expect(
+                (screen.getByLabelText(label) as HTMLInputElement).type
+            ).toBe("password");
+        }
+
+        type("API key", "key");
+        type("Token", "secret");
+        press("Save Connection");
+
+        await waitFor(() =>
+            expect(integrationApi.create).toHaveBeenCalledWith(
+                "org",
+                "trello",
+                "Trello Connection",
+                { api_key: "key", token: "secret" }
+            )
+        );
+    });
+
+    it("hides only what is secret", async () => {
+        vi.mocked(integrationApi.catalog).mockResolvedValue({
+            providers: [
+                { id: "slack", name: "Slack", auth: "oauth", available: true },
+                { id: "jira", name: "Jira", auth: "token", available: true },
+            ],
+            actions: [],
+        });
+        await open();
+        press("Connect: Jira");
+
+        expect(
+            ["Jira site", "Email address", "API token"].map(
+                (label) =>
+                    (screen.getByLabelText(label) as HTMLInputElement).type
+            )
+        ).toEqual(["text", "text", "password"]);
+    });
+
     it("remembers the attempt before leaving for the provider", async () => {
         vi.mocked(integrationApi.startOAuth).mockResolvedValue({
             authorization_url: "#provider",
@@ -339,8 +392,12 @@ describe("OAuth callback page", () => {
         browser_proof: "proof",
     };
 
-    const open = (query: string, saved: object | null = pending) => {
-        const path = "/integrations/oauth/callback/slack";
+    const open = (
+        query: string,
+        saved: object | null = pending,
+        service = "slack"
+    ) => {
+        const path = `/integrations/oauth/callback/${service}`;
 
         if (saved) sessionStorage.setItem(PENDING, JSON.stringify(saved));
         window.history.replaceState(null, "", path + query);
@@ -377,6 +434,30 @@ describe("OAuth callback page", () => {
             { code: "abc", state: "state", browser_proof: "proof" }
         );
         expect(sessionStorage.getItem(PENDING)).toBeNull();
+    });
+
+    it("passes on the company that was chosen in QuickBooks", async () => {
+        vi.mocked(integrationApi.finishOAuth).mockResolvedValue(
+            connection({ provider: "quickbooks", name: "Books" })
+        );
+        open(
+            "?code=abc&state=state&realmId=9130347",
+            { ...pending, provider: "quickbooks" },
+            "quickbooks"
+        );
+        press("Complete connection");
+
+        await screen.findByText('"Books" was connected.');
+        expect(integrationApi.finishOAuth).toHaveBeenCalledExactlyOnceWith(
+            "org",
+            "quickbooks",
+            {
+                code: "abc",
+                state: "state",
+                browser_proof: "proof",
+                realm_id: "9130347",
+            }
+        );
     });
 
     it("shows why the connection failed", async () => {

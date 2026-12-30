@@ -121,8 +121,6 @@ function Marketplace({ organizationId, canManage }: Props) {
                 return;
             }
 
-            if (id !== "http" && id !== "discord") return;
-
             const connection = await integrationApi.create(
                 organizationId,
                 id,

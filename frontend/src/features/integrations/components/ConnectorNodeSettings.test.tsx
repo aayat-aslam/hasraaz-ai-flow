@@ -136,6 +136,35 @@ it.each([
     ["discord.send_message", '"text"'],
     ["teams.send_message", '"text"'],
     ["gmail.send_email", '"text"'],
+    ["telegram.send_message", '"text"'],
+    ["whatsapp.send_message", '"text"'],
+    ["whatsapp.send_template", '"values"'],
+    ["facebook.create_post", '"link"'],
+    ["instagram.create_post", '"image_url"'],
+    ["x.create_post", '"text"'],
+    ["linkedin.create_post", '"text"'],
+    ["twilio.send_sms", '"text"'],
+    ["google_drive.create_file", '"title"'],
+    ["google_calendar.create_event", '"start"'],
+    ["notion.create_page", '"title"'],
+    ["jira.create_issue", '"title"'],
+    ["github.create_issue", '"title"'],
+    ["trello.create_card", '"title"'],
+    ["airtable.create_record", '"fields"'],
+    ["hubspot.create_contact", '"email"'],
+    ["figma.create_comment", '"text"'],
+    ["canva.create_design", '"title"'],
+    ["autocad.convert_to_pdf", '"result_url"'],
+    ["autocad.get_conversion", '"id"'],
+    ["salesforce.create_lead", '"lastname"'],
+    ["zendesk.create_ticket", '"title"'],
+    ["zoho_cliq.send_message", '"text"'],
+    ["zoho_projects.create_task", '"title"'],
+    ["powerbi.add_rows", '"rows"'],
+    ["quickbooks.create_customer", '"name"'],
+    ["quickbooks.create_invoice", '"customer_id"'],
+    ["tally.create_ledger", '"name"'],
+    ["tally.create_voucher", '"debit_ledger"'],
     ["google_sheets.append_rows", '"rows"'],
 ])("says that %s reads %s from its input", (action, field) => {
     show({ ...chosen, connector_action: action });
@@ -147,7 +176,7 @@ it.each([
     expect(document.getElementById(id!)?.textContent).toContain(field);
 });
 
-it.each(["", "google_sheets.get_values", "http.request"])(
+it.each(["", "google_sheets.get_values", "sap.list_records", "powerbi.refresh_dataset", "http.request"])(
     "shows no input hint for action '%s'",
     (action) => {
         show({ ...chosen, connector_action: action });

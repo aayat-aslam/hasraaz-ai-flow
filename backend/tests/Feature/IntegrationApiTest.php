@@ -33,7 +33,7 @@ class IntegrationApiTest extends AutomationTestCase
         )->assertOk()
 
             ->assertJsonCount(
-                7,
+                39,
                 'data.actions'
             );
     }
