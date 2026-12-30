@@ -21,7 +21,6 @@ function status(connections: number, models: number) {
         return {
             label: "No models",
             className: "bg-slate-100 text-slate-700",
-            text: "No models are available for this provider yet.",
         };
     }
 
@@ -29,14 +28,12 @@ function status(connections: number, models: number) {
         return {
             label: "Needs a key",
             className: "bg-brand-amber/20 text-slate-900",
-            text: "Connect an API key to use these models.",
         };
     }
 
     return {
         label: "Ready",
         className: "bg-brand-green-light text-brand-green-dark",
-        text: "Can be used in AI nodes.",
     };
 }
 
@@ -53,7 +50,7 @@ export default function ProviderOverview({
     onAddKey,
 }: Props) {
     return (
-        <section aria-label="Provider status" className="grid gap-6 md:grid-cols-3">
+        <section aria-label="Provider status" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {providers.map((provider) => {
                 const connections = credentials.filter(
                     (item) => item.provider === provider && item.enabled
@@ -61,7 +58,7 @@ export default function ProviderOverview({
                 const available = models.filter(
                     (item) => item.provider === provider
                 ).length;
-                const { label, className, text } = status(
+                const { label, className } = status(
                     connections,
                     available
                 );
@@ -72,9 +69,9 @@ export default function ProviderOverview({
                         key={provider}
                         aria-label={providerNames[provider]}
                         colour={providerColours[provider]}
-                        className="flex flex-col p-5"
+                        className="p-3"
                     >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 lg:flex-wrap lg:justify-between lg:gap-y-2">
                             <span
                                 className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white"
                                 style={{ boxShadow: TILE_SHADOW }}
@@ -85,35 +82,38 @@ export default function ProviderOverview({
                                 />
                             </span>
 
-                            <h2 className="min-w-0 flex-1 font-semibold">
-                                {providerNames[provider]}
-                            </h2>
+                            {/* In a narrow card this goes below the logo. */}
+                            <div className="min-w-0 flex-1 lg:order-last lg:flex-none lg:basis-full">
+                                <h2 className="font-semibold">
+                                    {providerNames[provider]}
+                                </h2>
 
-                            <span
-                                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${className}`}
-                            >
-                                {label}
-                            </span>
+                                <p className="text-xs text-gray-700">
+                                    {count(connections, "active key")} ·{" "}
+                                    {count(available, "model")}
+                                </p>
+                            </div>
+
+                            <div className="flex shrink-0 flex-col items-center gap-1.5">
+                                <span
+                                    className={`rounded-full px-3 py-1 text-xs font-medium ${className}`}
+                                >
+                                    {label}
+                                </span>
+
+                                {onAddKey && (
+                                    <button
+                                        type="button"
+                                        aria-label={`Add ${providerNames[provider]} key`}
+                                        onClick={() => onAddKey(provider)}
+                                        className="inline-flex items-center gap-1 text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
+                                    >
+                                        <Plus size={16} />
+                                        Add key
+                                    </button>
+                                )}
+                            </div>
                         </div>
-
-                        <p className="mt-4 text-sm font-medium">
-                            {count(connections, "active key")} ·{" "}
-                            {count(available, "model")}
-                        </p>
-
-                        <p className="mt-1 text-sm text-gray-700">{text}</p>
-
-                        {onAddKey && (
-                            <button
-                                type="button"
-                                aria-label={`Add ${providerNames[provider]} key`}
-                                onClick={() => onAddKey(provider)}
-                                className="mt-4 inline-flex items-center gap-1 self-start text-sm font-medium text-brand-blue hover:text-brand-blue-dark"
-                            >
-                                <Plus size={16} />
-                                Add key
-                            </button>
-                        )}
                     </GlassCard>
                 );
             })}

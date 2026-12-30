@@ -111,6 +111,34 @@ class AiNodeTest extends TestCase
         ];
     }
 
+    public function test_a_run_uses_the_region_of_the_credential(): void
+    {
+        AiModel::create([
+            'provider' => 'aws',
+            'model' => 'openai.gpt-oss-120b-1:0',
+            'name' => 'GPT-OSS',
+            'max_output_tokens' => 1000,
+            'input_price_micros_per_million' => 1000000,
+            'output_price_micros_per_million' => 2000000,
+        ]);
+        $credential = $this->createCredential('aws');
+        $credential->update(['location' => 'ap-south-1']);
+
+        Http::fake(['https://bedrock-runtime.ap-south-1.amazonaws.com/*' => Http::response([
+            'choices' => [['finish_reason' => 'stop', 'message' => ['content' => 'Hello']]],
+            'usage' => ['prompt_tokens' => 100, 'completion_tokens' => 50],
+        ])]);
+
+        $id = $this->startRun([
+            'provider' => 'aws',
+            'model' => 'openai.gpt-oss-120b-1:0',
+            'credential_id' => $credential->id,
+        ]);
+
+        $this->assertSame('Hello', $this->node($id)->output_data['value']);
+        $this->assertSame(200, AiCall::sole()->estimated_cost_micros);
+    }
+
     public function test_json_answer_is_checked_against_the_fields(): void
     {
         $json = [
@@ -169,6 +197,7 @@ class AiNodeTest extends TestCase
     {
         return [
             'bad key' => [401, ['error' => 'secret'], 'rejected', 'The AI provider rejected the API key. Check the credential.'],
+            'no credit' => [402, [], 'rejected', 'Your account with the AI provider has no credit left, or its plan does not include this.'],
             'unknown model' => [404, [], 'rejected', 'The AI provider does not offer this model to your account.'],
             'bad request' => [400, [], 'rejected', 'The AI provider rejected the request. Check the model and its settings.'],
             'outage' => [500, [], 'unknown', 'The AI provider gave no usable answer. The request may have been processed, so it was not sent again.'],

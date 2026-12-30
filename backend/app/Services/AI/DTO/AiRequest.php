@@ -20,5 +20,26 @@ final readonly class AiRequest
 
         // Seconds. Without it, ai.http_timeout.
         public ?int $timeout = null,
+
+        // The Azure resource name or AWS region of the credential.
+        public ?string $location = null,
+
+        // Only for speech.
+        public ?string $voice = null,
     ) {}
+
+    /** For providers that need or advise a description of the JSON answer. */
+    public function instructionsWithSchema(): string
+    {
+        if ($this->schema === null) {
+            return $this->instructions;
+        }
+
+        return $this->instructions
+            ."\n\nAnswer only with a JSON object that matches this JSON Schema:\n"
+            .json_encode(
+                $this->schema,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+    }
 }

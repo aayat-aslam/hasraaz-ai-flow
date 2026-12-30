@@ -51,7 +51,7 @@ class ProviderHttp
 
             $outcome = in_array(
                 $status,
-                [400, 401, 403, 404, 422, 429],
+                [400, 401, 402, 403, 404, 422, 429],
                 true
             ) ? 'rejected' : 'unknown';
 

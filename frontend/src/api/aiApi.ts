@@ -32,6 +32,7 @@ export const aiApi = {
             provider: AiProvider;
             name: string;
             api_key: string;
+            location?: string;
         }
     ) {
         const response = await api.post<{

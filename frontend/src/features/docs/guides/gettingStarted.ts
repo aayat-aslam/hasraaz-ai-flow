@@ -59,7 +59,7 @@ export const gettingStarted: Guide = {
                         ["[AI Assistant](/assistant)", "Describe what you need and get a workflow drafted."],
                         ["[Monitoring](/monitoring)", "See what ran, what failed and why."],
                         ["[Integrations](/integrations)", "Connect Google Sheets, Gmail, Slack and other services."],
-                        ["[AI Providers](/ai/providers)", "Add your OpenAI, Claude or Gemini key."],
+                        ["[AI Providers](/ai/providers)", "Add your key for OpenAI, Claude, Gemini or another provider."],
                         ["[AI Usage](/ai/usage)", "See AI calls, tokens and estimated cost."],
                         ["[Billing](/billing) and [Pricing](/pricing)", "See your plan and invoices, or choose another plan."],
                     ],

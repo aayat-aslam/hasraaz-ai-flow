@@ -192,3 +192,20 @@ it("says when the lists can't be loaded", async () => {
 
     expect(await screen.findByRole("alert")).toBeTruthy();
 });
+
+it("asks ElevenLabs for a voice instead of a prompt", async () => {
+    const onChange = show({ provider: "elevenlabs", voice_id: "" });
+    await screen.findByText("Select model");
+
+    expect(screen.queryByLabelText("Prompt")).toBeNull();
+    expect(screen.queryByLabelText("Response Format")).toBeNull();
+    expect(screen.queryByLabelText("Maximum Output Tokens")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(/^Voice ID/), {
+        target: { value: " abc123DEF456 " },
+    });
+    expect(onChange).toHaveBeenCalledWith(
+        { provider: "elevenlabs", voice_id: "abc123DEF456" },
+        "voice_id"
+    );
+});

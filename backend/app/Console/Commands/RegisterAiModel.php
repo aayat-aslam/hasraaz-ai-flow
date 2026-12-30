@@ -41,7 +41,7 @@ class RegisterAiModel extends Command
                 'required',
                 'string',
                 'max:150',
-                'regex:/^[A-Za-z0-9._-]+$/',
+                'regex:'.config('ai.model_pattern'),
             ],
             'name' => 'required|string|max:150',
             'max_output' => 'required|integer|min:1|max:'

@@ -21,5 +21,8 @@ final readonly class AiResponse
 
         // Why the answer is incomplete: "length", "refused" or null.
         public ?string $incompleteReason = null,
+
+        // An MP3 file, only from speech models.
+        public ?string $audio = null,
     ) {}
 }

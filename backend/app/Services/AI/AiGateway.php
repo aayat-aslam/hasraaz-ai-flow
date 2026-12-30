@@ -43,14 +43,17 @@ class AiGateway
             $node['data']
         );
 
-        [$input, $images] = RunFiles::extract(
-            $input,
-            WorkflowExecution::query()
-                ->whereKey($context->executionId)
-                ->value('organization_id')
-        );
+        $organizationId = WorkflowExecution::query()
+            ->whereKey($context->executionId)
+            ->value('organization_id');
 
-        $serializedInput = json_encode(
+        $speech = isset($configuration['voice_id']);
+
+        [$input, $images] = $speech
+            ? [SpeechText::from($input), []]
+            : RunFiles::extract($input, $organizationId);
+
+        $serializedInput = $speech ? $input : json_encode(
             $input,
             JSON_THROW_ON_ERROR |
             JSON_UNESCAPED_UNICODE
@@ -73,7 +76,8 @@ class AiGateway
 
         // A token is at least one byte, so this is more than the text needs.
         // The rest is for what the provider adds to it.
-        $estimatedInputTokens = strlen(
+        // Speech is counted in characters.
+        $estimatedInputTokens = $speech ? mb_strlen($input) : strlen(
             json_encode(
                 [
                     'instructions' => $instructions,
@@ -112,7 +116,11 @@ class AiGateway
 
             schema: $configuration['schema'],
 
-            images: $images
+            images: $images,
+
+            location: $reservation['location'],
+
+            voice: $configuration['voice_id'] ?? null
         );
 
         $call = $reservation['call'];
@@ -174,12 +182,17 @@ class AiGateway
                 );
             }
 
-            $value = $request->schema !== null
-                ? StructuredSchema::parse(
+            $value = match (true) {
+                $response->audio !== null => RunFiles::storeAudio(
+                    $organizationId,
+                    $response->audio
+                ),
+                $request->schema !== null => StructuredSchema::parse(
                     $response->text,
                     $request->schema
-                )
-                : $response->text;
+                ),
+                default => $response->text,
+            };
 
             if (
                 strlen(
@@ -384,6 +397,8 @@ class AiGateway
                 'call' => $call,
 
                 'api_key' => $apiKey,
+
+                'location' => $credential->location,
 
                 'max_output_tokens' => $configuration['max_output_tokens'],
             ];

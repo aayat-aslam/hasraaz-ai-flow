@@ -8,8 +8,10 @@ use App\Models\Workflow;
 use App\Models\WorkflowExecution;
 use App\Services\Automation\ConditionOutcome;
 use App\Services\Execution\ExecutionEngine;
+use App\Services\Execution\RunFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -190,6 +192,34 @@ class WorkflowExecutionController extends Controller
 
                 'error_message' => $nodeExecution->error_message,
             ],
+        ]);
+    }
+
+    /** An audio file that a node of this run made. */
+    public function audio(
+        Request $request,
+        string $execution,
+        string $file
+    ) {
+        $model = $this->findExecution(
+            $request,
+            $execution
+        );
+
+        Gate::authorize(
+            'view',
+            $model->workflow
+        );
+
+        $path = RunFiles::audioPath(
+            $model->organization_id,
+            $file
+        );
+
+        abort_unless($path, 404);
+
+        return Storage::response($path, 'speech.mp3', [
+            'Content-Type' => 'audio/mpeg',
         ]);
     }
 

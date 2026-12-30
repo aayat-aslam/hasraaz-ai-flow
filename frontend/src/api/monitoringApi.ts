@@ -66,6 +66,20 @@ export const monitoringApi = {
         return response.data.data;
     },
 
+    async audio(
+        organizationId: string,
+        executionId: string,
+        file: string,
+        signal: AbortSignal
+    ): Promise<Blob> {
+        const response = await api.get(
+            `/executions/${executionId}/audio/${encodeURIComponent(file)}`,
+            { ...options(organizationId, signal), responseType: "blob" }
+        );
+
+        return response.data;
+    },
+
     /** What happened after the event `after`, the oldest first. */
     async events(
         organizationId: string,

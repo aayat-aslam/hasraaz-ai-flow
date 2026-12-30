@@ -34,6 +34,9 @@ const statuses: Record<AiCallStatus, { label: string; className: string }> = {
 const reasons: Record<string, string> = {
     provider_http_400: "The provider rejected the request.",
     provider_http_401: "The provider rejected the API key.",
+    provider_http_402: "Your provider account has no credit left, or its plan doesn't include this.",
+    provider_location_missing: "The connection has no valid Azure resource name or AWS region.",
+    provider_voice_not_found: "ElevenLabs doesn't have this voice for your account.",
     provider_http_403: "The provider rejected the API key.",
     provider_http_404: "Your account doesn't have this model.",
     provider_http_422: "The provider rejected the request.",

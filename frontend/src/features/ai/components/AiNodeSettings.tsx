@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { aiApi } from "../../../api/aiApi";
 import {
+    isSpeech,
     providerNames,
     type AiCredential,
     type AiModel,
@@ -217,6 +218,38 @@ export default function AiNodeSettings({
                 </select>
             </label>
 
+            {isSpeech(provider) ? (
+                <label className="block space-y-2">
+                    <span className="text-sm font-medium">Voice ID</span>
+
+                    <input
+                        disabled={readOnly}
+                        maxLength={64}
+                        spellCheck={false}
+                        value={String(data.voice_id ?? "")}
+                        onChange={event =>
+                            update("voice_id", event.target.value.trim())
+                        }
+                        className={fieldClass}
+                    />
+
+                    <span className="block text-xs text-gray-700">
+                        Open{" "}
+                        <a
+                            href="https://elevenlabs.io/app/voice-library"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-brand-blue underline"
+                        >
+                            your voices in ElevenLabs
+                        </a>
+                        , and choose Copy voice ID in the menu of a voice. The
+                        node reads the text of the node before it aloud, up to
+                        5,000 characters, and returns an MP3 file.
+                    </span>
+                </label>
+            ) : (
+                <>
             <label className="block space-y-2">
         <span className="text-sm font-medium">
           Prompt
@@ -310,6 +343,8 @@ export default function AiNodeSettings({
                     />
 
                 </label>
+            )}
+                </>
             )}
 
             <p className="text-xs text-gray-500">

@@ -4,6 +4,7 @@ import GlassCard from "../../../components/GlassCard";
 import { TILE_SHADOW } from "../../../utils/depth";
 import {
     providerColours,
+    providerLocations,
     providerNames,
     type AiCredential,
 } from "../types/ai";
@@ -29,7 +30,7 @@ export default function ConnectionCard({
     onRotate,
     onDisconnect,
 }: Props) {
-    const { name, provider, enabled, created_at, updated_at } = credential;
+    const { name, provider, location, enabled, created_at, updated_at } = credential;
 
     return (
         <GlassCard
@@ -73,6 +74,15 @@ export default function ConnectionCard({
             </div>
 
             <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                {location && (
+                    <div className="min-w-0">
+                        <dt className="text-gray-700">
+                            {providerLocations[provider]?.label}
+                        </dt>
+                        <dd className="break-words">{location}</dd>
+                    </div>
+                )}
+
                 <div>
                     <dt className="text-gray-700">Added</dt>
                     <dd>{date(created_at)}</dd>

@@ -131,14 +131,26 @@ export const nodeGuides: Guide[] = [
                     "panel-ai",
                     "AI Model settings with a structured answer",
                     LABEL,
-                    ["**Provider**", "OpenAI, Anthropic Claude or Google Gemini."],
+                    ["**Provider**", "The AI service to use, such as OpenAI, Anthropic Claude or Mistral AI."],
                     ["**API Connection**", "Your saved key for this provider."],
                     ["**AI Model**", "Smaller models are cheaper and faster. Larger ones handle harder tasks."],
                     ["**Prompt**", "Your instructions. The data of the node before is added by itself, so you don't have to paste it."],
                     ["**Maximum Output Tokens**", "Optional limit for the length of the answer. 100 tokens are about 75 English words."],
                     ["**Response Format**", "**Text** for one text, or **Structured JSON** for separate values."],
+                    ["**Voice ID**", "Only for ElevenLabs, instead of the prompt and the answer settings. Copy it from your voices in ElevenLabs."],
                     ["**JSON Fields**", "Only for Structured JSON: 1 to 12 names, each with the type `string`, `number`, `integer` or `boolean`."],
                 ),
+            ],
+        },
+        {
+            title: "Turn text into speech",
+            blocks: [
+                steps(
+                    "Connect a node that returns a text, such as another **AI Model** node.",
+                    "Add an **AI Model** node and choose **ElevenLabs**, your connection and a model.",
+                    "Paste the **Voice ID**. The node reads the text it gets aloud, up to 5,000 characters.",
+                ),
+                text("If the node before returns several fields, map the one to read to the name `text`. After the run, play or download the MP3 file under **Result** on the run's page. Audio files are kept for 7 days."),
             ],
         },
         {

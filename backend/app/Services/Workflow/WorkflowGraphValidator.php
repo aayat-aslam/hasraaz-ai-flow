@@ -41,7 +41,7 @@ class WorkflowGraphValidator
             ], [
                 'data' => [
                     'present',
-                    'array:label,provider,model,prompt,credential_id,response_format,max_output_tokens,schema_fields,input_mapping,output_mapping,needs_configuration,configuration_hint,_subflow_origin',
+                    'array:label,provider,model,prompt,credential_id,response_format,max_output_tokens,schema_fields,voice_id,input_mapping,output_mapping,needs_configuration,configuration_hint,_subflow_origin',
                 ],
                 'data.label' => 'nullable|string|max:120',
                 'data.provider' => 'nullable|string|max:30',
@@ -52,6 +52,7 @@ class WorkflowGraphValidator
                 'data.max_output_tokens' => 'nullable|integer|min:1|max:'
                     .config('ai.max_output_tokens'),
                 'data.schema_fields' => 'nullable|string|max:4000',
+                'data.voice_id' => 'nullable|string|max:64',
                 'data.input_mapping' => 'nullable|string|max:4096',
                 'data.output_mapping' => 'nullable|string|max:4096',
                 // Set by an import, the AI assistant and SubworkflowCompiler.
@@ -217,9 +218,13 @@ class WorkflowGraphValidator
 
             $rules = match ($node['type']) {
                 'ai' => [
-                    'provider' => 'required|in:openai,anthropic,gemini',
+                    'provider' => 'required|in:'.implode(',', config('ai.providers')),
                     'model' => 'required|string|max:150',
-                    'prompt' => 'required|string|max:16000',
+                    'prompt' => in_array(
+                        $node['data']['provider'] ?? null,
+                        config('ai.speech_providers'),
+                        true
+                    ) ? 'nullable|string|max:16000' : 'required|string|max:16000',
                 ],
 
                 'trigger' => [

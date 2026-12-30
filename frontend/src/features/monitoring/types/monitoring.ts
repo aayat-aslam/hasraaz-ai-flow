@@ -148,3 +148,10 @@ export interface MonitoringDashboard {
     }[];
     incidents: { open: number; latest: Incident[] };
 }
+
+/** What a speech model returns: a reference to its MP3 file. */
+export interface AudioFile {
+    file: string;
+    name: string;
+    type: "audio/mpeg";
+}
