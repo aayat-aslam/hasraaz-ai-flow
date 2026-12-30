@@ -2,6 +2,8 @@ import type {
     WorkflowNode,
 } from "../../types/workflow";
 
+import { TriangleAlert } from "lucide-react";
+
 import AiNodeSettings from "../../../ai/components/AiNodeSettings";
 
 import AutomationNodeSettings from "./AutomationNodeSettings";
@@ -10,6 +12,7 @@ import ConnectorNodeSettings from '../../../integrations/components/ConnectorNod
 import SubworkflowConfiguration from "./SubworkflowConfiguration";
 import { PLAIN_BUTTON } from "../../../../utils/depth";
 import { NODE_REGISTRY } from "../utils/graph";
+import type { InputAdvice } from "../utils/inputAdvice";
 import { describeNode } from "../utils/nodeLogic";
 
 interface Props {
@@ -19,6 +22,7 @@ interface Props {
     // Only matters on small screens. Large ones always show the panel.
     open: boolean;
     readOnly: boolean;
+    advice?: InputAdvice | null;
 
     onChange: (
         data: Record<string, unknown>,
@@ -34,6 +38,7 @@ export default function NodeConfiguration({
                                               node,
                                               open,
                                               readOnly,
+                                              advice,
                                               onChange,
                                               onDelete,
                                           }: Props) {
@@ -158,6 +163,41 @@ export default function NodeConfiguration({
                             </button>
                         )}
                     </div>
+                )}
+
+                {advice && (
+                    <section
+                        aria-label="Warning"
+                        className="space-y-2 rounded-lg border border-brand-red-dark bg-brand-red-light p-3 text-sm text-slate-900"
+                    >
+                        <h3 className="flex items-start gap-2 font-semibold text-brand-red-dark">
+                            <TriangleAlert
+                                aria-hidden="true"
+                                size={18}
+                                className="mt-px shrink-0"
+                            />
+                            This node will fail when it runs
+                        </h3>
+
+                        <p className="break-words">{advice.problem}</p>
+
+                        <p className="break-words">
+                            <strong>To fix it: </strong>
+                            {advice.fix}
+                        </p>
+
+                        {advice.mapping && !readOnly && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    update("input_mapping", advice.mapping!)
+                                }
+                                className="mt-1 w-full rounded-lg bg-brand-red-dark px-3 py-2 text-sm font-medium text-white transition hover:brightness-110"
+                            >
+                                Fill in the input mapping
+                            </button>
+                        )}
+                    </section>
                 )}
 
                 {input("label", "Node Label")}

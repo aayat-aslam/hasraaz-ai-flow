@@ -88,7 +88,7 @@ export function fieldLabel(name: string): string {
     return words[0].toUpperCase() + words.slice(1);
 }
 
-function parseObject(raw: unknown): unknown {
+export function parseObject(raw: unknown): unknown {
     try {
         return typeof raw === "string" && raw ? JSON.parse(raw) : null;
     } catch {

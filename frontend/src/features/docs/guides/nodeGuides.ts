@@ -179,6 +179,7 @@ export const nodeGuides: Guide[] = [
                 ),
                 text("If the next node needs a name for a plain text, such as `text` for a Slack message, add this **Input mapping** there:"),
                 code("Input mapping of the next node", '{ "text": "$" }'),
+                text("The builder shows a red warning on an integration node that needs this. Select the node and click **Fill in the input mapping**. If the action needs several fields, such as a title and a text, use **Structured JSON** instead."),
             ],
         },
         {
@@ -740,6 +741,7 @@ export const nodeGuides: Guide[] = [
             ["A service returned status 401 or 403", "The token is wrong, has expired or lacks a permission. Disconnect it on [Integrations](/integrations), connect it again with a new token and choose the new connection in the node."],
             ["A service returned status 404", "Check the IDs in the parameters, and that the token has access to that page, repository or base."],
             ["The connection isn't in the list", "Choose the action first. Only connections of that service are shown."],
+            ["The text field is required", "The node before passes on data without the name `text`. If it is an AI answer, use the input mapping `{ \"text\": \"$\" }`."],
             ["Mapping field is missing", "The data has no field with that name. Click **Show data** on the node before."],
         ),
     ]),
