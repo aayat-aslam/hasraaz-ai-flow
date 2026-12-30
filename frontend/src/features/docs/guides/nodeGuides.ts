@@ -650,7 +650,7 @@ export const nodeGuides: Guide[] = [
                     ["**Connector action**", "What to do, such as **Send channel message**."],
                     ["**Connection**", "Which saved connection to use. **Manage connections** opens the list."],
                     ["**Action parameters (JSON)**", "Where to send or read. **Insert example parameters** fills in the right names for the action."],
-                    ["**Input mapping (JSON)**", "Gives the data the names that the action expects."],
+                    ["**Input mapping (JSON)**", "Gives the data the names that the action expects. See [Data mapping](/docs/data-mapping)."],
                 ),
             ],
         },

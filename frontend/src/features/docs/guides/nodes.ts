@@ -42,7 +42,7 @@ export const nodes: Guide = {
                 },
                 {
                     type: "text",
-                    text: "A mapping gives new names to values: the new name on the left, the field path on the right. Leave it empty to keep the data as it is. One mapping can have up to 16 fields.",
+                    text: "A mapping gives new names to values: the new name on the left, the field path on the right. Leave it empty to keep the data as it is. One mapping can have up to 16 fields. [Data mapping](/docs/data-mapping) explains both with examples.",
                 },
                 {
                     type: "code",
