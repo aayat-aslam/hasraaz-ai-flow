@@ -4,8 +4,10 @@ namespace App\Services\Workflow;
 
 use App\Models\Workflow;
 use App\Models\WorkflowVersion;
+use App\Services\Automation\NodeConfiguration;
 use App\Services\Connectors\ConnectorConfiguration;
 use App\Services\Execution\NodeRegistry;
+use App\Services\Execution\SubworkflowCompiler;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -13,7 +15,8 @@ class WorkflowService
 {
     public function __construct(
         private readonly WorkflowGraphValidator $validator,
-        private readonly NodeRegistry $registry
+        private readonly NodeRegistry $registry,
+        private readonly SubworkflowCompiler $compiler
     ) {}
 
     public function list(
@@ -85,6 +88,9 @@ class WorkflowService
                 $expectedRevision
             );
 
+            // Nobody may write the internals of a compiled graph.
+            $this->compiler->assertAuthoredGraph($definition);
+
             $lockedWorkflow->draft_definition = $definition;
             $lockedWorkflow->status = 'draft';
             $lockedWorkflow->revision++;
@@ -118,7 +124,36 @@ class WorkflowService
                 $expectedRevision
             );
 
-            $definition = $lockedWorkflow->draft_definition;
+            $sourceDefinition = $lockedWorkflow->draft_definition;
+
+            $this->compiler->assertAuthoredGraph($sourceDefinition);
+            $this->validator->validateStructure($sourceDefinition);
+
+            // Here the message can still name the node.
+            foreach ($sourceDefinition['nodes'] as $node) {
+                if ($node['type'] === 'subworkflow') {
+                    NodeConfiguration::validate($node);
+                }
+            }
+
+            // Sub-workflows become part of the graph, so a run never depends
+            // on what happens to them later.
+            [
+                'definition' => $definition,
+                'dependencies' => $dependencies,
+            ] = $this->compiler->compile(
+                $lockedWorkflow,
+                $sourceDefinition
+            );
+
+            foreach ($definition['nodes'] as $node) {
+                if (($node['data']['needs_configuration'] ?? false) === true) {
+                    NodeConfiguration::invalidNode(
+                        $node,
+                        'This node was imported and has to be configured.'
+                    );
+                }
+            }
 
             $this->validator->validateForPublishing(
                 $definition
@@ -148,6 +183,8 @@ class WorkflowService
                 'workflow_id' => $lockedWorkflow->id,
                 'version' => ((int) $lastVersion) + 1,
                 'definition' => $definition,
+                'source_definition' => $sourceDefinition,
+                'subflow_dependencies' => $dependencies,
 
                 'checksum' => hash(
                     'sha256',

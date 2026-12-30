@@ -6,6 +6,7 @@ use App\Services\Automation\Http\UrlPolicy;
 use App\Services\Connectors\ConnectorConfiguration;
 use App\Services\Execution\FieldPath;
 use App\Services\Workflow\NodeName;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use JsonException;
 
@@ -103,6 +104,20 @@ class NodeConfiguration
             case 'connector':
 
                 ConnectorConfiguration::parse($node);
+
+                break;
+
+            case 'subworkflow':
+
+                Validator::make($data, [
+                    'workflow_version_id' => ['required', 'uuid'],
+                ], [
+                    'workflow_version_id.*' => 'Choose a published workflow.',
+                ])->validate();
+
+                break;
+
+            case 'subflow_boundary':
 
                 break;
         }

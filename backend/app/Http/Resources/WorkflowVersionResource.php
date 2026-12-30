@@ -13,7 +13,9 @@ class WorkflowVersionResource extends JsonResource
             'id' => $this->id,
             'workflow_id' => $this->workflow_id,
             'version' => $this->version,
-            'definition' => $this->definition,
+            // As the user made it. Runs use the compiled definition.
+            'definition' => $this->source_definition ?? $this->definition,
+            'subflow_dependencies' => $this->subflow_dependencies ?? [],
             'checksum' => $this->checksum,
             'created_by' => $this->created_by,
             'published_at' => $this->published_at,

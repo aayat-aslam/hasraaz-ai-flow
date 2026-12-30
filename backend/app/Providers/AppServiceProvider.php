@@ -5,12 +5,14 @@ namespace App\Providers;
 use App\Models\Workflow;
 use App\Policies\OrganizationBillingPolicy;
 use App\Policies\WorkflowPolicy;
+use App\Policies\WorkflowTemplatePolicy;
 use App\Services\Automation\AutomationNodeRunner;
 use App\Services\Automation\Http\HttpRequestRunner;
 use App\Services\Connectors\ConnectorNodeRunner;
 use App\Services\Connectors\ConnectorRegistry;
 use App\Services\Execution\NodeRegistry;
 use App\Services\Execution\Nodes\AiNodeRunner;
+use App\Services\Execution\Runners\SubflowBoundaryRunner;
 use App\Services\Monitoring\OperationalIncidents;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -79,6 +81,11 @@ class AppServiceProvider extends ServiceProvider
                     )
                 );
 
+                $registry->register(
+                    'subflow_boundary',
+                    app(SubflowBoundaryRunner::class)
+                );
+
                 return $registry;
             }
         );
@@ -130,6 +137,31 @@ class AppServiceProvider extends ServiceProvider
         Gate::define(
             'billing.manage',
             [OrganizationBillingPolicy::class, 'manage']
+        );
+
+        Gate::define(
+            'templates.browse',
+            [WorkflowTemplatePolicy::class, 'browse']
+        );
+
+        Gate::define(
+            'templates.create',
+            [WorkflowTemplatePolicy::class, 'create']
+        );
+
+        Gate::define(
+            'templates.update',
+            [WorkflowTemplatePolicy::class, 'update']
+        );
+
+        Gate::define(
+            'templates.share',
+            [WorkflowTemplatePolicy::class, 'share']
+        );
+
+        Gate::define(
+            'templates.archive',
+            [WorkflowTemplatePolicy::class, 'archive']
         );
     }
 }

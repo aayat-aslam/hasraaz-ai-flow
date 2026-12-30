@@ -23,6 +23,8 @@ use App\Services\Execution\ExecutionEngine;
 use App\Services\Execution\NodeRegistry;
 use App\Services\Monitoring\OperationalIncidents;
 use App\Services\OrganizationService;
+use App\Services\Templates\TemplateService;
+use App\Services\Templates\WorkflowImportService;
 use App\Services\Workflow\WorkflowService;
 use Closure;
 use Illuminate\Console\Command;
@@ -226,6 +228,7 @@ class DemoData extends Command
             ->update(['enabled' => false, 'api_key' => null]);
 
         $this->workflowsAndRuns($company, $users, $keys);
+        $this->templates($company, $agency, $users);
         $this->incidents($company);
         $this->frameworkTables($owner);
 
@@ -515,6 +518,43 @@ class DemoData extends Command
         ] as [$status, $body, $days]) {
             $this->runWorkflow($alert, $owner, ['text' => 'New order: 59 USD'], days: $days, answer: compact('status', 'body'));
         }
+    }
+
+    /** A template of the first organization that the second one installed. */
+    private function templates(
+        Organization $company,
+        Organization $agency,
+        Collection $users
+    ): void {
+        $this->at(days: 6);
+
+        $version = app(TemplateService::class)->create(
+            Workflow::where('organization_id', $company->id)
+                ->where('name', 'Urgent ticket check')->firstOrFail(),
+            $users['owner'],
+            [
+                'name' => 'Urgent ticket check',
+                'description' => 'Picks out the message of high priority tickets.',
+                'category' => 'support',
+            ]
+        );
+        app(TemplateService::class)->share(
+            $version->template,
+            $version->id,
+            $agency->id,
+            $users['owner']
+        );
+
+        $this->at(days: 5);
+        app(WorkflowImportService::class)->createDraft(
+            $agency->id,
+            $users['agency'],
+            'Urgent ticket check',
+            $version->definition,
+            (string) Str::uuid(),
+            'template',
+            $version->id
+        );
     }
 
     private function join(
@@ -892,14 +932,32 @@ class DemoData extends Command
      * PostgreSQL protects published versions from being deleted. That is only
      * lifted for this one statement, inside the transaction of remove().
      */
-    private function deleteVersions(Collection $workflows): void
+    private function deleteVersions(string $table, string $column, Collection $ids): void
     {
         $protect = fn (string $action) => DB::getDriverName() === 'pgsql' &&
-            DB::statement("ALTER TABLE workflow_versions {$action} TRIGGER workflow_versions_immutable");
+            DB::statement("ALTER TABLE {$table} {$action} TRIGGER {$table}_immutable");
 
         $protect('DISABLE');
-        DB::table('workflow_versions')->whereIn('workflow_id', $workflows)->delete();
+        DB::table($table)->whereIn($column, $ids)->delete();
         $protect('ENABLE');
+    }
+
+    private function removeTemplates(Collection $organizations, Collection $workflows): void
+    {
+        $templates = DB::table('workflow_templates')
+            ->whereIn('organization_id', $organizations)->pluck('id');
+
+        DB::table('workflow_imports')->whereIn('workflow_id', $workflows)->delete();
+        // A workflow that a real organization made from a demo template stays.
+        DB::table('workflow_imports')
+            ->whereIn('template_version_id', DB::table('workflow_template_versions')
+                ->whereIn('template_id', $templates)->select('id'))
+            ->update(['template_version_id' => null]);
+        DB::table('workflow_template_shares')->whereIn('template_id', $templates)->delete();
+        DB::table('workflow_templates')->whereIn('id', $templates)
+            ->update(['marketplace_version_id' => null]);
+        $this->deleteVersions('workflow_template_versions', 'template_id', $templates);
+        DB::table('workflow_templates')->whereIn('id', $templates)->delete();
     }
 
     /**
@@ -957,7 +1015,8 @@ class DemoData extends Command
             DB::table('workflow_executions')->whereIn('id', $executions)->delete();
             DB::table('workflows')->whereIn('id', $workflows)
                 ->update(['published_version_id' => null]);
-            $this->deleteVersions($workflows);
+            $this->deleteVersions('workflow_versions', 'workflow_id', $workflows);
+            $this->removeTemplates($organizations, $workflows);
             DB::table('workflows')->whereIn('id', $workflows)->delete();
             DB::table('ai_credentials')->whereIn('organization_id', $organizations)->delete();
             DB::table('ai_credentials')->whereIn('id', $this->demoCredentials())
