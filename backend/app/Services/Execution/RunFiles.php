@@ -6,10 +6,11 @@ use App\Exceptions\Execution\NodeFailedException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
- * Images given to a run. The input only holds a reference to the file, as it
- * is limited to 64 KiB. Each organization has its own folder.
+ * Images given to a run and audio made by it. The data only holds a reference to
+ * the file, as it is limited to 64 KiB. Each organization has its own folder.
  */
 class RunFiles
 {
@@ -46,6 +47,35 @@ class RunFiles
             'name' => Str::limit($name, 100),
             'type' => self::TYPES[pathinfo($path, PATHINFO_EXTENSION)],
         ];
+    }
+
+    /** The reference to return as a node's result. */
+    public static function storeAudio(
+        string $organizationId,
+        string $audio
+    ): array {
+        $file = Str::random(40).'.mp3';
+
+        if (! Storage::put(self::FOLDER."/{$organizationId}/{$file}", $audio)) {
+            throw new RuntimeException('The audio could not be saved.');
+        }
+
+        return [
+            'file' => $file,
+            'name' => 'speech.mp3',
+            'type' => 'audio/mpeg',
+        ];
+    }
+
+    /** Only names made by storeAudio(), so no other file can be read. */
+    public static function audioPath(
+        string $organizationId,
+        string $file
+    ): ?string {
+        $path = self::FOLDER."/{$organizationId}/{$file}";
+
+        return preg_match('/^[A-Za-z0-9]{40}\.mp3\z/', $file)
+            && Storage::exists($path) ? $path : null;
     }
 
     /**

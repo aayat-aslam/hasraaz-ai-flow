@@ -3,7 +3,7 @@ import type { Guide } from "../types";
 export const aiProviders: Guide = {
     slug: "ai-providers",
     title: "AI providers and usage",
-    summary: "Add a key for OpenAI, Claude or Gemini, and keep an eye on the cost.",
+    summary: "Add a key for one of twelve AI providers, and keep an eye on the cost.",
     sections: [
         {
             title: "Add a provider key",
@@ -15,7 +15,7 @@ export const aiProviders: Guide = {
                 {
                     type: "steps",
                     items: [
-                        "Open [AI Providers](/ai/providers) and click **Add key** on OpenAI, Anthropic Claude or Google Gemini.",
+                        "Open [AI Providers](/ai/providers) and click **Add key** on the provider you want to use.",
                         "Enter a **Connection name** that says what the key is for, such as `Support team key`.",
                         "If you have no key yet, open the **Get a key from** link and create one in your provider account.",
                         "Paste it into **API key** and click **Save Credential**.",
@@ -25,6 +25,25 @@ export const aiProviders: Guide = {
                 {
                     type: "note",
                     text: "Keys are stored encrypted and never shown again. Saving doesn't test the key, so run a small workflow to check it.",
+                },
+            ],
+        },
+        {
+            title: "Which providers you can use",
+            blocks: [
+                {
+                    type: "list",
+                    items: [
+                        "OpenAI, Anthropic Claude, Google Gemini, DeepSeek, Perplexity, ElevenLabs, Mistral AI, NVIDIA, Meta and Together AI need only an API key.",
+                        "**Perplexity** searches the web before it answers. Each search costs a little extra, which is not part of the estimated cost.",
+                        "**ElevenLabs** reads a text aloud instead of writing one. See [AI Model](/docs/node-ai).",
+                        "**Microsoft** also needs your **Azure resource name**, the first part of your endpoint before `.openai.azure.com`. In Azure, give the deployment the same name as the model, such as `gpt-4.1-mini`.",
+                        "**Amazon Web Services** also needs the **AWS region** where you use Amazon Bedrock, such as `us-east-1`. Create a long-term Bedrock API key, because short-term keys stop working after 12 hours.",
+                    ],
+                },
+                {
+                    type: "note",
+                    text: "The resource name or region can't be changed later. To use another one, add a new connection.",
                 },
             ],
         },
@@ -43,7 +62,7 @@ export const aiProviders: Guide = {
                     type: "text",
                     text: "**Available Models** on the AI Providers page compares the models by price, longest answer and answer formats.",
                 },
-                { type: "image", name: "providers", alt: "The AI Providers page with keys and the available models" },
+                { type: "image", name: "providers", alt: "The AI Providers page with the providers and their status" },
             ],
         },
         {

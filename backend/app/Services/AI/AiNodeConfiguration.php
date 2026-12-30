@@ -16,6 +16,22 @@ class AiNodeConfiguration
         $data['response_format'] =
             $data['response_format'] ?? 'text';
 
+        $speech = in_array(
+            $data['provider'] ?? null,
+            config('ai.speech_providers'),
+            true
+        );
+
+        if ($speech) {
+            // Settings left from another provider.
+            $data = [
+                ...$data,
+                'prompt' => '',
+                'response_format' => 'text',
+                'max_output_tokens' => null,
+            ];
+        }
+
         $validated = Validator::make($data, [
             'provider' => [
                 'required',
@@ -26,7 +42,7 @@ class AiNodeConfiguration
                 'required',
                 'string',
                 'max:150',
-                'regex:/^[A-Za-z0-9._-]+$/',
+                'regex:'.config('ai.model_pattern'),
             ],
 
             'credential_id' => [
@@ -35,10 +51,14 @@ class AiNodeConfiguration
             ],
 
             'prompt' => [
-                'required',
+                $speech ? 'nullable' : 'required',
                 'string',
                 'max:16000',
             ],
+
+            'voice_id' => $speech
+                ? ['required', 'string', 'regex:/^[A-Za-z0-9]{10,64}\z/']
+                : ['exclude'],
 
             'max_output_tokens' => [
                 'nullable',
@@ -60,6 +80,8 @@ class AiNodeConfiguration
             ],
         ], [
             'credential_id.required' => 'Choose an AI credential.',
+            'voice_id.required' => 'Enter the ID of a voice.',
+            'voice_id.regex' => 'A voice ID has only letters and digits. Copy it from ElevenLabs.',
             'model.required' => 'Choose an AI model.',
             'schema_fields.required_if' => 'Enter the fields the JSON answer should have.',
         ])->validate();

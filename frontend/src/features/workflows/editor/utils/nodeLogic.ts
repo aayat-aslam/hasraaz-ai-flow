@@ -1,3 +1,4 @@
+import { isSpeech } from "../../../ai/types/ai";
 import type { WorkflowNodeType } from "../../types/workflow";
 import { isFieldPath } from "./fieldPath";
 import { fieldsProblem, parseFields } from "../../utils/inputFields";
@@ -101,6 +102,13 @@ function describeSettings(
             if (!value("credential_id")) {
                 return incomplete("Choose an API connection");
             }
+
+            if (isSpeech(data.provider)) {
+                return value("voice_id")
+                    ? { text: `Read the text aloud with ${value("model")}` }
+                    : incomplete("Enter a voice ID");
+            }
+
             if (!value("prompt")) return incomplete("Write a prompt");
 
             const format = value("response_format") === "json" ? " for JSON" : "";

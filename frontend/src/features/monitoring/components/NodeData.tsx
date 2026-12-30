@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { monitoringApi } from "../../../api/monitoringApi";
 import CodeBlock from "../../../components/CodeBlock";
 import { splitCode } from "../../../utils/codeBlocks";
-import type { NodeData as Data } from "../types/monitoring";
+import type { AudioFile, NodeData as Data } from "../types/monitoring";
+import AudioResult from "./AudioResult";
 import ConditionResult from "./ConditionResult";
 
 const isEmpty = (value: unknown) =>
@@ -11,7 +12,15 @@ const isEmpty = (value: unknown) =>
     value === "" ||
     (typeof value === "object" && Object.keys(value).length === 0);
 
-/** Data that is one field with a text, such as a summary, is shown as that text. */
+const isAudio = (value: unknown): value is AudioFile =>
+    typeof value === "object" &&
+    value !== null &&
+    "file" in value &&
+    typeof value.file === "string" &&
+    "type" in value &&
+    value.type === "audio/mpeg";
+
+/** Data that is one field with a text or audio is shown as that text or audio. */
 function message(value: unknown) {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
         return value;
@@ -19,13 +28,32 @@ function message(value: unknown) {
 
     const fields = Object.values(value);
 
-    return fields.length === 1 && typeof fields[0] === "string"
+    return fields.length === 1 &&
+        (typeof fields[0] === "string" || isAudio(fields[0]))
         ? fields[0]
         : value;
 }
 
-function Value({ label, value: data }: { label: string; value: unknown }) {
+interface ValueProps {
+    organizationId: string;
+    executionId: string;
+    label: string;
+    value: unknown;
+}
+
+function Value({ organizationId, executionId, label, value: data }: ValueProps) {
     const value = message(data);
+
+    if (isAudio(value)) {
+        return (
+            <AudioResult
+                organizationId={organizationId}
+                executionId={executionId}
+                label={label}
+                audio={value}
+            />
+        );
+    }
 
     if (isEmpty(value)) {
         return <p className="text-sm text-gray-700">Empty</p>;
@@ -148,7 +176,12 @@ export default function NodeData({
             {showInput && !(isFinal && showResult && repeats) && (
                 <div>
                     <h4 className="mb-1 text-sm font-medium">Input</h4>
-                    <Value label={`Input of ${name}`} value={data.input} />
+                    <Value
+                        organizationId={organizationId}
+                        executionId={executionId}
+                        label={`Input of ${name}`}
+                        value={data.input}
+                    />
                 </div>
             )}
 
@@ -167,6 +200,8 @@ export default function NodeData({
                         </h4>
                     )}
                     <Value
+                        organizationId={organizationId}
+                        executionId={executionId}
                         label={`${resultLabel} of ${name}`}
                         value={data.output}
                     />

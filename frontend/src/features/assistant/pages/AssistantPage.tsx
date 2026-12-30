@@ -1,3 +1,5 @@
+import { providerNames, type AiProvider } from '../../ai/types/ai';
+
 import {
     useEffect,
     useRef,
@@ -569,7 +571,7 @@ function AssistantContent({
                                 key={model.id}
                                 value={model.id}
                             >
-                                {model.provider} — {model.name}
+                                {providerNames[model.provider as AiProvider] ?? model.provider} — {model.name}
                             </option>
                         ))}
                     </select>

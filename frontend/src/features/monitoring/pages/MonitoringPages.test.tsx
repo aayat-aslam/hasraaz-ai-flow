@@ -24,6 +24,7 @@ vi.mock("../../../api/monitoringApi", () => ({
         snapshot: vi.fn(),
         events: vi.fn(),
         nodeData: vi.fn(),
+        audio: vi.fn(),
     },
 }));
 
@@ -396,6 +397,37 @@ describe("node data", () => {
         expect(
             screen.getByRole("region", { name: "Result of Done" }).textContent
         ).toBe("Short.");
+    });
+
+    it("plays an audio result, and says when it is gone", async () => {
+        URL.createObjectURL = vi.fn(() => "blob:audio");
+        URL.revokeObjectURL = vi.fn();
+        finished();
+        vi.mocked(nodeData).mockResolvedValue({
+            input: null,
+            output: { file: "a.mp3", name: "speech.mp3", type: "audio/mpeg" },
+        });
+        vi.mocked(monitoringApi.audio).mockResolvedValue(new Blob(["x"]));
+        await open("/executions/run/monitor");
+        await later(0);
+
+        expect(vi.mocked(monitoringApi.audio).mock.calls[0].slice(0, 3)).toEqual([
+            "org", "run", "a.mp3",
+        ]);
+        expect(
+            screen.getByLabelText("Result of Done").getAttribute("src")
+        ).toBe("blob:audio");
+        expect(
+            screen.getByRole("link", { name: "Download" }).getAttribute("download")
+        ).toBe("speech.mp3");
+
+        cleanup();
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:audio");
+
+        vi.mocked(monitoringApi.audio).mockRejectedValue(new Error("404"));
+        await open("/executions/run/monitor");
+        await later(0);
+        expect(screen.getByText(/kept for 7 days/)).toBeTruthy();
     });
 
     it("closes the result and opens it again without loading it again", async () => {

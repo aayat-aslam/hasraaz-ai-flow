@@ -1,5 +1,5 @@
 import GlassCard from "../../../components/GlassCard";
-import { providerNames, type AiModel, type AiProvider } from "../types/ai";
+import { isSpeech, providerNames, type AiModel, type AiProvider } from "../types/ai";
 import { usd } from "../utils/format";
 import ProviderLogo from "./ProviderLogo";
 
@@ -59,21 +59,32 @@ export default function ModelTable({ models, connected }: Props) {
                                 </td>
 
                                 <td className="p-4 whitespace-nowrap">
-                                    {model.supports_structured_output
-                                        ? "Text, JSON"
-                                        : "Text"}
+                                    {isSpeech(model.provider)
+                                        ? "Audio"
+                                        : model.supports_structured_output
+                                          ? "Text, JSON"
+                                          : "Text"}
                                 </td>
 
                                 <td className="p-4 text-right tabular-nums">
-                                    {model.max_output_tokens.toLocaleString()}
+                                    {isSpeech(model.provider)
+                                        ? "–"
+                                        : model.max_output_tokens.toLocaleString()}
                                 </td>
 
                                 <td className="p-4 text-right tabular-nums">
                                     {price(model.input_price_micros_per_million)}
+                                    {isSpeech(model.provider) && (
+                                        <p className="text-xs whitespace-nowrap text-gray-700">
+                                            per 1M characters
+                                        </p>
+                                    )}
                                 </td>
 
                                 <td className="p-4 text-right tabular-nums">
-                                    {price(model.output_price_micros_per_million)}
+                                    {isSpeech(model.provider)
+                                        ? "–"
+                                        : price(model.output_price_micros_per_million)}
                                 </td>
                             </tr>
                         ))}

@@ -11,7 +11,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aiApi } from "../../../api/aiApi";
 import { useAuthStore } from "../../auth/authStore";
-import type { AiCredential, AiModel, AiUsage } from "../types/ai";
+import {
+    providerNames,
+    type AiCredential,
+    type AiModel,
+    type AiProvider,
+    type AiUsage,
+} from "../types/ai";
 import AiProvidersPage from "./AiProvidersPage";
 import AiUsagePage from "./AiUsagePage";
 
@@ -196,7 +202,7 @@ describe("AI Providers", () => {
         const card = async (name: string) =>
             (await screen.findByRole("article", { name })).textContent;
 
-        expect(await card("OpenAI")).toContain("Ready2 active keys · 1 model");
+        expect(await card("OpenAI")).toContain("2 active keys · 1 modelReady");
         expect(await card("Google Gemini")).toContain("Needs a key");
         expect(await card("Anthropic Claude")).toContain("No models");
     });
@@ -209,7 +215,7 @@ describe("AI Providers", () => {
         open();
 
         const card = await screen.findByRole("article", { name: "OpenAI" });
-        expect(card.textContent).toContain("Needs a key0 active keys");
+        expect(card.textContent).toContain("0 active keys · 1 modelNeeds a key");
         expect(screen.getByText("Add New Key")).toBeTruthy();
     });
 
@@ -261,6 +267,50 @@ describe("AI Providers", () => {
         // A rotation uses the connection's provider, not the selected one.
         fireEvent.click(screen.getAllByText("Rotate Key")[0]);
         expect(keyField().placeholder).toBe("Enter OpenAI API key");
+    });
+
+    it.each([
+        ["microsoft", /^Azure resource name/, "my-company-ai"],
+        ["aws", /^AWS region/, "us-east-1"],
+    ])("asks %s for its location", async (provider, label, location) => {
+        vi.mocked(aiApi.createCredential).mockResolvedValue({
+            ...key("c", "New"),
+            provider: provider as AiProvider,
+            location,
+        });
+        open();
+        await screen.findByText("Main key");
+        expect(screen.queryByLabelText(label)).toBeNull();
+
+        fireEvent.change(screen.getByLabelText("Provider"), {
+            target: { value: provider },
+        });
+        fireEvent.change(screen.getByLabelText(/^Connection name/), {
+            target: { value: "New" },
+        });
+        fireEvent.change(screen.getByLabelText(label), {
+            target: { value: ` ${location} ` },
+        });
+        enterKey("long-enough-key");
+        save();
+
+        await screen.findByRole("status");
+        expect(aiApi.createCredential).toHaveBeenCalledWith(
+            expect.anything(),
+            { provider, name: "New", api_key: "long-enough-key", location }
+        );
+        // Shown on the new connection.
+        expect(screen.getByText(location)).toBeTruthy();
+    });
+
+    it("shows a card with a logo for every provider", async () => {
+        open();
+        await screen.findByText("Main key");
+
+        for (const name of Object.values(providerNames)) {
+            const card = screen.getByRole("article", { name });
+            expect(card.querySelector("img")?.getAttribute("src")).toBeTruthy();
+        }
     });
 
     it("confirms a saved key", async () => {

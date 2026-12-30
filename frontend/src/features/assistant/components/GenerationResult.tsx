@@ -31,6 +31,10 @@ const failures: Record<string, string> = {
         'The request was interrupted.',
     PROVIDER_HTTP_401:
         'The AI provider rejected the API key. Check it under AI Providers.',
+    PROVIDER_HTTP_402:
+        'Your account with the AI provider has no credit left, or its plan does not include this.',
+    PROVIDER_LOCATION_MISSING:
+        'The AI key has no valid Azure resource name or AWS region. Connect it again under AI Providers.',
     PROVIDER_HTTP_403:
         'The AI provider rejected the API key. Check it under AI Providers.',
     PROVIDER_HTTP_404:

@@ -210,6 +210,11 @@ Route::prefix('v1')->group(function () {
                 [WorkflowExecutionController::class, 'node']
             );
 
+            Route::get(
+                '/executions/{execution}/audio/{file}',
+                [WorkflowExecutionController::class, 'audio']
+            );
+
             Route::post(
                 '/executions/{execution}/cancel',
                 [WorkflowExecutionController::class, 'cancel']

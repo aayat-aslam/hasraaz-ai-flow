@@ -21,6 +21,7 @@ interface AssistantProvider
         string $instructions,
         string $input,
         int $maxOutputTokens,
-        array $schema
+        array $schema,
+        ?string $location = null
     ): array;
 }

@@ -217,6 +217,27 @@ final class AssistantGenerationTest extends TestCase
         );
     }
 
+    public function test_the_provider_gets_the_location_of_the_credential(): void
+    {
+        $fixture = $this->fixture();
+
+        DB::table('ai_models')->update(['provider' => 'aws']);
+        AiCredential::query()->update(['provider' => 'aws', 'location' => 'ap-south-1']);
+
+        $id = $this->submitFixture($fixture);
+
+        $provider = Mockery::mock(AssistantProvider::class);
+        $provider->shouldReceive('generate')
+            ->once()
+            ->withArgs(fn (...$arguments) => $arguments[0] === 'aws' && $arguments[7] === 'ap-south-1')
+            ->andReturn($this->validResponse());
+        $this->app->instance(AssistantProvider::class, $provider);
+
+        app(AssistantGenerationProcessor::class)->process($id);
+
+        $this->assertDatabaseHas('assistant_generations', ['id' => $id, 'status' => 'completed']);
+    }
+
     public function test_provider_call_is_not_repeated(): void
     {
         $fixture = $this->fixture();

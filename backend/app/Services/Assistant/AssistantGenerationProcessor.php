@@ -78,7 +78,9 @@ final class AssistantGenerationProcessor
 
                 $claim['max_output_tokens'],
 
-                $claim['schema']
+                $claim['schema'],
+
+                $claim['location']
             );
         } catch (Throwable $exception) {
             // Refused, so surely nothing was used. The reservation is
@@ -453,6 +455,8 @@ final class AssistantGenerationProcessor
                 'schema' => $schema,
 
                 'api_key' => $credential->api_key,
+
+                'location' => $credential->location,
 
                 'max_output_tokens' => $maxOutput,
 

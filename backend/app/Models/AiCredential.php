@@ -15,6 +15,7 @@ class AiCredential extends Model
         'provider',
         'name',
         'api_key',
+        'location',
         'enabled',
     ];
 

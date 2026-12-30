@@ -27,6 +27,7 @@ export const NODE_REGISTRY = {
             prompt: "",
             response_format: "text",
             schema_fields: "",
+            voice_id: "",
         },
     },
 

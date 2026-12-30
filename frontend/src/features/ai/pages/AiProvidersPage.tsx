@@ -24,6 +24,7 @@ import ProviderOverview from "../components/ProviderOverview";
 
 import {
     providerKeyUrls,
+    providerLocations,
     providerNames,
     type AiCredential,
     type AiModel,
@@ -55,6 +56,8 @@ function ProviderSettings({
     const [name, setName] = useState("");
 
     const [apiKey, setApiKey] = useState("");
+
+    const [location, setLocation] = useState("");
 
     const [rotationId, setRotationId] =
         useState<string | null>(null);
@@ -101,6 +104,8 @@ function ProviderSettings({
 
     const keyProvider = rotating?.provider ?? provider;
 
+    const locationField = rotating ? undefined : providerLocations[provider];
+
     const connected = new Set(
         credentials
             .filter(item => item.enabled)
@@ -109,6 +114,7 @@ function ProviderSettings({
 
     function startAdding(value: AiProvider) {
         setProvider(value);
+        setLocation("");
         setRotationId(null);
         setApiKey("");
         setAddRequests(current => current + 1);
@@ -142,6 +148,7 @@ function ProviderSettings({
                         provider,
                         name,
                         api_key: apiKey,
+                        ...(locationField && { location: location.trim() }),
                     }
                 );
 
@@ -159,6 +166,7 @@ function ProviderSettings({
             );
             setName("");
             setApiKey("");
+            setLocation("");
             setRotationId(null);
 
         } catch (error) {
@@ -255,11 +263,12 @@ function ProviderSettings({
 
                                 <select
                                     value={provider}
-                                    onChange={event =>
+                                    onChange={event => {
                                         setProvider(
                                             event.target.value as AiProvider
-                                        )
-                                    }
+                                        );
+                                        setLocation("");
+                                    }}
                                     className={fieldClass}
                                 >
                                     {Object.entries(providerNames).map(
@@ -295,6 +304,31 @@ function ProviderSettings({
                                 </span>
                             </label>
                         </>
+                    )}
+
+                    {locationField && (
+                        <label className="block space-y-2">
+                            <span className="text-sm font-medium">
+                                {locationField.label}
+                            </span>
+
+                            <input
+                                required
+                                value={location}
+                                onChange={event =>
+                                    setLocation(event.target.value)
+                                }
+                                placeholder={locationField.placeholder}
+                                maxLength={64}
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                className={fieldClass}
+                            />
+
+                            <span className="block text-xs text-gray-700">
+                                {locationField.help}
+                            </span>
+                        </label>
                     )}
 
                     <label className="block space-y-2">

@@ -20,7 +20,8 @@ final class AssistantProviderAdapter implements AssistantProvider
         string $instructions,
         string $input,
         int $maxOutputTokens,
-        array $schema
+        array $schema,
+        ?string $location = null
     ): array {
         $request = new AiRequest(
             $model,
@@ -33,7 +34,9 @@ final class AssistantProviderAdapter implements AssistantProvider
 
             $schema,
 
-            timeout: config('assistant.http_timeout')
+            timeout: config('assistant.http_timeout'),
+
+            location: $location
         );
 
         $response = $this->registry

@@ -19,51 +19,12 @@ class OpenAIProvider implements AIProviderInterface
         #[\SensitiveParameter]
         string $apiKey
     ): AiResponse {
-        $body = [
-            'model' => $request->model,
-
-            'instructions' => $request->instructions,
-
-            'input' => $request->images === []
-                ? $request->input
-                : [[
-                    'role' => 'user',
-                    'content' => [
-                        ...array_map(static fn (array $image) => [
-                            'type' => 'input_image',
-                            'image_url' => "data:{$image['type']};base64,{$image['data']}",
-                        ], $request->images),
-                        ['type' => 'input_text', 'text' => $request->input],
-                    ],
-                ]],
-
-            'max_output_tokens' => $request->maxOutputTokens,
-
-            'store' => false,
-        ];
-
-        if ($request->schema !== null) {
-            $body['text'] = [
-                'format' => [
-                    'type' => 'json_schema',
-
-                    'name' => 'workflow_result',
-
-                    'strict' => true,
-
-                    'schema' => $request->schema,
-                ],
-            ];
-        }
-
         $data = $this->http->post(
-            'https://api.openai.com/v1/responses',
+            $this->url($request),
 
-            [
-                'Authorization' => 'Bearer '.$apiKey,
-            ],
+            $this->headers($apiKey),
 
-            $body,
+            $this->body($request),
 
             $request->timeout
         );
@@ -115,5 +76,59 @@ class OpenAIProvider implements AIProviderInterface
                 default => null,
             }
         );
+    }
+
+    protected function body(AiRequest $request): array
+    {
+        $body = [
+            'model' => $request->model,
+
+            'instructions' => $request->instructions,
+
+            'input' => $request->images === []
+                ? $request->input
+                : [[
+                    'role' => 'user',
+                    'content' => [
+                        ...array_map(static fn (array $image) => [
+                            'type' => 'input_image',
+                            'image_url' => "data:{$image['type']};base64,{$image['data']}",
+                        ], $request->images),
+                        ['type' => 'input_text', 'text' => $request->input],
+                    ],
+                ]],
+
+            'max_output_tokens' => $request->maxOutputTokens,
+
+            'store' => false,
+        ];
+
+        if ($request->schema !== null) {
+            $body['text'] = [
+                'format' => [
+                    'type' => 'json_schema',
+
+                    'name' => 'workflow_result',
+
+                    'strict' => true,
+
+                    'schema' => $request->schema,
+                ],
+            ];
+        }
+
+        return $body;
+    }
+
+    protected function url(AiRequest $request): string
+    {
+        return 'https://api.openai.com/v1/responses';
+    }
+
+    protected function headers(
+        #[\SensitiveParameter]
+        string $apiKey
+    ): array {
+        return ['Authorization' => 'Bearer '.$apiKey];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\AiCredential;
+use App\Services\AI\ProviderLocation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -36,6 +37,7 @@ class AiCredentialController extends Controller
             'id' => $credential->id,
             'provider' => $credential->provider,
             'name' => $credential->name,
+            'location' => $credential->location,
             'enabled' => $credential->enabled,
             'created_at' => $credential->created_at,
             'updated_at' => $credential->updated_at,
@@ -87,7 +89,11 @@ class AiCredentialController extends Controller
                 'max:1024',
                 'regex:/^[\x21-\x7E]+$/',
             ],
-        ]);
+
+            'location' => ProviderLocation::rules(
+                $request->input('provider')
+            ),
+        ], ProviderLocation::messages($request->input('provider')));
 
         $credential = AiCredential::create([
             'organization_id' => $organizationId,
@@ -99,6 +105,8 @@ class AiCredentialController extends Controller
             'name' => $data['name'],
 
             'api_key' => $data['api_key'],
+
+            'location' => $data['location'] ?? null,
 
             'enabled' => true,
         ]);
