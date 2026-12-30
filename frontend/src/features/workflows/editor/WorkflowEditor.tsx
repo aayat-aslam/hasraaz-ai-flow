@@ -78,6 +78,7 @@ const nodeTypes = {
     filter: WorkflowNodeCard,
     delay: WorkflowNodeCard,
     connector: WorkflowNodeCard,
+    subworkflow: WorkflowNodeCard,
 };
 
 // React Flow styles its built-in "output" type, which would draw a second box
@@ -640,6 +641,7 @@ function Editor({ workflow }: Props) {
 
                 <NodeConfiguration
                     organizationId={sync.workflow.organization_id}
+                    workflowId={sync.workflow.id}
                     open={panel === "settings"}
                     node={selectedNode}
                     readOnly={readOnly}

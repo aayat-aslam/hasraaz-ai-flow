@@ -51,6 +51,17 @@ export function describeNode(
     type: WorkflowNodeType,
     data: Record<string, unknown>
 ): NodeLogic {
+    const logic = describeSettings(type, data);
+
+    return data.needs_configuration === true && !logic.incomplete
+        ? incomplete("Check this imported node")
+        : logic;
+}
+
+function describeSettings(
+    type: WorkflowNodeType,
+    data: Record<string, unknown>
+): NodeLogic {
     const value = (key: string) => String(data[key] ?? "").trim();
 
     // Field paths are not trimmed, because the API rejects the spaces too.
@@ -223,5 +234,10 @@ export function describeNode(
                 text: `Run ${action.replace(".", ": ").replaceAll("_", " ")}`,
             };
         }
+
+        case "subworkflow":
+            return value("workflow_version_id")
+                ? { text: "Run another published workflow" }
+                : incomplete("Choose a published workflow");
     }
 }

@@ -30,6 +30,9 @@ import AiProvidersPage from
 import AiUsagePage from
         "./features/ai/pages/AiUsagePage";
 
+import TemplatesPage from
+        "./features/templates/pages/TemplatesPage";
+
 import WorkflowTriggerPage from
         "./features/automation/pages/WorkflowTriggerPage";
 
@@ -121,6 +124,11 @@ function AppContent() {
             <Route
                 path="/workflows/:id/triggers"
                 element={<WorkflowTriggerPage />}
+            />
+
+            <Route
+                path="/templates"
+                element={<TemplatesPage />}
             />
 
             <Route

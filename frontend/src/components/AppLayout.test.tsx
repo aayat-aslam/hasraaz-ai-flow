@@ -41,6 +41,7 @@ it("shows only the links the member may use and marks the current one", () => {
     expect([...names].map((link) => link.textContent)).toEqual([
         "Dashboard",
         "Workflows",
+        "Templates",
         "Monitoring",
     ]);
     expect(names[0].getAttribute("aria-current")).toBe("page");

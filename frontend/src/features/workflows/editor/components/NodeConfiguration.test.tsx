@@ -6,8 +6,22 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { getSubworkflows } from "../../../../api/templateApi";
+
 import type { WorkflowNodeType } from "../../types/workflow";
 import NodeConfiguration from "./NodeConfiguration";
+
+vi.mock("../../../../api/templateApi", () => ({
+    getSubworkflows: vi.fn(async () => ({
+        data: [
+            {
+                workflow_id: "w", version_id: "v2", name: "Clean text",
+                version: 2, published_at: "",
+            },
+        ],
+        current_page: 1, last_page: 1, total: 1,
+    })),
+}));
 
 afterEach(cleanup);
 
@@ -17,6 +31,7 @@ const show = (type: WorkflowNodeType, data: Record<string, unknown>) => {
     render(
         <NodeConfiguration
             organizationId="org"
+            workflowId="workflow"
             node={{ id: "n", type, position: { x: 0, y: 0 }, data }}
             open
             readOnly={false}
@@ -99,4 +114,48 @@ it("edits the fields of the run form on a manual trigger", () => {
 
     show("trigger", { mode: "webhook" });
     expect(screen.queryByText("Add field")).toBeNull();
+});
+
+it("chooses the version that a sub-workflow node runs", async () => {
+    const onChange = show("subworkflow", { workflow_version_id: "" });
+
+    await screen.findByText("Clean text — v2");
+    // Without the workflow that is being edited, which can't contain itself.
+    expect(getSubworkflows).toHaveBeenCalledWith("org", "workflow", 1);
+
+    fireEvent.change(screen.getByLabelText("Published workflow version"), {
+        target: { value: "v2" },
+    });
+    expect(onChange).toHaveBeenCalledWith(
+        { workflow_version_id: "v2" },
+        "workflow_version_id"
+    );
+});
+
+it("keeps an imported node marked until it is configured", () => {
+    const imported = { label: "Http", needs_configuration: true };
+    const onChange = show("http", imported);
+    const button = () =>
+        screen.getByRole<HTMLButtonElement>("button", { name: "Mark as configured" });
+
+    expect(button().disabled).toBe(true);
+
+    // What the form shows as chosen is saved along, but the mark stays.
+    fireEvent.change(screen.getByLabelText("HTTPS destination"), {
+        target: { value: "https://a.test" },
+    });
+    const typed = { ...imported, method: "GET", url: "https://a.test" };
+    expect(onChange).toHaveBeenLastCalledWith(typed, "url");
+    cleanup();
+
+    const confirm = show("http", typed);
+    fireEvent.click(button());
+    expect(confirm).toHaveBeenCalledWith(
+        { ...typed, needs_configuration: false },
+        "needs_configuration"
+    );
+    cleanup();
+
+    show("http", { ...typed, needs_configuration: false });
+    expect(screen.queryByText(/Configure this imported node/)).toBeNull();
 });

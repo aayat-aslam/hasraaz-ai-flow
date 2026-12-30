@@ -7,9 +7,14 @@ import AiNodeSettings from "../../../ai/components/AiNodeSettings";
 import AutomationNodeSettings from "./AutomationNodeSettings";
 import FieldPathInput from "./FieldPathInput";
 import ConnectorNodeSettings from '../../../integrations/components/ConnectorNodeSettings';
+import SubworkflowConfiguration from "./SubworkflowConfiguration";
+import { PLAIN_BUTTON } from "../../../../utils/depth";
+import { NODE_REGISTRY } from "../utils/graph";
+import { describeNode } from "../utils/nodeLogic";
 
 interface Props {
     organizationId: string;
+    workflowId: string;
     node: WorkflowNode | null;
     // Only matters on small screens. Large ones always show the panel.
     open: boolean;
@@ -25,6 +30,7 @@ interface Props {
 
 export default function NodeConfiguration({
                                               organizationId,
+                                              workflowId,
                                               node,
                                               open,
                                               readOnly,
@@ -51,8 +57,20 @@ export default function NodeConfiguration({
 
     const data = node.data;
 
+    const imported = data.needs_configuration === true;
+
+    // An imported node has none of its settings, not even those that the form
+    // shows as already chosen, such as the AI provider.
+    const complete = (next: Record<string, unknown>) =>
+        imported ? { ...NODE_REGISTRY[node.type].defaults, ...next } : next;
+
+    const change = (next: Record<string, unknown>, field: string) =>
+        onChange(complete(next), field);
+
+    const configured = complete({ ...data, needs_configuration: false });
+
     const update = (key: string, value: string) => {
-        onChange(
+        change(
             {
                 ...data,
                 [key]: value,
@@ -107,6 +125,31 @@ export default function NodeConfiguration({
 
             <div className="space-y-5">
 
+                {imported && (
+                    <div className="space-y-3 rounded-lg bg-brand-amber/20 p-3 text-sm text-slate-900">
+                        <p>
+                            Configure this imported node before publishing.
+                            Its settings and connection were not in the file.
+                        </p>
+
+                        {!readOnly && (
+                            <button
+                                type="button"
+                                disabled={
+                                    describeNode(node.type, configured)
+                                        .incomplete
+                                }
+                                onClick={() =>
+                                    onChange(configured, "needs_configuration")
+                                }
+                                className={`rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium disabled:opacity-50 ${PLAIN_BUTTON}`}
+                            >
+                                Mark as configured
+                            </button>
+                        )}
+                    </div>
+                )}
+
                 {input("label", "Node Label")}
 
                 {node.type === "ai" && (
@@ -115,7 +158,7 @@ export default function NodeConfiguration({
                         organizationId={organizationId}
                         data={node.data}
                         readOnly={readOnly}
-                        onChange={onChange}
+                        onChange={change}
                     />
                 )}
 
@@ -146,6 +189,19 @@ export default function NodeConfiguration({
                         readOnly={readOnly}
                         data={node.data}
                         update={update}
+                    />
+                )}
+
+                {node.type === "subworkflow" && (
+                    <SubworkflowConfiguration
+                        key={node.id}
+                        organizationId={organizationId}
+                        currentWorkflowId={workflowId}
+                        readOnly={readOnly}
+                        value={data.workflow_version_id}
+                        onChange={(versionId) =>
+                            update("workflow_version_id", versionId)
+                        }
                     />
                 )}
 

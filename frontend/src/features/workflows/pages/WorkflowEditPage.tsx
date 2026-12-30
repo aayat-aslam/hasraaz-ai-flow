@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import Loader from "../../../components/Loader";
+import { useAuthStore } from "../../auth/authStore";
+import WorkflowPortabilityPanel from "../../templates/components/WorkflowPortabilityPanel";
 import RunWorkflow from "../components/RunWorkflow";
 import WorkflowForm from "../components/WorkflowForm";
 import WorkflowStatus from "../components/WorkflowStatus";
@@ -16,6 +18,8 @@ import { errorMessage } from "../../../utils/errorMessage";
 
 export default function WorkflowEditPage() {
     const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
+    const user = useAuthStore((state) => state.user);
 
     const {
         selectedWorkflow,
@@ -76,6 +80,11 @@ export default function WorkflowEditPage() {
             <Loader label="Loading workflow..." className="py-24" />
         );
     }
+
+    const organizationId = selectedWorkflow.organization_id;
+    const permissions =
+        user?.organizations.find((item) => item.id === organizationId)
+            ?.permissions ?? [];
 
     async function handleSubmit(
         name: string,
@@ -188,6 +197,19 @@ export default function WorkflowEditPage() {
                     Open Workflow Builder
                 </Link>
             </div>
+
+            <WorkflowPortabilityPanel
+                key={`${organizationId}:${id}`}
+                className="mt-8"
+                organizationId={organizationId}
+                workflowId={id}
+                workflowName={selectedWorkflow.name}
+                canImport={permissions.includes("workflows.create")}
+                canExport={permissions.includes("workflows.update")}
+                onImported={(workflowId) =>
+                    navigate(`/workflows/${workflowId}/edit`)
+                }
+            />
         </main>
     );
 }
