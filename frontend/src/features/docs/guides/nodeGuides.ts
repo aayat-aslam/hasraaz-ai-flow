@@ -81,6 +81,7 @@ export const nodeGuides: Guide[] = [
                     ],
                 },
                 note("The name of a field may contain letters, numbers, `_` and `-`. Other nodes use exactly this name, so write `customer_name`, not `Customer name`."),
+                text("Without input fields, the form asks for what the next nodes need. Add your own fields to choose their types and which ones are required."),
             ],
         },
         {

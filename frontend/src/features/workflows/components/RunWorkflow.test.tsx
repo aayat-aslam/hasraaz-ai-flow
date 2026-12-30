@@ -316,3 +316,65 @@ it("forgets a chosen file when the dialog is opened again", async () => {
     await screen.findByText("/executions/run-1/monitor");
     expect(run.mock.calls[0][1]).toEqual({ list: "", text: "Hi" });
 });
+
+it("marks every field and sends lists and nested values", async () => {
+    run.mockResolvedValue({ id: "run-1" });
+    publish({
+        nodes: [
+            node("t", "trigger"),
+            node("a", "connector", {
+                label: "Contact",
+                connector_action: "hubspot.create_contact",
+                input_mapping: '{"email":"customer.mail","phone":"customer.phone"}',
+            }),
+            node("l", "loop", { collection_field: "orders", item_field: "id" }),
+        ],
+        edges: [
+            { id: "1", source: "t", target: "a" },
+            { id: "2", source: "t", target: "l" },
+        ],
+    });
+    show();
+    await openDialog();
+
+    expect(screen.getAllByText("Required")).toHaveLength(2);
+    expect(screen.getAllByText("Optional")).toHaveLength(1);
+    expect(screen.getAllByText("Used by “Contact”.")).toHaveLength(2);
+
+    type("Customer mail", "ann@example.com");
+    type("Orders", "5");
+    start();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+        'Orders must be a JSON list, such as [{"id":"..."}].'
+    );
+    expect(run).not.toHaveBeenCalled();
+
+    type("Orders", '[{"id":1}]');
+    start();
+    await screen.findByText("/executions/run-1/monitor");
+    expect(run.mock.calls[0][1]).toEqual({
+        customer: { mail: "ann@example.com", phone: "" },
+        orders: [{ id: 1 }],
+    });
+});
+
+it("says when a workflow needs no input, and still takes JSON", async () => {
+    run.mockResolvedValue({ id: "run-1" });
+    publish({
+        nodes: [
+            node("t", "trigger"),
+            node("a", "connector", { connector_action: "airtable.list_records" }),
+        ],
+        edges: [{ id: "1", source: "t", target: "a" }],
+    });
+    show();
+    await openDialog();
+
+    expect(screen.getByText(/needs no input/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Enter JSON instead"));
+    expect(screen.getByLabelText("Input data (JSON)")).toBeTruthy();
+    fireEvent.click(screen.getByText("Use the form"));
+    start();
+    await screen.findByText("/executions/run-1/monitor");
+    expect(run.mock.calls[0][1]).toEqual({});
+});
