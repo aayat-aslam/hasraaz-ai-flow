@@ -33,7 +33,7 @@ export default function NodeLibrary({
         <aside
             className={`${
                 open ? "absolute inset-y-0 left-0 z-20 shadow-lg" : "hidden"
-            } w-60 shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-4 lg:static lg:block lg:shadow-none`}
+            } surface w-60 shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-4 lg:static lg:block lg:shadow-none`}
         >
 
             <h2 className="mb-4 font-semibold">

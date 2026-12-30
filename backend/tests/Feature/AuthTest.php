@@ -131,6 +131,13 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.theme', 'dark');
 
         $this->assertSame('light', $other->fresh()->theme);
+
+        foreach (['mac-light', 'mac-dark', 'light'] as $theme) {
+            $this->patchJson('/api/v1/auth/me', ['theme' => $theme])
+                ->assertOk();
+
+            $this->assertSame($theme, $user->fresh()->theme);
+        }
     }
 
     public function test_only_the_theme_can_be_changed_and_only_to_a_known_one(): void

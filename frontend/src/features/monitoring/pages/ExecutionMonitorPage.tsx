@@ -208,7 +208,7 @@ function Monitor({
                                     role="region"
                                     aria-label="Timeline"
                                     tabIndex={0}
-                                    className="max-h-[44rem] overflow-auto rounded-[11px] p-5"
+                                    className="max-h-[44rem] overflow-auto rounded-[calc(var(--radius-xl)-1px)] p-5"
                                 >
                                     <ExecutionTimeline
                                         events={data.events}

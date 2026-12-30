@@ -97,7 +97,7 @@ export default function OrganizationMenu() {
             {open && (
                 <div
                     id="organization-menu"
-                    className="absolute inset-x-4 top-full mt-3 rounded-xl border border-slate-200 bg-white p-2 text-sm shadow-xl sm:inset-x-auto sm:right-0 sm:mt-6 sm:w-80"
+                    className="surface absolute inset-x-4 top-full mt-3 rounded-xl border border-slate-200 bg-white p-2 text-sm shadow-xl sm:inset-x-auto sm:right-0 sm:mt-6 sm:w-80"
                 >
                     {error && (
                         <p

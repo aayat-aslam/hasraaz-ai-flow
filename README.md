@@ -96,7 +96,8 @@ docker compose exec backend php artisan monitoring:health
 docker compose exec backend php artisan horizon:status
 docker compose exec backend php artisan queue:failed
 
-# Tests and code style. The tests use a database of their own, in memory.
+# Tests and code style. The tests never use your data: their database is in memory,
+# or a temporary one that they remove themselves.
 docker compose exec backend php artisan test
 docker compose exec backend vendor/bin/pint
 docker compose exec frontend npm test

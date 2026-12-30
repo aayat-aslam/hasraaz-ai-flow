@@ -137,7 +137,7 @@ export default function ProfileMenu() {
                 <section
                     id="profile-menu"
                     aria-label="Profile"
-                    className="absolute inset-x-4 top-full mt-3 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-xl sm:inset-x-auto sm:right-0 sm:mt-6 sm:w-80"
+                    className="surface absolute inset-x-4 top-full mt-3 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-xl sm:inset-x-auto sm:right-0 sm:mt-6 sm:w-80"
                 >
                     <div className="flex items-center gap-3">
                         <Avatar

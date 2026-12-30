@@ -118,7 +118,7 @@ export default function RunsChart({ daily }: { daily: DailyRuns[] }) {
 
                         {shown && pointed !== null && (
                             <div
-                                className="pointer-events-none absolute top-0 z-10 w-48 rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-lg"
+                                className="surface pointer-events-none absolute top-0 z-10 w-48 rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-lg"
                                 style={
                                     pointed < daily.length / 2
                                         ? { left: `calc(${((pointed + 1) / daily.length) * 100}% + 8px)` }

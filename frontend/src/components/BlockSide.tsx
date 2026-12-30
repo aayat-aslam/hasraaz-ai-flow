@@ -23,7 +23,7 @@ export default function BlockSide({ colour, shadow = SHADOW }: Props) {
         <span
             key={offset}
             aria-hidden="true"
-            className={`pointer-events-none absolute -inset-px -z-10 m-0 rounded-xl transition-shadow ${
+            className={`block-side pointer-events-none absolute -inset-px -z-10 m-0 rounded-xl transition-shadow ${
                 index > 0 ? "" : shadow
             }`}
             style={{

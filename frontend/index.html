@@ -5,10 +5,17 @@
     <link rel="icon" type="image/png" href="/hasraaz_icon.png" />
     <link rel="apple-touch-icon" href="/hasraaz_icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Before the first paint, so a dark page does not flash white. -->
+    <!-- Before the first paint, so a dark page does not flash white. The same
+         as applyTheme in src/features/theme/theme.ts. -->
     <script>
+      const theme = localStorage.getItem("theme") ?? "light";
+
       document.documentElement.dataset.theme =
-        localStorage.getItem("theme") === "dark" ? "dark" : "light";
+        theme.endsWith("dark") ? "dark" : "light";
+
+      if (theme.startsWith("mac-")) {
+        document.documentElement.dataset.design = "mac";
+      }
     </script>
     <title>Hasraaz AI Flow</title>
   </head>

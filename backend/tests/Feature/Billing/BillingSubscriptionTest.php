@@ -67,6 +67,49 @@ class BillingSubscriptionTest extends BillingTestCase
         $this->assertSame($first['checkout_url'], $second['checkout_url']);
     }
 
+    public function test_a_key_cannot_be_used_for_another_checkout(): void
+    {
+        [, $org] = $this->organization();
+
+        $this->configure();
+
+        $this->gateway()
+            ->shouldReceive('create')
+            ->once()
+            ->andReturn([
+                'checkout_reference' => 'cs_test_123',
+                'subscription_reference' => null,
+                'url' => 'https://checkout.stripe.com/c/pay/test',
+            ]);
+
+        $billing = app(BillingService::class);
+        $key = (string) Str::uuid();
+
+        $billing->checkout($org, 'starter', 'stripe', $key);
+
+        foreach ([
+            ['professional', 'stripe'],
+            ['starter', 'razorpay'],
+        ] as [$plan, $provider]) {
+            try {
+                $billing->checkout($org, $plan, $provider, $key);
+                $this->fail("The key was accepted for {$plan} with {$provider}.");
+            } catch (HttpException $exception) {
+                $this->assertSame(409, $exception->getStatusCode());
+                $this->assertSame(
+                    'Idempotency key conflicts with an earlier request.',
+                    $exception->getMessage()
+                );
+            }
+        }
+
+        // The first one stays as it was.
+        $row = DB::table('billing_subscriptions')->sole();
+        $this->assertSame('starter', $row->plan_code);
+        $this->assertSame('stripe', $row->provider);
+        $this->assertSame('pending', $row->status);
+    }
+
     public function test_ambiguous_checkout_blocks_second_purchase(): void
     {
         [, $org] = $this->organization();

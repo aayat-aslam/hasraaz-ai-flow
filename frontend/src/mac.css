@@ -1,0 +1,250 @@
+/* The macOS themes: liquid glass over a colourful wallpaper. Everything here
+   needs data-design="mac", so the usual light and dark themes don't change.
+   Light or dark still comes from data-theme, and the shapes from the classes
+   that the pages share. */
+
+:root[data-design="mac"] {
+  /* What glass is made of, and how bright the light on its edges is. */
+  --fill: white;
+  --rim: 1;
+  --wallpaper: 52%;
+
+  --page: #eef1f8;
+  --canvas: transparent;
+  --background-color-white: color-mix(in srgb, var(--fill) 62%, transparent);
+
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.5rem;
+
+  --tile-shadow:
+    inset 0 1px 1px rgb(255 255 255 / calc(0.7 * var(--rim))),
+    0 0 0 1px rgb(15 23 42 / 0.06),
+    0 3px 8px -2px rgb(15 23 42 / 0.3);
+
+  /* Darker, as they are also read on the wallpaper. */
+  --color-gray-500: #4b5563;
+  --color-gray-600: #374151;
+  --text-color-slate-500: #475569;
+  --color-slate-200: rgb(71 85 105 / 0.22);
+  --color-slate-300: rgb(71 85 105 / 0.32);
+}
+
+:root[data-design="mac"][data-theme="dark"] {
+  --fill: #1e2946;
+  --rim: 0.35;
+  --wallpaper: 44%;
+
+  --page: #0b1120;
+
+  --color-gray-500: #b6c1d2;
+  --color-gray-600: #cbd5e1;
+  --text-color-slate-500: #b6c1d2;
+  --color-slate-200: rgb(203 213 225 / 0.18);
+  --color-slate-300: rgb(203 213 225 / 0.28);
+}
+
+/* The wallpaper, in the logo's colours. */
+[data-design="mac"] :is(body, .logo-tint) {
+  background-image:
+    radial-gradient(46rem 34rem at 6% 8%, color-mix(in srgb, #4a62ff var(--wallpaper), transparent), transparent 70%),
+    radial-gradient(40rem 32rem at 96% 4%, color-mix(in srgb, var(--color-brand-amber) var(--wallpaper), transparent), transparent 70%),
+    radial-gradient(44rem 36rem at 58% 52%, color-mix(in srgb, #35b8ff calc(var(--wallpaper) * 0.8), transparent), transparent 70%),
+    radial-gradient(44rem 34rem at 0% 96%, color-mix(in srgb, var(--color-brand-red) var(--wallpaper), transparent), transparent 70%),
+    radial-gradient(46rem 36rem at 100% 100%, color-mix(in srgb, var(--color-brand-green) var(--wallpaper), transparent), transparent 70%);
+}
+
+/* The body's wallpaper already shows through the canvas. */
+[data-design="mac"] .workflow-canvas {
+  background: none;
+
+  --radius-xl: 1.125rem;
+}
+
+/* Cards: clear glass without solid sides. The card's colour only glows in the
+   corner where the light comes in. */
+[data-design="mac"] .block-side {
+  display: none;
+}
+
+[data-design="mac"] .glass-front {
+  border: 0;
+  background:
+    radial-gradient(24rem 13rem at 0% 0%, color-mix(in srgb, var(--glass) 30%, transparent), transparent),
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--fill) 56%, transparent),
+      color-mix(in srgb, var(--fill) 32%, transparent) 45%,
+      color-mix(in srgb, var(--fill) 48%, transparent)
+    );
+  backdrop-filter: blur(22px) saturate(1.9);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / calc(0.9 * var(--rim))),
+    inset 0 0 18px rgb(255 255 255 / calc(0.45 * var(--rim))),
+    inset 0 -8px 16px -10px rgb(255 255 255 / calc(0.9 * var(--rim))),
+    0 1px 3px rgb(15 23 42 / 0.08),
+    0 18px 40px -16px rgb(15 23 42 / 0.28);
+}
+
+/* The canvas doesn't blur, so what lies under a node must not show. */
+[data-design="mac"] .workflow-canvas .glass-front {
+  background:
+    radial-gradient(10rem 6rem at 0% 0%, color-mix(in srgb, var(--glass) 34%, transparent), transparent),
+    color-mix(in srgb, var(--fill) 88%, transparent);
+  backdrop-filter: none;
+}
+
+/* The rim: brightest where light enters and leaves the glass. */
+[data-design="mac"] .glass-front::before {
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / var(--rim)),
+    rgb(255 255 255 / calc(0.25 * var(--rim))) 32%,
+    rgb(255 255 255 / calc(0.2 * var(--rim))) 65%,
+    rgb(255 255 255 / calc(0.9 * var(--rim)))
+  );
+  mask: linear-gradient(black, black) content-box exclude, linear-gradient(black, black);
+}
+
+[data-design="mac"] .glass-front::after {
+  display: none;
+}
+
+/* The bar at the top floats. */
+[data-design="mac"] .nav-bar {
+  top: 0.625rem;
+  margin: 0.625rem 0.625rem 0;
+}
+
+[data-design="mac"] .nav-bar::before {
+  border-radius: 1.75rem;
+  background: color-mix(in srgb, var(--fill) 58%, transparent);
+  backdrop-filter: blur(24px) saturate(1.9);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / var(--rim)),
+    inset 0 0 0 1px rgb(255 255 255 / calc(0.4 * var(--rim))),
+    0 12px 32px -12px rgb(15 23 42 / 0.3);
+}
+
+[data-design="mac"] .nav-bar::after {
+  display: none;
+}
+
+[data-design="mac"] .nav-bar nav a {
+  border-radius: 999px;
+}
+
+/* The room that the space around the bar takes from the links. */
+@media (80rem <= width < 96rem) {
+  [data-design="mac"] .nav-bar nav a {
+    padding-inline: 0.4rem;
+  }
+}
+
+/* What opens over the page: more solid, as there is text behind it. On small
+   screens the links of the bar are a menu too. */
+[data-design="mac"] .surface {
+  background: color-mix(in srgb, var(--fill) 78%, transparent);
+  backdrop-filter: blur(30px) saturate(1.9);
+}
+
+/* The dark layer behind a dialog would make its glass grey. */
+[data-design="mac"] dialog.surface {
+  background: color-mix(in srgb, var(--fill) 95%, transparent);
+}
+
+@media (width < 80rem) {
+  [data-design="mac"] .nav-bar nav {
+    background: color-mix(in srgb, var(--fill) 82%, transparent);
+    backdrop-filter: blur(30px) saturate(1.9);
+  }
+}
+
+/* Buttons are capsules. */
+[data-design="mac"] :is(.button-plain, .button-primary, .button-publish) {
+  border-radius: 999px;
+  transition: background-color 0.2s, scale 0.2s;
+}
+
+[data-design="mac"] :is(.button-plain, .button-primary, .button-publish):active:not(:disabled) {
+  translate: none;
+  scale: 0.96;
+}
+
+[data-design="mac"] .button-plain {
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / var(--rim)),
+    inset 0 0 0 1px rgb(255 255 255 / calc(0.45 * var(--rim))),
+    0 1px 2px rgb(15 23 42 / 0.12),
+    0 4px 10px -4px rgb(15 23 42 / 0.2);
+}
+
+[data-design="mac"] .button-plain:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--fill) 92%, transparent);
+}
+
+[data-design="mac"] :is(.button-primary, .button-publish) {
+  background-image: linear-gradient(rgb(255 255 255 / 0.2), transparent 60%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.55),
+    0 6px 16px -6px rgb(15 23 42 / 0.5);
+}
+
+[data-design="mac"] :is(input, select, textarea).bg-white {
+  background-color: color-mix(in srgb, var(--fill) 72%, transparent);
+  box-shadow: inset 0 1px 3px rgb(15 23 42 / 0.1);
+}
+
+/* Lists of choices are drawn by the browser, which can't see through them. */
+[data-design="mac"] option {
+  background-color: var(--fill);
+}
+
+[data-design="mac"] main thead {
+  background-color: color-mix(in srgb, var(--fill) 60%, transparent);
+}
+
+/* This one stays while the rows scroll under it. */
+[data-design="mac"] main thead.sticky {
+  background-color: color-mix(in srgb, var(--fill) 88%, transparent);
+}
+
+/* Paper is not glass. */
+[data-design="mac"] .invoice-paper {
+  --color-gray-500: #6b7280;
+  --color-slate-300: #cbd5e1;
+}
+
+[data-design="mac"] .invoice-paper thead {
+  background-color: var(--color-slate-100);
+}
+
+@media print {
+  [data-design="mac"] body {
+    background: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-design="mac"] {
+    --background-color-white: var(--fill);
+  }
+
+  [data-design="mac"] :is(.glass-front, .surface, .nav-bar::before, .nav-bar nav),
+  [data-design="mac"] .nav-bar::before {
+    background: var(--fill);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design="mac"] :is(.button-plain, .button-primary, .button-publish) {
+    transition: none;
+  }
+
+  [data-design="mac"] :is(.button-plain, .button-primary, .button-publish):active:not(:disabled) {
+    scale: none;
+  }
+}

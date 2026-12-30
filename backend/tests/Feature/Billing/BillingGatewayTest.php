@@ -172,6 +172,61 @@ final class BillingGatewayTest extends TestCase
         );
     }
 
+    public function test_a_stripe_checkout_or_subscription_of_another_is_rejected(): void
+    {
+        $ours = [
+            'id' => 'billing-test',
+            'checkout_reference' => 'cs_test',
+            'subscription_reference' => null,
+            'price_reference' => 'price_test',
+            'currency' => 'INR',
+            'amount_minor' => 99900,
+        ];
+
+        Http::fake([
+            'https://api.stripe.com/v1/checkout/sessions/*' => Http::response([
+                'id' => 'cs_test',
+                'mode' => 'subscription',
+                'client_reference_id' => 'billing-other',
+                'metadata' => ['billing_id' => 'billing-other'],
+                'subscription' => 'sub_test',
+            ]),
+
+            // Right in every way but whose it is.
+            'https://api.stripe.com/v1/subscriptions/*' => Http::response([
+                'id' => 'sub_test',
+                'status' => 'active',
+                'metadata' => ['billing_id' => 'billing-other'],
+                'items' => ['data' => [[
+                    'quantity' => 1,
+                    'current_period_start' => now()->subDay()->timestamp,
+                    'current_period_end' => now()->addMonth()->timestamp,
+                    'price' => [
+                        'id' => 'price_test',
+                        'currency' => 'inr',
+                        'unit_amount' => 99900,
+                    ],
+                ]]],
+            ]),
+        ]);
+
+        foreach ([null, 'sub_test'] as $reference) {
+            try {
+                app(StripeGateway::class)->inspect(
+                    (object) [...$ours, 'subscription_reference' => $reference]
+                );
+                $accepted = true;
+            } catch (\RuntimeException) {
+                $accepted = false;
+            }
+
+            $this->assertFalse($accepted);
+        }
+
+        // Refused right away: neither went on to ask for the invoices.
+        Http::assertSentCount(2);
+    }
+
     public function test_untrusted_checkout_url_is_rejected(): void
     {
         Http::fake([

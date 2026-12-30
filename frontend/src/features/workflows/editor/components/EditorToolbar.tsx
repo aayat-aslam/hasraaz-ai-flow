@@ -8,7 +8,7 @@ import {
     Download,
 } from "lucide-react";
 
-import ThemeToggle from "../../../theme/ThemeToggle";
+import ThemeMenu from "../../../theme/ThemeMenu";
 import RunWorkflow from "../../components/RunWorkflow";
 import type { WorkflowSync } from "../hooks/useWorkflowAutosave";
 
@@ -55,7 +55,7 @@ export default function EditorToolbar({
     const status = saveStatus(sync);
 
     return (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white p-4">
+        <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white p-4">
 
             <div className="flex items-center gap-4">
                 <Link
@@ -129,7 +129,7 @@ export default function EditorToolbar({
                     <Redo2 size={18} />
                 </button>
 
-                <ThemeToggle className="border-slate-200 p-2" />
+                <ThemeMenu className="border-slate-200 p-2" />
 
                 <button
                     title="Export JSON"
