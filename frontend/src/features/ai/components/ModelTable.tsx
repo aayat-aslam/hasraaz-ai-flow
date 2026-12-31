@@ -66,15 +66,15 @@ export default function ModelTable({ models, connected }: Props) {
                 <GlassCard colour="#94a3b8" className="p-px">
                     <div className="overflow-x-auto rounded-[calc(var(--radius-xl)-1px)]">
                         <table className="w-full text-left text-sm">
-                            <thead className="border-b border-slate-900/10 bg-white/50 align-bottom">
+                            <thead className="border-b border-slate-900/10 bg-white/50 whitespace-nowrap">
                                 <tr>
-                                    <th className="px-3 py-4">Model</th>
-                                    <th className="px-3 py-4">Provider</th>
-                                    <th className="px-3 py-4">Good for</th>
-                                    <th className="px-3 py-4">Response formats</th>
-                                    <th className="px-3 py-4 text-right">Max output tokens</th>
-                                    <th className="px-3 py-4 text-right">Input / 1M tokens</th>
-                                    <th className="px-3 py-4 text-right">Output / 1M tokens</th>
+                                    <th className="px-3 py-2">Model</th>
+                                    <th className="px-3 py-2">Provider</th>
+                                    <th className="px-3 py-2">Good for</th>
+                                    <th className="px-3 py-2">Response formats</th>
+                                    <th className="px-3 py-2 text-right">Max output tokens</th>
+                                    <th className="px-3 py-2 text-right">Input / 1M tokens</th>
+                                    <th className="px-3 py-2 text-right">Output / 1M tokens</th>
                                 </tr>
                             </thead>
 
@@ -84,7 +84,7 @@ export default function ModelTable({ models, connected }: Props) {
                                         key={model.id}
                                         className="border-b border-slate-900/10 last:border-0"
                                     >
-                                        <td className="min-w-52 px-3 py-4">
+                                        <td className="min-w-52 px-3 py-2">
                                             <div className="flex items-center gap-3">
                                                 <ProviderLogo provider={model.provider} />
 
@@ -99,7 +99,7 @@ export default function ModelTable({ models, connected }: Props) {
                                             </div>
                                         </td>
 
-                                        <td className="px-3 py-4 whitespace-nowrap">
+                                        <td className="px-3 py-2 whitespace-nowrap">
                                             <p>{providerNames[model.provider]}</p>
                                             {!connected.has(model.provider) && (
                                                 <p className="text-gray-700">
@@ -108,11 +108,11 @@ export default function ModelTable({ models, connected }: Props) {
                                             )}
                                         </td>
 
-                                        <td className="min-w-56 px-3 py-4">
+                                        <td className="min-w-56 px-3 py-2">
                                             {model.description ?? "–"}
                                         </td>
 
-                                        <td className="px-3 py-4 whitespace-nowrap">
+                                        <td className="px-3 py-2 whitespace-nowrap">
                                             {isSpeech(model.provider)
                                                 ? "Audio"
                                                 : model.supports_structured_output
@@ -120,13 +120,13 @@ export default function ModelTable({ models, connected }: Props) {
                                                   : "Text"}
                                         </td>
 
-                                        <td className="px-3 py-4 text-right tabular-nums">
+                                        <td className="px-3 py-2 text-right tabular-nums">
                                             {isSpeech(model.provider)
                                                 ? "–"
                                                 : model.max_output_tokens.toLocaleString()}
                                         </td>
 
-                                        <td className="px-3 py-4 text-right tabular-nums">
+                                        <td className="px-3 py-2 text-right tabular-nums">
                                             {price(model.input_price_micros_per_million)}
                                             {isSpeech(model.provider) && (
                                                 <p className="text-xs whitespace-nowrap text-gray-700">
@@ -135,7 +135,7 @@ export default function ModelTable({ models, connected }: Props) {
                                             )}
                                         </td>
 
-                                        <td className="px-3 py-4 text-right tabular-nums">
+                                        <td className="px-3 py-2 text-right tabular-nums">
                                             {isSpeech(model.provider)
                                                 ? "–"
                                                 : price(model.output_price_micros_per_million)}
