@@ -23,49 +23,117 @@ return [
     // "nvidia/nemotron" or "openai.gpt-oss-120b-1:0".
     'model_pattern' => '#^[A-Za-z0-9._-]+(?:[/:][A-Za-z0-9._-]+)*\z#',
 
-    // Added by "php artisan ai:models": name, JSON answers, and the price in
-    // micro-USD per million input and output tokens (December 2026).
+    // Added by "php artisan ai:models": name, JSON answers, most output tokens,
+    // and the price in micro-USD per million input and output tokens.
+    // Read from each provider's own documentation on 31 December 2026. The
+    // price is the standard one; long prompts can cost more.
     'default_models' => [
+        // developers.openai.com/api/docs/models and /pricing
+        'openai' => [
+            'gpt-6.3-astra' => ['GPT-6.3 Astra', true, 128000, 8000000, 40000000],
+            'gpt-6.2-sol' => ['GPT-6.2 Sol', true, 128000, 2000000, 10000000],
+            'gpt-6.1-terra' => ['GPT-6.1 Terra', true, 128000, 1000000, 5000000],
+            'gpt-6-luna' => ['GPT-6 Luna', true, 128000, 100000, 500000],
+            'gpt-5.6-sol' => ['GPT-5.6 Sol', true, 128000, 5000000, 30000000],
+            'gpt-5.6-terra' => ['GPT-5.6 Terra', true, 128000, 2000000, 12000000],
+            'gpt-5.6-luna' => ['GPT-5.6 Luna', true, 128000, 200000, 1200000],
+            'gpt-5.4-mini' => ['GPT-5.4 mini', true, 128000, 750000, 4500000],
+            // OpenAI shuts these two down on 14 January 2027.
+            'gpt-4.1' => ['GPT-4.1', true, 32768, 2000000, 8000000],
+            'gpt-4.1-mini' => ['GPT-4.1 mini', true, 32768, 400000, 1600000],
+        ],
+        // platform.claude.com/docs/en/about-claude/models/overview and /pricing
+        'anthropic' => [
+            'claude-fable-5-2' => ['Claude Fable 5.2', true, 128000, 8000000, 40000000],
+            'claude-opus-5-6' => ['Claude Opus 5.6', true, 128000, 4000000, 20000000],
+            'claude-opus-5-5' => ['Claude Opus 5.5', true, 128000, 4000000, 20000000],
+            'claude-sonnet-5-6' => ['Claude Sonnet 5.6', true, 128000, 2000000, 10000000],
+            'claude-sonnet-5-5' => ['Claude Sonnet 5.5', true, 128000, 2000000, 10000000],
+            // Five times this price for prompts over 100,000 tokens.
+            'claude-haiku-5-5' => ['Claude Haiku 5.5', true, 128000, 100000, 500000],
+            'claude-haiku-4-5' => ['Claude Haiku 4.5', true, 64000, 1000000, 5000000],
+        ],
+        // ai.google.dev/gemini-api/docs/models and /pricing
+        'gemini' => [
+            'gemini-4-carbon' => ['Gemini Carbon', true, 65536, 4000000, 20000000],
+            'gemini-4-neon' => ['Gemini Neon', true, 65536, 3000000, 15000000],
+            'gemini-helium' => ['Gemini Helium', true, 65536, 1500000, 7500000],
+            'gemini-4-hydrogen' => ['Gemini Hydrogen', true, 65536, 1500000, 7500000],
+            // The price from 1 January 2027; it is half of this until then.
+            'gemini-3.8-flash' => ['Gemini 3.8 Flash', true, 65536, 1500000, 7500000],
+            'gemini-3.6-flash' => ['Gemini 3.6 Flash', true, 65536, 1500000, 7500000],
+            'gemini-3.5-flash-lite' => ['Gemini 3.5 Flash-Lite', true, 65536, 300000, 2500000],
+            // Only for accounts that used a Gemini 2.5 model before.
+            'gemini-2.5-flash-lite' => ['Gemini 2.5 Flash-Lite', true, 65536, 100000, 400000],
+        ],
+        // api-docs.deepseek.com/quick_start/pricing
         // The price at peak hours; it is half of this at other times.
         'deepseek' => [
-            'deepseek-flash' => ['DeepSeek Flash', true, 300000, 1200000],
-            'deepseek-v4-pro' => ['DeepSeek V4 Pro', true, 1320000, 3960000],
+            'deepseek-flash' => ['DeepSeek Flash', true, 393216, 300000, 1200000],
+            'deepseek-v4-pro' => ['DeepSeek V4 Pro', true, 393216, 1320000, 3960000],
         ],
+        // docs.perplexity.ai/docs/agent-api/models
         // Each web search costs a little extra, which is not in the estimate.
         'perplexity' => [
-            'perplexity/sonar' => ['Sonar', true, 250000, 2500000],
-            'perplexity/glm-5.3' => ['GLM 5.3 (Perplexity)', true, 1400000, 4400000],
+            'perplexity/hydra-1-flash' => ['Hydra 1 Flash', true, 128000, 150000, 500000],
+            // The documentation does not say that it supports JSON answers.
+            'perplexity/nemotron-3.5-super-120b-a12b' => ['Nemotron 3.5 Super (Perplexity)', false, 131072, 200000, 500000],
         ],
-        // Per million characters instead of tokens.
+        // elevenlabs.io/docs/overview/models and elevenlabs.io/pricing/api
+        // Characters instead of tokens, for both the limit and the price.
         'elevenlabs' => [
-            'eleven_v4' => ['Eleven v4', false, 80000000, 0],
-            'eleven_v4_turbo' => ['Eleven v4 Turbo', false, 40000000, 0],
+            'eleven_v4' => ['Eleven v4', false, 100000, 80000000, 0],
+            'eleven_v3' => ['Eleven v3', false, 5000, 80000000, 0],
+            'eleven_multilingual_v2' => ['Eleven Multilingual v2', false, 10000, 80000000, 0],
+            'eleven_flash_v2_5' => ['Eleven Flash v2.5', false, 40000, 40000000, 0],
         ],
+        // docs.mistral.ai/models and docs.mistral.ai/inference/pricing
         'mistral' => [
-            'mistral-5-flash' => ['Mistral 5 Flash', true, 210000, 600000],
-            'mistral-large-latest' => ['Mistral Large', true, 700000, 2100000],
+            'mistral-5-flash' => ['Mistral 5 Flash', true, 256000, 210000, 600000],
+            'mistral-5-nano' => ['Mistral 5 Nano', true, 256000, 105000, 300000],
+            'zai-glm-5-4' => ['GLM 5.4 (Mistral)', true, 128000, 1400000, 4400000],
+            'zai-glm-5-3-flash' => ['GLM 5.3 Flash (Mistral)', true, 128000, 150000, 500000],
         ],
-        // NVIDIA publishes no price per token. A model without a price can't
-        // be used, so this is 0; set your own price with "ai:model".
+        // docs.api.nvidia.com/nim/reference and build.nvidia.com
+        // Free endpoints for trying a model, so there is no price per token.
         'nvidia' => [
-            'nvidia/nemotron-3.5-super-vl-120b-a12b' => ['Nemotron 3.5 Super', true, 0, 0],
-            'qwen/qwen4-35b-a3b' => ['Qwen4 35B', true, 0, 0],
+            'nvidia/nemotron-3.5-super-vl-120b-a12b' => ['Nemotron 3.5 Super VL', true, 131072, 0, 0],
+            'nvidia/nemotron-3.5-lightning-30b-a3b' => ['Nemotron 3.5 Lightning', true, 32768, 0, 0],
+            'nvidia/nemotron-3-ultra-550b-a55b' => ['Nemotron 3 Ultra', false, 32768, 0, 0],
         ],
+        // dev.meta.ai/docs/models and /docs/pricing-rate-limits
         'meta' => [
-            'muse-spark-1.3' => ['Muse Spark 1.3', true, 1250000, 4250000],
-            'muse-ember-1.1' => ['Muse Ember 1.1', true, 70000, 350000],
+            'muse-spark-1.3' => ['Muse Spark 1.3', true, 131072, 1250000, 4250000],
+            'muse-ember-1.1' => ['Muse Ember 1.1', true, 524288, 70000, 350000],
         ],
-        // The deployment in Azure must have the same name as the model.
+        // learn.microsoft.com (models sold by Azure) and Azure OpenAI pricing
+        // The global price. The deployment in Azure must have the same name as
+        // the model.
         'microsoft' => [
-            'gpt-4.1-mini' => ['GPT-4.1 mini (Azure)', true, 400000, 1600000],
+            'gpt-6.3-astra' => ['GPT-6.3 Astra (Azure)', true, 128000, 8000000, 40000000],
+            'gpt-6.2-sol' => ['GPT-6.2 Sol (Azure)', true, 128000, 2000000, 10000000],
+            'gpt-6.1-terra' => ['GPT-6.1 Terra (Azure)', true, 128000, 1000000, 5000000],
+            'gpt-6-luna' => ['GPT-6 Luna (Azure)', true, 128000, 100000, 500000],
+            'gpt-5.4-mini' => ['GPT-5.4 mini (Azure)', true, 128000, 750000, 4500000],
         ],
-        // The price differs a little per region.
+        // docs.aws.amazon.com/bedrock model cards and the AWS price list
+        // "global." may run in any AWS region. GPT-OSS has the price of
+        // us-east-1, which differs a little per region.
         'aws' => [
-            'openai.gpt-oss-120b-1:0' => ['GPT-OSS 120B (Bedrock)', true, 154500, 618000],
+            'global.openai.gpt-6.2-sol' => ['GPT-6.2 Sol (Bedrock)', true, 128000, 2000000, 10000000],
+            'global.openai.gpt-6.1-terra' => ['GPT-6.1 Terra (Bedrock)', true, 128000, 1000000, 5000000],
+            'global.openai.gpt-6-luna' => ['GPT-6 Luna (Bedrock)', true, 128000, 100000, 500000],
+            // Its model card does not list JSON answers; that of the 20B does.
+            'openai.gpt-oss-120b-1:0' => ['GPT-OSS 120B (Bedrock)', false, 16000, 150000, 600000],
+            'openai.gpt-oss-20b-1:0' => ['GPT-OSS 20B (Bedrock)', true, 16000, 70000, 300000],
         ],
+        // docs.together.ai/docs/serverless/models
+        // Together publishes no output limit, so 4096 is this app's own limit.
         'together' => [
-            'deepseek-ai/DeepSeek-V4.1-Flash' => ['DeepSeek V4.1 Flash', true, 300000, 1200000],
-            'zai-org/GLM-5.3-Flash' => ['GLM 5.3 Flash', true, 150000, 500000],
+            'deepseek-ai/DeepSeek-V4.1-Flash' => ['DeepSeek V4.1 Flash (Together)', true, 4096, 300000, 1200000],
+            'zai-org/GLM-5.3' => ['GLM 5.3 (Together)', true, 4096, 1260000, 3960000],
+            'zai-org/GLM-5.3-Flash' => ['GLM 5.3 Flash (Together)', true, 4096, 150000, 500000],
+            'moonshotai/Kimi-K3.1-Pro' => ['Kimi K3.1 Pro (Together)', true, 4096, 2000000, 10000000],
         ],
     ],
 

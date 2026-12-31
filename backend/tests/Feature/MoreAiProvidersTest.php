@@ -306,6 +306,36 @@ class MoreAiProvidersTest extends TestCase
             ->assertOk()->assertJsonPath('data.location', 'eu-west-1');
     }
 
+    public function test_replacing_the_models_deletes_the_old_ones(): void
+    {
+        AiModel::create(['provider' => 'openai', 'model' => 'old-model', 'name' => 'Old']);
+        AiModel::create(['provider' => 'mistral', 'model' => 'mistral-5-flash', 'name' => 'Mine', 'max_output_tokens' => 10]);
+
+        $total = array_sum(array_map('count', config('ai.default_models')));
+
+        $this->artisan('ai:models --replace')->expectsOutput("{$total} AI models added.")->assertSuccessful();
+
+        $this->assertSame($total, AiModel::count());
+        $this->assertFalse(AiModel::where('model', 'old-model')->exists());
+
+        $model = AiModel::firstWhere('model', 'mistral-5-flash');
+        $this->assertSame('Mistral 5 Flash', $model->name);
+        $this->assertSame(256000, $model->max_output_tokens);
+    }
+
+    public function test_every_provider_has_default_models(): void
+    {
+        $this->assertEqualsCanonicalizing(config('ai.providers'), array_keys(config('ai.default_models')));
+
+        foreach (config('ai.default_models') as $models) {
+            foreach ($models as $model => $values) {
+                $this->assertCount(5, $values);
+                $this->assertMatchesRegularExpression(config('ai.model_pattern'), $model);
+                $this->assertGreaterThanOrEqual(256, $values[2]);
+            }
+        }
+    }
+
     public function test_default_models_are_added_once_and_usable(): void
     {
         $organization = $this->signIn();

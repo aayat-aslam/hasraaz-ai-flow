@@ -37,7 +37,7 @@ export const aiProviders: Guide = {
                         "OpenAI, Anthropic Claude, Google Gemini, DeepSeek, Perplexity, ElevenLabs, Mistral AI, NVIDIA, Meta and Together AI need only an API key.",
                         "**Perplexity** searches the web before it answers. Each search costs a little extra, which is not part of the estimated cost.",
                         "**ElevenLabs** reads a text aloud instead of writing one. See [AI Model](/docs/node-ai).",
-                        "**Microsoft** also needs your **Azure resource name**, the first part of your endpoint before `.openai.azure.com`. In Azure, give the deployment the same name as the model, such as `gpt-4.1-mini`.",
+                        "**Microsoft** also needs your **Azure resource name**, the first part of your endpoint before `.openai.azure.com`. In Azure, give the deployment the same name as the model, such as `gpt-6-luna`.",
                         "**Amazon Web Services** also needs the **AWS region** where you use Amazon Bedrock, such as `us-east-1`. Create a long-term Bedrock API key, because short-term keys stop working after 12 hours.",
                     ],
                 },
