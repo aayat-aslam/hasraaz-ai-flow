@@ -60,7 +60,7 @@ export const aiProviders: Guide = {
                 },
                 {
                     type: "text",
-                    text: "**Available Models** on the AI Providers page compares the models by price, longest answer and answer formats.",
+                    text: "**Available Models** on the AI Providers page shows what each model is good for, and compares price, longest answer and answer formats. Search by provider to shorten the list.",
                 },
                 { type: "image", name: "providers", alt: "The AI Providers page with the providers and their status" },
             ],

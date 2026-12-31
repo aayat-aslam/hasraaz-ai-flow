@@ -329,11 +329,24 @@ class MoreAiProvidersTest extends TestCase
 
         foreach (config('ai.default_models') as $models) {
             foreach ($models as $model => $values) {
-                $this->assertCount(5, $values);
+                $this->assertCount(6, $values);
                 $this->assertMatchesRegularExpression(config('ai.model_pattern'), $model);
                 $this->assertGreaterThanOrEqual(256, $values[2]);
+                $this->assertNotEmpty($values[5]);
+                $this->assertLessThanOrEqual(80, strlen($values[5]));
             }
         }
+    }
+
+    public function test_the_model_list_has_descriptions(): void
+    {
+        $this->signIn();
+        AiModel::create(['provider' => 'mistral', 'model' => 'mistral-5-flash', 'name' => 'B']);
+        AiModel::create(['provider' => 'mistral', 'model' => 'my.own-model', 'name' => 'C']);
+
+        $this->getJson('/api/v1/ai/models')->assertOk()
+            ->assertJsonPath('data.0.description', config('ai.default_models.mistral')['mistral-5-flash'][5])
+            ->assertJsonPath('data.1.description', null);
     }
 
     public function test_default_models_are_added_once_and_usable(): void

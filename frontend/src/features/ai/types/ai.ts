@@ -28,6 +28,8 @@ export interface AiModel {
     provider: AiProvider;
     model: string;
     name: string;
+    // What it is good at. Models you added yourself have none.
+    description?: string | null;
     supports_structured_output: boolean;
     max_output_tokens: number;
     input_price_micros_per_million: number | null;
