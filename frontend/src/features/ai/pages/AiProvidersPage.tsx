@@ -398,7 +398,7 @@ function ProviderSettings({
     );
 
     return (
-        <main className="mx-auto max-w-[112rem] space-y-8 px-4 py-8 sm:px-6 xl:px-4">
+        <main className="mx-auto max-w-[112rem] space-y-8 px-5 py-8 sm:px-8">
 
             <header className="flex flex-wrap items-center justify-between gap-4">
 
@@ -454,6 +454,34 @@ function ProviderSettings({
                     models={models}
                     onAddKey={canManage ? startAdding : undefined}
                 />
+            )}
+
+            {loaded && (
+                <section>
+                    <h2 className="text-lg font-semibold">
+                        Available Models
+                    </h2>
+
+                    {models.length ? (
+                        <>
+                            <p className="mt-1 mb-4 text-sm text-gray-600">
+                                Prices are in US dollars and are used to
+                                estimate costs. Your provider&apos;s bill may
+                                differ. Without a price, the cost shows as
+                                unknown.
+                            </p>
+
+                            <ModelTable
+                                models={models}
+                                connected={connected}
+                            />
+                        </>
+                    ) : (
+                        <p className="mt-1 text-sm text-gray-600">
+                            No AI models are approved yet.
+                        </p>
+                    )}
+                </section>
             )}
 
             <div className={
@@ -513,34 +541,6 @@ function ProviderSettings({
 
                 {form}
             </div>
-
-            {loaded && (
-                <section>
-                    <h2 className="text-lg font-semibold">
-                        Available Models
-                    </h2>
-
-                    {models.length ? (
-                        <>
-                            <p className="mt-1 mb-4 text-sm text-gray-600">
-                                Prices are in US dollars and are used to
-                                estimate costs. Your provider&apos;s bill may
-                                differ. Without a price, the cost shows as
-                                unknown.
-                            </p>
-
-                            <ModelTable
-                                models={models}
-                                connected={connected}
-                            />
-                        </>
-                    ) : (
-                        <p className="mt-1 text-sm text-gray-600">
-                            No AI models are approved yet.
-                        </p>
-                    )}
-                </section>
-            )}
 
         </main>
     );
