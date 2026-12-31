@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { monitoringApi } from "../../../api/monitoringApi";
-import CodeBlock from "../../../components/CodeBlock";
-import { splitCode } from "../../../utils/codeBlocks";
+import FormattedText from "../../../components/FormattedText";
 import type { AudioFile, NodeData as Data } from "../types/monitoring";
 import AudioResult from "./AudioResult";
 import ConditionResult from "./ConditionResult";
@@ -59,25 +58,8 @@ function Value({ organizationId, executionId, label, value: data }: ValueProps) 
         return <p className="text-sm text-gray-700">Empty</p>;
     }
 
-    const parts = typeof value === "string" ? splitCode(value) : [];
-
-    if (parts.some(({ language }) => language !== undefined)) {
-        return (
-            <div role="region" aria-label={label} className="space-y-3">
-                {parts.map(({ text, language }, index) =>
-                    language === undefined ? (
-                        <p
-                            key={index}
-                            className="rounded-lg border border-slate-200 bg-white p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]"
-                        >
-                            {text}
-                        </p>
-                    ) : (
-                        <CodeBlock key={index} code={text} language={language} />
-                    )
-                )}
-            </div>
-        );
+    if (typeof value === "string") {
+        return <FormattedText text={value} label={label} />;
     }
 
     return (
@@ -85,14 +67,9 @@ function Value({ organizationId, executionId, label, value: data }: ValueProps) 
             role="region"
             aria-label={label}
             tabIndex={0}
-            className={`max-h-80 overflow-auto rounded-lg border border-slate-200 bg-white p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere] ${
-                // An answer in words reads better in the normal font.
-                typeof value === "string" ? "font-sans" : "font-mono"
-            }`}
+            className="max-h-80 overflow-auto rounded-lg border border-slate-200 bg-white p-3 font-mono text-sm whitespace-pre-wrap [overflow-wrap:anywhere]"
         >
-            {typeof value === "string"
-                ? value
-                : JSON.stringify(value, null, 2)}
+            {JSON.stringify(value, null, 2)}
         </pre>
     );
 }

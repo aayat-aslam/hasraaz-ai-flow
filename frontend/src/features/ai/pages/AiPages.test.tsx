@@ -220,7 +220,9 @@ describe("AI Providers", () => {
     });
 
     it("shows model limits and prices", async () => {
-        vi.mocked(aiApi.models).mockResolvedValue([model({})]);
+        vi.mocked(aiApi.models).mockResolvedValue([
+            model({ description: "Everyday work." }),
+        ]);
         open();
 
         const cells = Array.from(
@@ -228,11 +230,51 @@ describe("AI Providers", () => {
             (cell) => cell.textContent
         );
         expect(cells.slice(2)).toEqual([
+            "Everyday work.",
             "Text, JSON",
             (4096).toLocaleString(),
             "$2.00",
             "Not set",
         ]);
+    });
+
+    it("shows ten models per page and searches by provider", async () => {
+        vi.mocked(aiApi.models).mockResolvedValue([
+            ...Array.from({ length: 12 }, (_, index) =>
+                model({ id: index + 1, name: `GPT ${index + 1}` })
+            ),
+            model({ id: 20, provider: "aws", name: "Bedrock model" }),
+        ]);
+        open();
+
+        await screen.findByText("GPT 10");
+        const rows = () => document.querySelectorAll("tbody tr").length;
+        expect(rows()).toBe(10);
+        expect(screen.queryByText("GPT 11")).toBeNull();
+        expect(screen.getByText("1–10 of 13 models")).toBeTruthy();
+
+        fireEvent.click(screen.getByText("Next"));
+        expect(rows()).toBe(3);
+        expect(screen.getByText("11–13 of 13 models")).toBeTruthy();
+
+        // A search starts at its first page again.
+        const search = (value: string) =>
+            fireEvent.change(screen.getByLabelText("Search by provider"), {
+                target: { value },
+            });
+        search(" amazon ");
+        expect(rows()).toBe(1);
+        expect(screen.getByText("Bedrock model")).toBeTruthy();
+        expect(screen.queryByText("Next")).toBeNull();
+
+        search("AWS");
+        expect(rows()).toBe(1);
+
+        search("nobody");
+        expect(rows()).toBe(0);
+        expect(
+            screen.getByText("No provider matches your search.")
+        ).toBeTruthy();
     });
 
     it("prepares the form from a provider's Add key, even mid-rotation", async () => {

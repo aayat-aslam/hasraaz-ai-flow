@@ -44,8 +44,7 @@ class RegisterAiModel extends Command
                 'regex:'.config('ai.model_pattern'),
             ],
             'name' => 'required|string|max:150',
-            'max_output' => 'required|integer|min:1|max:'
-                .config('ai.max_output_tokens'),
+            'max_output' => 'required|integer|min:1|max:10000000',
             'input_price' => 'nullable|integer|min:0|max:1000000000',
             'output_price' => 'nullable|integer|min:0|max:1000000000',
         ])->validate();

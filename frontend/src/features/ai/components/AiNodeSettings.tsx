@@ -275,7 +275,7 @@ export default function AiNodeSettings({
                 <input
                     type="number"
                     min={1}
-                    max={selectedModel?.max_output_tokens ?? 4096}
+                    max={Math.min(selectedModel?.max_output_tokens ?? 4096, 4096)}
                     disabled={readOnly}
                     value={String(data.max_output_tokens ?? "")}
                     placeholder="Default"

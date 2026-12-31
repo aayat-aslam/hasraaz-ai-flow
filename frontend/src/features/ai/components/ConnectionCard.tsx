@@ -73,61 +73,63 @@ export default function ConnectionCard({
                 </span>
             </div>
 
-            <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
-                {location && (
-                    <div className="min-w-0">
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+                <dl className="flex min-w-0 flex-wrap gap-x-8 gap-y-2 text-sm">
+                    {location && (
+                        <div className="min-w-0">
+                            <dt className="text-gray-700">
+                                {providerLocations[provider]?.label}
+                            </dt>
+                            <dd className="break-words">{location}</dd>
+                        </div>
+                    )}
+
+                    <div>
+                        <dt className="text-gray-700">Added</dt>
+                        <dd>{date(created_at)}</dd>
+                    </div>
+
+                    {/* Only a new key or disconnecting changes a connection. */}
+                    <div>
                         <dt className="text-gray-700">
-                            {providerLocations[provider]?.label}
+                            {enabled ? "Key last changed" : "Disconnected on"}
                         </dt>
-                        <dd className="break-words">{location}</dd>
+                        <dd>{date(updated_at)}</dd>
+                    </div>
+                </dl>
+
+                {canManage && (
+                    <div className="flex flex-wrap gap-5 text-sm font-medium">
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={onRotate}
+                            className="inline-flex items-center gap-2 text-brand-blue hover:text-brand-blue-dark disabled:opacity-50"
+                        >
+                            <RefreshCw size={16} />
+                            {enabled ? "Rotate Key" : "Add New Key"}
+                        </button>
+
+                        {enabled && (
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={onDisconnect}
+                                className="inline-flex items-center gap-2 text-[#8f241f] dark:text-brand-red-dark disabled:opacity-50"
+                            >
+                                <Unplug size={16} />
+                                Disconnect
+                            </button>
+                        )}
                     </div>
                 )}
-
-                <div>
-                    <dt className="text-gray-700">Added</dt>
-                    <dd>{date(created_at)}</dd>
-                </div>
-
-                {/* Only a new key or disconnecting changes a connection. */}
-                <div>
-                    <dt className="text-gray-700">
-                        {enabled ? "Key last changed" : "Disconnected on"}
-                    </dt>
-                    <dd>{date(updated_at)}</dd>
-                </div>
-            </dl>
+            </div>
 
             {!enabled && (
                 <p className="mt-3 text-sm text-gray-700">
                     The key was removed. Workflows using this connection
                     can&apos;t run their AI nodes until a new key is added.
                 </p>
-            )}
-
-            {canManage && (
-                <div className="mt-4 flex flex-wrap gap-5 border-t border-slate-900/10 pt-4 text-sm font-medium">
-                    <button
-                        type="button"
-                        disabled={busy}
-                        onClick={onRotate}
-                        className="inline-flex items-center gap-2 text-brand-blue hover:text-brand-blue-dark disabled:opacity-50"
-                    >
-                        <RefreshCw size={16} />
-                        {enabled ? "Rotate Key" : "Add New Key"}
-                    </button>
-
-                    {enabled && (
-                        <button
-                            type="button"
-                            disabled={busy}
-                            onClick={onDisconnect}
-                            className="inline-flex items-center gap-2 text-[#8f241f] dark:text-brand-red-dark disabled:opacity-50"
-                        >
-                            <Unplug size={16} />
-                            Disconnect
-                        </button>
-                    )}
-                </div>
             )}
         </GlassCard>
     );

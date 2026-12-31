@@ -61,10 +61,12 @@ class AiProviderRegistry
                 'https://api.mistral.ai/v1/chat/completions'
             ),
 
+            // Streams the answer unless told not to.
             'nvidia' => new ChatCompletionsProvider(
                 $this->http,
                 $provider,
-                'https://integrate.api.nvidia.com/v1/chat/completions'
+                'https://integrate.api.nvidia.com/v1/chat/completions',
+                extra: ['stream' => false]
             ),
 
             // Reasoning counts towards the output limit, and is high unless set.

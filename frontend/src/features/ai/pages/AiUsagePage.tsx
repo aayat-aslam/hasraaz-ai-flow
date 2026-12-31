@@ -64,7 +64,7 @@ function UsageHistory({
     }, [organizationId, page]);
 
     return (
-        <main className="mx-auto max-w-7xl space-y-8 px-6 py-8">
+        <main className="mx-auto max-w-[112rem] space-y-8 px-5 py-8 sm:px-8">
             <header className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold">AI Usage History</h1>

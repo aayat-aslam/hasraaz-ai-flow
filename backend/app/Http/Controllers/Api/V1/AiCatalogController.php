@@ -30,7 +30,13 @@ class AiCatalogController extends Controller
 
             ->orderBy('name')
 
-            ->get();
+            ->get()
+
+            // Models added with "ai:model" have none.
+            ->each(fn (AiModel $model) => $model->setAttribute(
+                'description',
+                config('ai.default_models')[$model->provider][$model->model][5] ?? null
+            ));
 
         return response()->json([
             'data' => $models,

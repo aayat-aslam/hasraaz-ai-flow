@@ -224,7 +224,7 @@ function Marketplace({ organizationId, canManage }: Props) {
     );
 
     return (
-        <main className="mx-auto max-w-6xl space-y-8 px-6 py-8">
+        <main className="mx-auto max-w-[112rem] space-y-8 px-5 py-8 sm:px-8">
             <header>
                 <h1 className="text-2xl font-bold">Integrations</h1>
 
