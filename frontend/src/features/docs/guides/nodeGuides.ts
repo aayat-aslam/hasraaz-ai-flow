@@ -240,6 +240,7 @@ export const nodeGuides: Guide[] = [
                     ],
                 },
                 note("If the field isn't in the data, every check except `not_exists` is false."),
+                text("The field path `$` means the whole input. After a trigger that is a group of fields, so comparing it with a **String value** is always false. The builder then shows a red warning. Enter the name of the field instead, such as `text`."),
             ],
         },
         {
