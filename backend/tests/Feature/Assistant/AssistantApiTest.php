@@ -17,9 +17,11 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 final class AssistantApiTest extends TestCase
@@ -348,5 +350,152 @@ final class AssistantApiTest extends TestCase
 
         $this->api('POST', '/generations')->assertTooManyRequests();
         $this->api('GET', '/generations')->assertOk();
+    }
+
+    private function submit(array $more = []): string
+    {
+        return $this->api('POST', '/generations', $this->request($more))->assertAccepted()->json('data.id');
+    }
+
+    private function assertGeneration(string $id, string $status, ?string $error = null): void
+    {
+        $this->assertDatabaseHas('assistant_generations', ['id' => $id, 'status' => $status, 'error_code' => $error]);
+    }
+
+    public function test_an_organization_can_have_only_so_many_waiting_requests(): void
+    {
+        config(['assistant.max_pending_per_organization' => 1]);
+        $id = $this->submit();
+        $this->api('POST', '/generations', $this->request())->assertTooManyRequests();
+
+        $this->process($id, $this->answer());
+        $this->submit();
+    }
+
+    public function test_the_provider_gets_only_so_many_requests_a_minute(): void
+    {
+        config(['assistant.requests_per_provider_per_minute' => 1]);
+        $this->travelTo(now()->startOfMinute());
+        [$first, $second, $third] = [$this->submit(), $this->submit(), $this->submit()];
+
+        $this->process($first, $this->answer());
+        app()->call([new ProcessAssistantGeneration($second), 'handle']);
+        Http::assertSentCount(1);
+        $this->assertGeneration($first, 'completed');
+        $this->assertGeneration($second, 'failed', 'PRE_SUBMISSION_REJECTED');
+
+        $this->travel(1)->minutes();
+        app()->call([new ProcessAssistantGeneration($third), 'handle']);
+        $this->assertGeneration($third, 'completed');
+    }
+
+    #[TestWith(['billing_plans', 'ai_token_limit'])]
+    #[TestWith(['billing_plans', 'ai_cost_limit_micros'])]
+    #[TestWith(['organization_billing', 'trial_ends_at'])]
+    public function test_the_provider_is_not_called_without_a_plan_or_quota(string $table, string $column): void
+    {
+        $id = $this->submit();
+        DB::table($table)->update([$column => $column === 'trial_ends_at' ? now()->subMinute() : 1]);
+
+        $this->process($id, $this->answer());
+
+        Http::assertNothingSent();
+        $this->assertGeneration($id, 'failed', 'PRE_SUBMISSION_REJECTED');
+        $this->assertDatabaseEmpty('billing_ai_reservations');
+
+        if ($column === 'trial_ends_at') {
+            $this->api('POST', '/generations', $this->request())->assertPaymentRequired();
+        }
+    }
+
+    public function test_the_dispatcher_sends_waiting_requests_to_the_queue(): void
+    {
+        $id = $this->submit();
+        Queue::fake();
+
+        $this->artisan('assistant:dispatch')->assertSuccessful();
+
+        Queue::assertCount(1);
+        Queue::assertPushedOn('assistant', ProcessAssistantGeneration::class, fn ($job) => $job->generationId === $id);
+    }
+
+    public function test_a_request_of_a_lost_worker_keeps_its_reservation(): void
+    {
+        $id = $this->submit();
+        Http::preventStrayRequests();
+        // As if the worker stopped here. The answer is never saved.
+        Http::fake(fn () => throw new \Error('Worker lost'));
+        $lost = fn () => DB::table('assistant_generations')->where('id', $id);
+        $this->travelTo(now()->startOfSecond());
+        app()->call([new ProcessAssistantGeneration($id), 'handle']);
+        $lost()->update([
+            'status' => 'running', 'error_code' => null, 'finished_at' => null,
+            'lease_token' => (string) Str::uuid(), 'lease_expires_at' => now()->addSeconds(75),
+        ]);
+        DB::table('billing_ai_reservations')->update(['status' => 'reserved']);
+
+        $this->artisan('assistant:dispatch')->assertSuccessful();
+        $this->assertGeneration($id, 'running');
+
+        $this->travel(75)->seconds();
+        $this->artisan('assistant:dispatch')->assertSuccessful();
+        $this->assertGeneration($id, 'unknown', 'WORKER_LEASE_EXPIRED');
+        $this->assertDatabaseHas('billing_ai_reservations', ['node_execution_id' => $id, 'status' => 'unknown']);
+        $this->assertGreaterThan(0, (int) DB::table('billing_usage_months')->value('ai_tokens_reserved'));
+    }
+
+    public function test_a_workflow_of_another_organization_cannot_be_reviewed(): void
+    {
+        $workflow = $this->workflow();
+        $stranger = User::factory()->create();
+        $other = app(OrganizationService::class)->createForUser($stranger, 'Other');
+        $key = AiCredential::create([
+            'organization_id' => $other->id, 'created_by' => $stranger->id,
+            'provider' => 'openai', 'name' => 'Key', 'api_key' => 'OTHER-KEY', 'enabled' => true,
+        ]);
+        $request = $this->request(['credential_id' => $key->id]);
+
+        // Its own key works, so only the workflow is refused.
+        $this->api('POST', '/generations', $request, $stranger, $other)->assertAccepted();
+
+        foreach (['review', 'optimize'] as $mode) {
+            $this->api('POST', '/generations', [
+                ...$request, 'mode' => $mode, 'workflow_id' => $workflow->id, 'expected_revision' => $workflow->revision,
+            ], $stranger, $other)->assertNotFound();
+        }
+    }
+
+    public function test_optimizing_leaves_the_original_as_it_is(): void
+    {
+        $workflow = $this->workflow();
+        $original = fn () => (array) DB::table('workflows')->where('id', $workflow->id)->first();
+        $before = $original();
+        $id = $this->submit(['mode' => 'optimize', 'workflow_id' => $workflow->id, 'expected_revision' => $workflow->revision]);
+        $this->process($id, $this->answer());
+
+        $copy = $this->api('POST', "/generations/{$id}/apply")->assertCreated()->json('data.workflow_id');
+
+        $this->assertNotSame($workflow->id, $copy);
+        $this->assertSame($before, $original());
+    }
+
+    public function test_an_unfinished_node_cannot_be_published_after_an_import(): void
+    {
+        $id = $this->submit();
+        $answer = $this->answer();
+        $this->process($id, $this->answer([
+            'nodes' => [$answer['nodes'][0], [...$answer['nodes'][2], 'type' => 'filter'], $answer['nodes'][3]],
+            'edges' => [['source' => 'start', 'target' => 'sum', 'branch' => 'default'], $answer['edges'][3]],
+        ]));
+        $draft = Workflow::find($this->api('POST', "/generations/{$id}/apply")->assertCreated()->json('data.workflow_id'));
+        $portable = app(PortableWorkflow::class);
+        $service = app(WorkflowService::class);
+        $import = $service->create($this->company->id, $this->owner->id, ['name' => 'Import'])->fresh();
+        $import = $service->updateDraft($import, $portable->unpack($portable->package($draft->draft_definition)), $import->revision);
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('This node has to be configured.');
+
+        $service->publish($import, $this->owner->id, $import->revision);
     }
 }

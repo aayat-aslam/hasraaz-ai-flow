@@ -121,6 +121,9 @@ final class PortableWorkflow
                     'needs_configuration' => true,
                 ];
             } else {
+                // Or an unfinished node could be published after the import.
+                $unconfigured = ($data['needs_configuration'] ?? false) === true;
+
                 $data = $this->removeSensitiveFields(
                     $data
                 );
@@ -131,6 +134,10 @@ final class PortableWorkflow
                     $data['needs_configuration'],
                     $data['configuration_hint']
                 );
+
+                if ($unconfigured) {
+                    $data['needs_configuration'] = true;
+                }
             }
 
             $nodes[] = [

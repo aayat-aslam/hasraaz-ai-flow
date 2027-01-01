@@ -5,6 +5,7 @@ namespace Tests\Feature\Templates;
 use App\Services\Templates\CanonicalJson;
 use App\Services\Templates\PortableWorkflow;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 final class PortableWorkflowTest extends TestCase
@@ -82,6 +83,34 @@ final class PortableWorkflowTest extends TestCase
                 ],
             ],
         ];
+    }
+
+    #[TestWith(['condition'])]
+    #[TestWith(['transform'])]
+    #[TestWith(['filter'])]
+    #[TestWith(['merge'])]
+    #[TestWith(['delay'])]
+    public function test_an_unfinished_node_stays_marked(string $type): void
+    {
+        $graph = fn (array $data) => $this->graph($type, [...$data, 'configuration_hint' => 'Private tip']);
+
+        if ($type === 'condition') {
+            $graph = function (array $data) use ($graph): array {
+                $result = $graph($data);
+                $result['edges'][1]['sourceHandle'] = 'true';
+                $result['edges'][] = [...$result['edges'][1], 'id' => 'edge-c', 'sourceHandle' => 'false', 'target' => 'other'];
+                $result['nodes'][] = [...$result['nodes'][2], 'id' => 'other'];
+
+                return $result;
+            };
+        }
+
+        $portable = app(PortableWorkflow::class);
+        $data = fn (array $data) => $portable->unpack($portable->package($graph($data)))['nodes'][1]['data'];
+
+        $this->assertSame(['label' => 'Middle', 'needs_configuration' => true], $data(['needs_configuration' => true]));
+        $this->assertSame(['label' => 'Middle'], $data(['needs_configuration' => false]));
+        $this->assertSame(['label' => 'Middle'], $data([]));
     }
 
     public function test_ai_credentials_are_removed(): void

@@ -6,10 +6,12 @@ use App\Models\User;
 use App\Services\Assistant\AssistantPromptService;
 use App\Services\OrganizationService;
 use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\RecordNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 final class AssistantPromptTest extends TestCase
@@ -134,6 +136,24 @@ final class AssistantPromptTest extends TestCase
                 $first['version_id']
             )
         );
+    }
+
+    #[TestWith(['update'])]
+    #[TestWith(['delete'])]
+    public function test_database_blocks_changes_to_prompt_versions(string $change): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('The trigger only exists on Postgres.');
+        }
+
+        [$user, $org] = $this->tenant();
+        app(AssistantPromptService::class)->create($org, $user->id, 'Style', 'Short names');
+
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessage('immutable');
+
+        $versions = DB::table('assistant_prompt_versions');
+        $change === 'update' ? $versions->update(['version' => 99]) : $versions->delete();
     }
 
     public function test_cross_tenant_prompt_access_is_denied(): void
