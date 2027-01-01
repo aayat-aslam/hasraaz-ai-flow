@@ -470,6 +470,9 @@ final class BillingUsageTest extends TestCase
 
     public function test_usage_is_settled_in_the_month_it_was_reserved(): void
     {
+        // The trial must still run when the month ends.
+        $this->travelTo(now()->utc()->endOfMonth()->subDay());
+
         $organizationId = $this->organization();
         $nodeId = (string) Str::uuid();
         $service = app(BillingUsage::class);

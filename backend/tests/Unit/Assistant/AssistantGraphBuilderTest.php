@@ -106,6 +106,55 @@ final class AssistantGraphBuilderTest extends TestCase
         );
     }
 
+    /** A chain of this many nodes. */
+    private function chain(int $count): array
+    {
+        $keys = array_map(fn (int $index) => "n{$index}", range(1, $count));
+        $type = fn (int $index) => [0 => 'trigger', $count - 1 => 'output'][$index] ?? 'ai';
+
+        return [
+            ...$this->graph(),
+            'nodes' => array_map(fn (string $key, int $index) => $this->node($key, $type($index)), $keys, array_keys($keys)),
+            'edges' => array_map(
+                fn (string $from, string $to) => ['source' => $from, 'target' => $to, 'branch' => 'default'],
+                array_slice($keys, 0, -1),
+                array_slice($keys, 1)
+            ),
+            'recommendations' => [],
+        ];
+    }
+
+    private function refusedFields(array $graph): array
+    {
+        try {
+            app(AssistantGraphBuilder::class)->build($graph, 'generate');
+        } catch (ValidationException $exception) {
+            return array_keys($exception->errors());
+        }
+
+        return [];
+    }
+
+    public function test_graph_size_is_limited(): void
+    {
+        $this->assertSame([], $this->refusedFields($this->chain(20)));
+        $this->assertSame(['nodes'], $this->refusedFields($this->chain(21)));
+
+        $edges = array_fill(0, 41, $this->graph()['edges'][0]);
+        $this->assertSame(['edges'], $this->refusedFields([...$this->graph(), 'edges' => $edges]));
+    }
+
+    public function test_recommendation_for_an_unknown_node_is_rejected(): void
+    {
+        $graph = $this->graph();
+        $graph['recommendations'][0]['node_key'] = 'missing';
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('Recommendation references an unknown node.');
+
+        app(AssistantGraphBuilder::class)->build($graph, 'generate');
+    }
+
     public function test_unknown_node_type_is_rejected(): void
     {
         $graph = $this->graph();
