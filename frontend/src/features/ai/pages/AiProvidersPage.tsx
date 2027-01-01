@@ -6,10 +6,11 @@ import {
 
 import { Link } from "react-router-dom";
 
-import { ExternalLink, KeyRound, LockKeyhole } from "lucide-react";
+import { ExternalLink, KeyRound, LockKeyhole, Unplug } from "lucide-react";
 
 import { aiApi } from "../../../api/aiApi";
 
+import { askUser } from "../../../utils/dialog";
 import { errorMessage } from "../../../utils/errorMessage";
 
 import { useAuthStore } from "../../auth/authStore";
@@ -184,12 +185,17 @@ function ProviderSettings({
     }
 
     async function disconnect({ id, name }: AiCredential) {
-        if (!window.confirm(
-            `Disconnect "${name}"?\n\n` +
-            "Published workflows that use it will stop working until " +
-            "you add a new key to it, or choose another " +
-            "connection and publish them again."
-        )) {
+        if (!(await askUser({
+            title: "Disconnect this connection?",
+            subject: name,
+            text:
+                "Published workflows that use it will stop working until " +
+                "you add a new key to it, or choose another " +
+                "connection and publish them again.",
+            action: "Disconnect",
+            tone: "danger",
+            icon: Unplug,
+        }))) {
             return;
         }
 

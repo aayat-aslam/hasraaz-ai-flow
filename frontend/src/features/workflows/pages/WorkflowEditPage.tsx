@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import Loader from "../../../components/Loader";
 import { useAuthStore } from "../../auth/authStore";
 import WorkflowPortabilityPanel from "../../templates/components/WorkflowPortabilityPanel";
+import PublishWorkflow from "../components/PublishWorkflow";
 import RunWorkflow from "../components/RunWorkflow";
 import WorkflowForm from "../components/WorkflowForm";
 import WorkflowStatus from "../components/WorkflowStatus";
@@ -101,14 +102,6 @@ export default function WorkflowEditPage() {
     async function handlePublish() {
         if (!id) return;
 
-        if (
-            !window.confirm(
-                "Publish this workflow version?"
-            )
-        ) {
-            return;
-        }
-
         setPublishFailure(null);
         setPublishing(true);
 
@@ -165,13 +158,13 @@ export default function WorkflowEditPage() {
             )}
 
             <div className="mt-8 flex flex-wrap gap-4">
-                <button
-                    onClick={handlePublish}
-                    disabled={publishing}
+                <PublishWorkflow
+                    workflow={selectedWorkflow}
+                    label="Publish Workflow"
+                    publishing={publishing}
+                    onPublish={() => void handlePublish()}
                     className={`rounded-lg bg-brand-green-dark px-5 py-3 text-sm font-medium text-white hover:brightness-90 disabled:opacity-50 ${PUBLISH_BUTTON}`}
-                >
-                    {publishing ? "Publishing..." : "Publish Workflow"}
-                </button>
+                />
 
                 <RunWorkflow
                     workflow={selectedWorkflow}

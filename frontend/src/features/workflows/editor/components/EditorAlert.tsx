@@ -1,3 +1,4 @@
+import { askUser } from "../../../../utils/dialog";
 import type { WorkflowSync } from "../hooks/useWorkflowAutosave";
 
 interface Props {
@@ -30,11 +31,15 @@ export default function EditorAlert({ sync, onExport }: Props) {
 
                     <button
                         className="underline"
-                        onClick={() => {
+                        onClick={async () => {
                             if (
-                                window.confirm(
-                                    "Discard your unsaved changes and reload?"
-                                )
+                                await askUser({
+                                    title: "Discard your changes?",
+                                    subject: sync.workflow.name,
+                                    text: "The workflow is loaded again, and your unsaved changes are lost. To keep a copy, export them first.",
+                                    action: "Discard and reload",
+                                    tone: "danger",
+                                })
                             ) {
                                 window.location.reload();
                             }

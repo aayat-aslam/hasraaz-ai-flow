@@ -18,6 +18,7 @@ import WorkflowEditPage from "./features/workflows/pages/WorkflowEditPage";
 import WorkflowBuilderPage from "./features/workflows/pages/WorkflowBuilderPage";
 import WorkflowVersionsPage from "./features/workflows/pages/WorkflowVersionsPage";
 
+import AppDialog from "./components/AppDialog";
 import AppLayout from "./components/AppLayout";
 import Loader from "./components/Loader";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -225,6 +226,7 @@ export default function App() {
   return (
       <BrowserRouter>
         <AppContent />
+        <AppDialog />
       </BrowserRouter>
   );
 }

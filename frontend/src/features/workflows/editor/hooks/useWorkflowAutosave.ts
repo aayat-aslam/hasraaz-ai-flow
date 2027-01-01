@@ -8,6 +8,7 @@ import {
 import { isAxiosError } from "axios";
 
 import { workflowApi } from "../../../../api/workflowApi";
+import { tellUser } from "../../../../utils/dialog";
 import { errorMessage } from "../../../../utils/errorMessage";
 import { trackSave } from "../utils/pendingSaves";
 
@@ -58,6 +59,7 @@ export function useWorkflowAutosave(
     // What the server holds. Kept in a ref so that closing the editor during
     // a save still sees that save's result.
     const server = useRef({
+        name: initialWorkflow.name,
         revision: initialWorkflow.revision,
         definition: currentDefinition,
         conflict: false,
@@ -260,9 +262,12 @@ export function useWorkflowAutosave(
                     state.revision = result.revision;
                     state.definition = last;
                 } catch {
-                    window.alert(
-                        "Your last workflow changes could not be saved."
-                    );
+                    void tellUser({
+                        title: "Changes not saved",
+                        subject: state.name,
+                        text: "Your last workflow changes could not be saved.",
+                        tone: "danger",
+                    });
                 }
             };
 

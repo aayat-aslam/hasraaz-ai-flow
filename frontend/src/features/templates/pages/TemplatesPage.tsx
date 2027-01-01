@@ -22,6 +22,8 @@ import {
     unlistTemplate,
 } from '../../../api/templateApi';
 
+import { askUser } from '../../../utils/dialog';
+
 import { errorMessage } from '../../../utils/errorMessage';
 
 import { uuid } from '../../../utils/network';
@@ -761,11 +763,14 @@ function TemplatesContent({
 
                                     <button
                                         disabled={busy || !recipient.trim()}
-                                        onClick={() => {
+                                        onClick={async () => {
                                             if (
-                                                !window.confirm(
-                                                    'Share this exact template version after reviewing its contents?',
-                                                )
+                                                !(await askUser({
+                                                    title: 'Share this template version?',
+                                                    subject: selected.name,
+                                                    text: `Organization ${recipient.trim()} will be able to copy exactly this version. Review its contents first.`,
+                                                    action: 'Share version',
+                                                }))
                                             ) {
                                                 return;
                                             }
@@ -857,11 +862,15 @@ function TemplatesContent({
 
                                         <button
                                             disabled={busy}
-                                            onClick={() => {
+                                            onClick={async () => {
                                                 if (
-                                                    window.confirm(
-                                                        'Archive this template and revoke sharing?',
-                                                    )
+                                                    await askUser({
+                                                        title: 'Archive this template?',
+                                                        subject: selected.name,
+                                                        text: 'It is removed from the marketplace, and organizations you shared it with lose access to it.',
+                                                        action: 'Archive template',
+                                                        tone: 'danger',
+                                                    })
                                                 ) {
                                                     void operation(async () => {
                                                         await archiveTemplate(

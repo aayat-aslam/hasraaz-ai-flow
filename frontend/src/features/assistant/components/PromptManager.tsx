@@ -9,6 +9,7 @@ import {
     getPromptHistory,
 } from '../../../api/assistantApi';
 
+import { askUser } from '../../../utils/dialog';
 import { errorMessage } from '../../../utils/errorMessage';
 
 import type {
@@ -120,10 +121,14 @@ export default function PromptManager({
 
                         <button
                             disabled={busy}
-                            onClick={() => {
-                                if (!window.confirm(
-                                    'Archive this prompt preset?',
-                                )) {
+                            onClick={async () => {
+                                if (!(await askUser({
+                                    title: 'Archive this prompt preset?',
+                                    subject: prompt.name,
+                                    text: 'It can no longer be chosen in the AI Assistant.',
+                                    action: 'Archive',
+                                    tone: 'danger',
+                                }))) {
                                     return;
                                 }
 
