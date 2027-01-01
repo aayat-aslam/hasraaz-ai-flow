@@ -1,14 +1,17 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { triggerApi } from "../../../api/triggerApi";
 import { workflowApi } from "../../../api/workflowApi";
+import { askUser } from "../../../utils/dialog";
 import { useAuthStore } from "../../auth/authStore";
 import type { Workflow, WorkflowDefinition } from "../../workflows/types/workflow";
 import type { WorkflowTrigger } from "../types/trigger";
 import WorkflowTriggerPage from "./WorkflowTriggerPage";
+
+vi.mock("../../../utils/dialog", () => ({ askUser: vi.fn() }));
 
 vi.mock("../../../api/triggerApi", () => ({
     triggerApi: { get: vi.fn(), configure: vi.fn(), disable: vi.fn() },
@@ -87,7 +90,7 @@ const button = (name: string) => screen.findByRole("button", { name });
 
 beforeEach(() => {
     vi.resetAllMocks();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(askUser).mockResolvedValue(true);
     signIn("workflows.view", "workflows.update", "workflows.execute");
 });
 
@@ -150,11 +153,13 @@ describe("WorkflowTriggerPage", () => {
     });
 
     it("keeps the secret when a new one is not confirmed", async () => {
-        vi.mocked(window.confirm).mockReturnValue(false);
+        vi.mocked(askUser).mockResolvedValue(false);
         show(workflow({ mode: "webhook" }), trigger());
 
         fireEvent.click(await button("Create new secret"));
+        await act(async () => {});
 
+        expect(askUser).toHaveBeenCalledOnce();
         expect(triggerApi.configure).not.toHaveBeenCalled();
     });
 

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import ThemeMenu from "../../../theme/ThemeMenu";
+import PublishWorkflow from "../../components/PublishWorkflow";
 import RunWorkflow from "../../components/RunWorkflow";
 import type { WorkflowSync } from "../hooks/useWorkflowAutosave";
 
@@ -173,30 +174,19 @@ export default function EditorToolbar({
                     className="rounded-lg border border-slate-200 px-4 py-2"
                 />
 
-                <button
+                <PublishWorkflow
+                    workflow={sync.workflow}
+                    publishing={sync.publishing}
                     disabled={
                         !sync.workflow.can.publish ||
                         sync.dirty ||
                         sync.saving ||
-                        sync.publishing ||
                         sync.conflict ||
                         dragging
                     }
-                    onClick={() => {
-                        if (
-                            window.confirm(
-                                "Publish this workflow version?"
-                            )
-                        ) {
-                            void sync.publish();
-                        }
-                    }}
+                    onPublish={() => void sync.publish()}
                     className="rounded-lg bg-brand-blue px-5 py-2 text-white disabled:opacity-40"
-                >
-                    {sync.publishing
-                        ? "Publishing..."
-                        : "Publish"}
-                </button>
+                />
 
             </div>
 

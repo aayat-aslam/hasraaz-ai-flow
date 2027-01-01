@@ -1,4 +1,5 @@
 import {
+    act,
     cleanup,
     fireEvent,
     render,
@@ -10,11 +11,14 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { integrationApi } from "../../../api/integrationApi";
+import { askUser } from "../../../utils/dialog";
 import { useAuthStore } from "../../auth/authStore";
 import type { IntegrationConnection } from "../types/integration";
 import { categories, services } from "../utils/services";
 import IntegrationMarketplacePage from "./IntegrationMarketplacePage";
 import OAuthCallbackPage from "./OAuthCallbackPage";
+
+vi.mock("../../../utils/dialog", () => ({ askUser: vi.fn() }));
 
 vi.mock("../../../api/integrationApi", () => ({
     integrationApi: {
@@ -275,7 +279,7 @@ describe("integrations page", () => {
                 status: "reconnect_required",
             }),
         ]);
-        const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+        vi.mocked(askUser).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
         await open();
 
         expect(screen.getByText("1 connected")).toBeTruthy();
@@ -283,9 +287,10 @@ describe("integrations page", () => {
         expect(screen.getAllByText("Needs reconnecting")).toHaveLength(2);
 
         press("Disconnect Alerts");
+        await act(async () => {});
+        expect(vi.mocked(askUser).mock.calls[0][0].subject).toBe("Alerts");
         expect(integrationApi.disconnect).not.toHaveBeenCalled();
 
-        confirm.mockReturnValue(true);
         press("Disconnect Alerts");
         await screen.findByText("Disconnected (1)");
         expect(integrationApi.disconnect).toHaveBeenCalledWith("org", "c1");

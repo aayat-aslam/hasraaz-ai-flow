@@ -1,4 +1,5 @@
 import {
+    act,
     cleanup,
     fireEvent,
     render,
@@ -10,6 +11,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aiApi } from "../../../api/aiApi";
+import { askUser } from "../../../utils/dialog";
 import { useAuthStore } from "../../auth/authStore";
 import {
     providerNames,
@@ -20,6 +22,8 @@ import {
 } from "../types/ai";
 import AiProvidersPage from "./AiProvidersPage";
 import AiUsagePage from "./AiUsagePage";
+
+vi.mock("../../../utils/dialog", () => ({ askUser: vi.fn() }));
 
 vi.mock("../../../api/aiApi", () => ({
     aiApi: {
@@ -167,15 +171,18 @@ describe("AI Providers", () => {
     });
 
     it("warns what disconnecting affects and respects Cancel", async () => {
-        const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
-        vi.stubGlobal("confirm", confirm);
+        vi.mocked(askUser).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
         open();
         await screen.findByText("Main key");
 
         fireEvent.click(screen.getAllByText("Disconnect")[0]);
 
-        expect(confirm.mock.calls[0][0]).toContain('Disconnect "Main key"?');
-        expect(confirm.mock.calls[0][0]).toContain("will stop working");
+        await act(async () => {});
+
+        expect(vi.mocked(askUser).mock.calls[0][0]).toMatchObject({
+            subject: "Main key",
+            text: expect.stringContaining("will stop working"),
+        });
         expect(aiApi.disconnectCredential).not.toHaveBeenCalled();
 
         fireEvent.click(screen.getAllByText("Disconnect")[0]);

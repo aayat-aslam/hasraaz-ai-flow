@@ -176,7 +176,7 @@ export default function NodeConfiguration({
                                 size={18}
                                 className="mt-px shrink-0"
                             />
-                            This node will fail when it runs
+                            {advice.title ?? "This node will fail when it runs"}
                         </h3>
 
                         <p className="break-words">{advice.problem}</p>

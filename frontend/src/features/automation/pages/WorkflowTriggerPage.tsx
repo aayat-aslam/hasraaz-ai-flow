@@ -8,6 +8,7 @@ import GlassCard from "../../../components/GlassCard";
 import IconTile from "../../../components/IconTile";
 import Loader from "../../../components/Loader";
 import { PLAIN_BUTTON, PRIMARY_BUTTON } from "../../../utils/depth";
+import { askUser } from "../../../utils/dialog";
 import { errorMessage } from "../../../utils/errorMessage";
 import { useAuthStore } from "../../auth/authStore";
 import type { Workflow } from "../../workflows/types/workflow";
@@ -130,11 +131,23 @@ function TriggerForm({
         if (
             enabled &&
             trigger?.kind === "webhook" &&
-            !window.confirm(
+            !(await askUser(
                 kind === "webhook"
-                    ? "This creates a new secret. The current secret stops working at once. Continue?"
-                    : "The workflow will run on a schedule and its webhook stops working. Continue?"
-            )
+                    ? {
+                          title: "Create a new secret?",
+                          subject: workflow!.name,
+                          text: "The current secret stops working at once. Systems that call this webhook need the new one.",
+                          action: "Create new secret",
+                          tone: "danger",
+                      }
+                    : {
+                          title: "Switch to a schedule?",
+                          subject: workflow!.name,
+                          text: "The workflow will run on a schedule, and its webhook stops working.",
+                          action: "Switch to schedule",
+                          tone: "danger",
+                      }
+            ))
         ) {
             return;
         }
@@ -184,9 +197,13 @@ function TriggerForm({
 
         if (
             trigger?.kind === "webhook" &&
-            !window.confirm(
-                "Requests to the webhook will be refused, and enabling it again creates a new secret. Disable it?"
-            )
+            !(await askUser({
+                title: "Disable this webhook?",
+                subject: workflow!.name,
+                text: "Requests to the webhook will be refused, and enabling it again creates a new secret.",
+                action: "Disable",
+                tone: "danger",
+            }))
         ) {
             return;
         }

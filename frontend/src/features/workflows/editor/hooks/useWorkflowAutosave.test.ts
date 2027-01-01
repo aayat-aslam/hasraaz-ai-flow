@@ -10,6 +10,7 @@ import {
 } from "vitest";
 
 import { workflowApi } from "../../../../api/workflowApi";
+import { tellUser } from "../../../../utils/dialog";
 import { waitForSave } from "../utils/pendingSaves";
 import { useWorkflowAutosave } from "./useWorkflowAutosave";
 
@@ -17,6 +18,8 @@ import type {
     Workflow,
     WorkflowDefinition,
 } from "../../types/workflow";
+
+vi.mock("../../../../utils/dialog", () => ({ tellUser: vi.fn() }));
 
 vi.mock("../../../../api/workflowApi", () => ({
     workflowApi: { saveDraft: vi.fn(), publish: vi.fn() },
@@ -206,7 +209,6 @@ describe("useWorkflowAutosave", () => {
     });
 
     it("tells the user when the closing save fails", async () => {
-        const alert = vi.spyOn(window, "alert").mockReturnValue();
         saveDraft.mockRejectedValueOnce(new Error("offline"));
         const hook = start();
 
@@ -214,6 +216,6 @@ describe("useWorkflowAutosave", () => {
         hook.unmount();
         await waitForSave("wf");
 
-        expect(alert).toHaveBeenCalledOnce();
+        expect(tellUser).toHaveBeenCalledOnce();
     });
 });

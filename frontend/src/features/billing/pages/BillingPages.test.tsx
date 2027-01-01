@@ -11,6 +11,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import * as billingApi from "../../../api/billingApi";
+import { askUser } from "../../../utils/dialog";
 import { useAuthStore } from "../../auth/authStore";
 import type {
     BillingPlan,
@@ -19,6 +20,8 @@ import type {
 } from "../types";
 import BillingPage from "./BillingPage";
 import PricingPage from "./PricingPage";
+
+vi.mock("../../../utils/dialog", () => ({ askUser: vi.fn() }));
 
 vi.mock("../../../api/billingApi", () => ({
     getBillingSummary: vi.fn(),
@@ -282,7 +285,7 @@ it("claims no payment without a subscription or a checkout", async () => {
 });
 
 it("cancels the renewal once", async () => {
-    vi.stubGlobal("confirm", () => true);
+    vi.mocked(askUser).mockResolvedValue(true);
     vi.mocked(billingApi.cancelBillingSubscription).mockResolvedValue();
     vi.mocked(billingApi.getBillingSummary)
         .mockResolvedValueOnce(summary({ subscription: subscription({}) }))
@@ -299,7 +302,7 @@ it("cancels the renewal once", async () => {
 });
 
 it("hides the cancellation message once the plan has ended", async () => {
-    vi.stubGlobal("confirm", () => true);
+    vi.mocked(askUser).mockResolvedValue(true);
     vi.mocked(billingApi.cancelBillingSubscription).mockResolvedValue();
     vi.mocked(billingApi.getBillingSummary).mockResolvedValue(
         summary({ subscription: subscription({}) })

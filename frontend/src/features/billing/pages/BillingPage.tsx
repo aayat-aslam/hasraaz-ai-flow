@@ -13,6 +13,7 @@ import {
 } from "../../../api/billingApi";
 import Loader from "../../../components/Loader";
 import Pagination from "../../../components/Pagination";
+import { askUser } from "../../../utils/dialog";
 import BillingHeader from "../components/BillingHeader";
 import BillingMessage from "../components/BillingMessage";
 import CurrentPlan from "../components/CurrentPlan";
@@ -93,9 +94,12 @@ function BillingContent({ organizationId, canManage }: Props) {
             !subscription ||
             busy ||
             !canManage ||
-            !window.confirm(
-                "Cancel the renewal? You keep your plan until the end of the period you paid for."
-            )
+            !(await askUser({
+                title: "Cancel the renewal?",
+                text: "You keep your plan until the end of the period you paid for.",
+                action: "Cancel renewal",
+                tone: "danger",
+            }))
         ) {
             return;
         }

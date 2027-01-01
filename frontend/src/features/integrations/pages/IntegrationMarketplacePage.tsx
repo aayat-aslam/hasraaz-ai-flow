@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 
-import { Plug, Search } from "lucide-react";
+import { Plug, Search, Unplug } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { integrationApi } from "../../../api/integrationApi";
 import Loader from "../../../components/Loader";
+import { askUser } from "../../../utils/dialog";
 import { errorMessage } from "../../../utils/errorMessage";
 import { useAuthStore } from "../../auth/authStore";
 import ConnectForm from "../components/ConnectForm";
@@ -147,11 +148,16 @@ function Marketplace({ organizationId, canManage }: Props) {
 
     async function disconnect({ id, name }: IntegrationConnection) {
         if (
-            !window.confirm(
-                `Disconnect "${name}"?\n\n` +
-                "Published workflows that use it will stop working until " +
-                "you choose another connection and publish them again."
-            )
+            !(await askUser({
+                title: "Disconnect this connection?",
+                subject: name,
+                text:
+                    "Published workflows that use it will stop working until " +
+                    "you choose another connection and publish them again.",
+                action: "Disconnect",
+                tone: "danger",
+                icon: Unplug,
+            }))
         ) {
             return;
         }
